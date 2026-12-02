@@ -194,6 +194,13 @@ func (app *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	for _, o := range allowedExtensionOrigins() {
 		csp += " " + o
 	}
+	// Defense in depth: pages still rely on inline scripts and handlers
+	// ('unsafe-inline'), but scripts may only be fetched from the app itself
+	// and the pinned CDNs (Chart.js, Tesseract), objects and base URIs are
+	// locked down, and forms may only post back to the app.
+	// tessdata.projectnaptha.com serves Tesseract's OCR language data;
+	// blob: is how tesseract.js wraps its cross-origin worker.
+	csp += "; default-src 'self'; script-src 'self' https://cdn.jsdelivr.net blob: 'unsafe-inline'; worker-src 'self' https://cdn.jsdelivr.net blob:; connect-src 'self' https://cdn.jsdelivr.net https://tessdata.projectnaptha.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; form-action 'self'; object-src 'none'; base-uri 'self'"
 	w.Header().Set("Content-Security-Policy", csp+";")
 
 	if r.Method == http.MethodOptions {

@@ -134,9 +134,15 @@ func TestExtensionCORSHeaders(t *testing.T) {
 		if got := w.Header().Get("Access-Control-Allow-Origin"); got != "chrome-extension://approved" {
 			t.Fatalf("Allow-Origin = %q", got)
 		}
-		want := "frame-ancestors 'self' chrome-extension://approved;"
-		if got := w.Header().Get("Content-Security-Policy"); got != want {
-			t.Fatalf("CSP = %q, want %q", got, want)
+		want := "frame-ancestors 'self' chrome-extension://approved"
+		csp := w.Header().Get("Content-Security-Policy")
+		if !strings.HasPrefix(csp, want) {
+			t.Fatalf("CSP = %q, want prefix %q", csp, want)
+		}
+		for _, required := range []string{"default-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "script-src 'self' https://cdn.jsdelivr.net"} {
+			if !strings.Contains(csp, required) {
+				t.Fatalf("CSP missing %q: %q", required, csp)
+			}
 		}
 	})
 
@@ -144,9 +150,9 @@ func TestExtensionCORSHeaders(t *testing.T) {
 		r := httptest.NewRequest("GET", "/dashboard", nil)
 		w := httptest.NewRecorder()
 		app.ServeHTTP(w, r)
-		want := "frame-ancestors 'self';"
-		if got := w.Header().Get("Content-Security-Policy"); got != want {
-			t.Fatalf("CSP = %q, want %q", got, want)
+		want := "frame-ancestors 'self'"
+		if got := w.Header().Get("Content-Security-Policy"); !strings.HasPrefix(got, want) {
+			t.Fatalf("CSP = %q, want prefix %q", got, want)
 		}
 	})
 }
