@@ -3712,6 +3712,13 @@ func (app *App) HandleAIParseTransaction(w http.ResponseWriter, r *http.Request)
 		jsonError(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
+	// Parsing may call the shared server AI key, so meter it per account like
+	// the chat endpoint.
+	if !app.assistantLimiter.Allow(username) {
+		jsonError(w, "you're sending messages too quickly, please wait a few minutes", http.StatusTooManyRequests)
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, assistantMaxBodyBytes)
 
 	var req struct {
 		Text string `json:"text"`
@@ -3738,6 +3745,7 @@ func (app *App) HandleAIQuickSaveTransaction(w http.ResponseWriter, r *http.Requ
 		jsonError(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
+	r.Body = http.MaxBytesReader(w, r.Body, assistantMaxBodyBytes)
 
 	var req struct {
 		Text      string  `json:"text"`
@@ -3754,8 +3762,13 @@ func (app *App) HandleAIQuickSaveTransaction(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	// If amount is not set, parse from text
+	// If amount is not set, parse from text — this may call the shared server
+	// AI key, so meter it per account like the chat endpoint.
 	if req.Amount <= 0 && strings.TrimSpace(req.Text) != "" {
+		if !app.assistantLimiter.Allow(username) {
+			jsonError(w, "you're sending messages too quickly, please wait a few minutes", http.StatusTooManyRequests)
+			return
+		}
 		accounts, _ := app.DB.GetAccounts(username)
 		aiSettings, _ := app.DB.GetAISettings(username)
 		parsed := ParseAITransaction(req.Text, accounts, aiSettings)
@@ -3821,6 +3834,7 @@ func (app *App) HandleAISettingsAPI(w http.ResponseWriter, r *http.Request) {
 		jsonError(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
+	r.Body = http.MaxBytesReader(w, r.Body, assistantMaxBodyBytes)
 
 	switch r.Method {
 	case http.MethodGet:
@@ -3882,6 +3896,13 @@ func (app *App) HandleAITestKeyAPI(w http.ResponseWriter, r *http.Request) {
 		jsonError(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
+	// The test endpoint triggers real provider round-trips, so meter it per
+	// account to prevent quota abuse via repeated calls.
+	if !app.assistantLimiter.Allow(username) {
+		jsonError(w, "you're sending requests too quickly, please wait a few minutes", http.StatusTooManyRequests)
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, assistantMaxBodyBytes)
 
 	var req struct {
 		Provider string `json:"provider"`
