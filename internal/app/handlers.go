@@ -20,6 +20,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"bytes"
 )
 
 //go:embed templates/*
@@ -338,11 +340,17 @@ func (app *App) routes() {
 
 // renderTemplate executes an embedded template.
 func (app *App) renderTemplate(w http.ResponseWriter, name string, data any) {
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if err := app.Tmpl.ExecuteTemplate(w, name, data); err != nil {
+	// Render into a buffer first: writing straight to the ResponseWriter on
+	// a mid-render failure would send a 200 with a corrupt half-rendered page
+	// followed by an error string.
+	var buf bytes.Buffer
+	if err := app.Tmpl.ExecuteTemplate(&buf, name, data); err != nil {
 		log.Printf("error rendering template %s: %v", name, err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
 	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	_, _ = w.Write(buf.Bytes())
 }
 
 // getSessionUser extracts the username from the session cookie or Bearer header.
