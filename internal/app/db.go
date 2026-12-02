@@ -628,8 +628,26 @@ func validateTransaction(amount float64, txnType string) error {
 	return nil
 }
 
+// checkAccountOwnership rejects account IDs that don't belong to the user:
+// without this, a caller can attach transactions to another user's account,
+// polluting the per-account report joins. 0 means "no account".
+func (s *DBStore) checkAccountOwnership(username string, accountID int) error {
+	if accountID <= 0 {
+		return nil
+	}
+	var one int
+	err := s.db.QueryRow("SELECT 1 FROM accounts WHERE id = ? AND username = ?", accountID, username).Scan(&one)
+	if err == sql.ErrNoRows {
+		return fmt.Errorf("unknown account")
+	}
+	return err
+}
+
 func (s *DBStore) AddTransactionFull(username string, amount float64, category, note, txnType, tags string, accountID int, optDate ...time.Time) error {
 	if err := validateTransaction(amount, txnType); err != nil {
+		return err
+	}
+	if err := s.checkAccountOwnership(username, accountID); err != nil {
 		return err
 	}
 
@@ -659,6 +677,9 @@ func (s *DBStore) AddTransactionWithReceipt(username string, amount float64, cat
 	if err := validateTransaction(amount, txnType); err != nil {
 		return 0, err
 	}
+	if err := s.checkAccountOwnership(username, accountID); err != nil {
+		return 0, err
+	}
 
 	txDate := time.Now()
 	if len(optDate) > 0 && !optDate[0].IsZero() {
@@ -686,6 +707,9 @@ func (s *DBStore) AttachReceiptToTransaction(id int, username string, receiptURL
 
 func (s *DBStore) UpdateTransactionFull(id int, username string, amount float64, category, note, txnType, tags string, accountID int, optDate ...time.Time) (bool, error) {
 	if err := validateTransaction(amount, txnType); err != nil {
+		return false, err
+	}
+	if err := s.checkAccountOwnership(username, accountID); err != nil {
 		return false, err
 	}
 

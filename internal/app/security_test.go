@@ -288,6 +288,44 @@ func TestAIParseRateLimited(t *testing.T) {
 	}
 }
 
+func TestTransactionAccountOwnership(t *testing.T) {
+	db := testStore(t)
+	if err := db.Signup("alice", "alice@example.com", "secret1"); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Signup("bob", "bob@example.com", "secret1"); err != nil {
+		t.Fatal(err)
+	}
+	accounts, err := db.GetAccounts("bob")
+	if err != nil || len(accounts) == 0 {
+		t.Fatalf("bob accounts: %v (%d)", err, len(accounts))
+	}
+	bobAccountID := accounts[0].ID
+	aliceAccounts, err := db.GetAccounts("alice")
+	if err != nil || len(aliceAccounts) == 0 {
+		t.Fatal(err)
+	}
+
+	// Attaching a transaction to another user's account must be rejected.
+	if err := db.AddTransactionFull("alice", 100, "food", "note", "expense", "", bobAccountID); err == nil {
+		t.Fatal("add with bob's account_id succeeded for alice")
+	}
+	if err := db.AddTransactionWithReceipt("alice", 100, "food", "note", "expense", "", bobAccountID, "/uploads/receipts/x.jpg"); err == nil {
+		t.Fatal("receipt add with bob's account_id succeeded for alice")
+	}
+	if _, err := db.UpdateTransactionFull(0, "alice", 100, "food", "note", "expense", "", bobAccountID); err == nil {
+		t.Fatal("update with bob's account_id passed validation")
+	}
+
+	// Her own account and "no account" still work.
+	if err := db.AddTransactionFull("alice", 100, "food", "note", "expense", "", aliceAccounts[0].ID); err != nil {
+		t.Fatalf("own account rejected: %v", err)
+	}
+	if err := db.AddTransactionFull("alice", 100, "food", "note", "expense", "", 0); err != nil {
+		t.Fatalf("no-account rejected: %v", err)
+	}
+}
+
 func TestMicrophonePermissionPolicy(t *testing.T) {
 	app := receiptTestApp(t)
 	w := receiptRequest(app, "GET", "/dashboard", "alice", "", nil)
