@@ -38,6 +38,21 @@ type App struct {
 	handler          http.Handler // Mux wrapped with response compression
 }
 
+// allowedExtensionOrigins returns the explicitly allowlisted browser-extension
+// origins (full origins, comma-separated: ALLOWED_EXTENSION_ORIGINS=chrome-extension://abc).
+// Extensions must be named individually: a scheme wildcard would let ANY
+// installed extension make credentialed cross-origin requests on behalf of the
+// signed-in user.
+func allowedExtensionOrigins() []string {
+	var out []string
+	for _, o := range strings.Split(os.Getenv("ALLOWED_EXTENSION_ORIGINS"), ",") {
+		if o = strings.TrimSpace(o); o != "" {
+			out = append(out, o)
+		}
+	}
+	return out
+}
+
 // isAllowedOrigin validates if an origin is permitted for CORS.
 func isAllowedOrigin(origin, host string) bool {
 	if origin == "" {
@@ -47,9 +62,17 @@ func isAllowedOrigin(origin, host string) bool {
 	if err != nil {
 		return false
 	}
-	// Allow browser extensions (e.g. Mobile Viewer simulator)
+	// Allow browser extensions only when explicitly allowlisted (full origins,
+	// comma-separated: ALLOWED_EXTENSION_ORIGINS=chrome-extension://abc,moz-extension://xyz).
+	// A scheme wildcard here would let ANY installed extension make credentialed
+	// cross-origin requests to every /api/ route on behalf of the signed-in user.
 	if u.Scheme == "chrome-extension" || u.Scheme == "moz-extension" {
-		return true
+		for _, allowed := range allowedExtensionOrigins() {
+			if strings.EqualFold(allowed, origin) {
+				return true
+			}
+		}
+		return false
 	}
 	// Allow same host
 	if u.Host == host {
@@ -165,7 +188,13 @@ func (app *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-XSS-Protection", "1; mode=block")
 	w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
 	w.Header().Set("Permissions-Policy", "camera=(self), microphone=(self), geolocation=(), payment=()")
-	w.Header().Set("Content-Security-Policy", "frame-ancestors 'self' chrome-extension: moz-extension:;")
+	// Only explicitly allowlisted extensions may frame the app (scheme
+	// wildcards would let any extension embed it — clickjacking surface).
+	csp := "frame-ancestors 'self'"
+	for _, o := range allowedExtensionOrigins() {
+		csp += " " + o
+	}
+	w.Header().Set("Content-Security-Policy", csp+";")
 
 	if r.Method == http.MethodOptions {
 		w.WriteHeader(http.StatusNoContent)

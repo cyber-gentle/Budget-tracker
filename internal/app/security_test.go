@@ -75,6 +75,81 @@ func TestReceiptFileOwnership(t *testing.T) {
 	}
 }
 
+func TestExtensionCORSAllowlist(t *testing.T) {
+	approved := "chrome-extension://approved"
+	for _, tc := range []struct {
+		name, allowed, origin string
+		want                  bool
+	}{
+		{"no_config", "", "chrome-extension://any", false},
+		{"wildcard_origin_blocked", approved, "moz-extension://other", false},
+		{"approved_allowed", approved, "chrome-extension://APPROVED", true}, // case-insensitive match
+		{"full_origin_required", "chrome-extension://approved", "chrome-extension://approvedfake", false},
+		{"extension_must_be_listed", approved, "moz-extension://" + approved, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("ALLOWED_EXTENSION_ORIGINS", tc.allowed)
+			if got := isAllowedOrigin(tc.origin, "spendly.app"); got != tc.want {
+				t.Fatalf("isAllowedOrigin(%q) = %v, want %v", tc.origin, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestExtensionCORSHeaders(t *testing.T) {
+	app := func() *App {
+		t.Helper()
+		t.Chdir(t.TempDir())
+		db := testStore(t)
+		if _, err := db.db.Exec("INSERT INTO sessions(token,username,expires_at) VALUES (?,?,?)", "alice-token", "alice", time.Now().Add(time.Hour)); err != nil {
+			t.Fatal(err)
+		}
+		return NewApp(db)
+	}()
+
+	t.Run("unlisted_extension_rejected", func(t *testing.T) {
+		r := httptest.NewRequest("GET", "/dashboard", nil)
+		r.Header.Set("Origin", "chrome-extension://evil")
+		w := httptest.NewRecorder()
+		app.ServeHTTP(w, r)
+		if w.Code != http.StatusForbidden {
+			t.Fatalf("status=%d want=403", w.Code)
+		}
+		if w.Header().Get("Access-Control-Allow-Origin") != "" {
+			t.Fatal("Allow-Origin must not be reflected for unlisted extensions")
+		}
+	})
+
+	t.Run("approved_extension_allowed", func(t *testing.T) {
+		t.Setenv("ALLOWED_EXTENSION_ORIGINS", "chrome-extension://approved")
+		r := httptest.NewRequest("GET", "/dashboard", nil)
+		r.AddCookie(&http.Cookie{Name: "session", Value: "alice-token"})
+		r.Header.Set("Origin", "chrome-extension://approved")
+		w := httptest.NewRecorder()
+		app.ServeHTTP(w, r)
+		if w.Code != http.StatusOK {
+			t.Fatalf("status=%d want=200", w.Code)
+		}
+		if got := w.Header().Get("Access-Control-Allow-Origin"); got != "chrome-extension://approved" {
+			t.Fatalf("Allow-Origin = %q", got)
+		}
+		want := "frame-ancestors 'self' chrome-extension://approved;"
+		if got := w.Header().Get("Content-Security-Policy"); got != want {
+			t.Fatalf("CSP = %q, want %q", got, want)
+		}
+	})
+
+	t.Run("no_extension_config_blocks_framing", func(t *testing.T) {
+		r := httptest.NewRequest("GET", "/dashboard", nil)
+		w := httptest.NewRecorder()
+		app.ServeHTTP(w, r)
+		want := "frame-ancestors 'self';"
+		if got := w.Header().Get("Content-Security-Policy"); got != want {
+			t.Fatalf("CSP = %q, want %q", got, want)
+		}
+	})
+}
+
 func TestMicrophonePermissionPolicy(t *testing.T) {
 	app := receiptTestApp(t)
 	w := receiptRequest(app, "GET", "/dashboard", "alice", "", nil)
