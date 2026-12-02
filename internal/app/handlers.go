@@ -675,10 +675,12 @@ func (app *App) HandleTransactions(w http.ResponseWriter, r *http.Request) {
 
 		txDate := time.Now()
 		if dateStr != "" {
-			if parsed, err := time.Parse("2006-01-02", dateStr); err == nil {
-				now := time.Now()
-				txDate = time.Date(parsed.Year(), parsed.Month(), parsed.Day(), now.Hour(), now.Minute(), now.Second(), 0, time.Local)
+			parsedDate, dateOK := parseFormDate(dateStr)
+			if !dateOK {
+				jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
+				return
 			}
+			txDate = parsedDate
 		}
 
 		tags := strings.TrimSpace(r.FormValue("tags"))
@@ -1078,6 +1080,23 @@ func (app *App) HandleReportsAPI(w http.ResponseWriter, r *http.Request) {
 
 // ─── CSV & JSON Export API Handler ──────────────────────────────────────────
 
+// parseFormDate parses a client-supplied YYYY-MM-DD value, merging in the
+// current time of day. ok is false only when the value is non-empty but
+// unparseable — the caller must reject the request rather than silently
+// saving the record with today's date while the client believes its date
+// was stored.
+func parseFormDate(s string) (time.Time, bool) {
+	if strings.TrimSpace(s) == "" {
+		return time.Time{}, true
+	}
+	parsed, err := time.Parse("2006-01-02", strings.TrimSpace(s))
+	if err != nil {
+		return time.Time{}, false
+	}
+	now := time.Now()
+	return time.Date(parsed.Year(), parsed.Month(), parsed.Day(), now.Hour(), now.Minute(), now.Second(), 0, time.Local), true
+}
+
 // csvSafeCell neutralizes spreadsheet formula injection: a CSV cell starting
 // with =, +, -, @ or tab executes as a formula when the export is opened in
 // Excel or Sheets (e.g. =HYPERLINK(...) exfiltrates data, =cmd|... runs
@@ -1430,9 +1449,12 @@ func (app *App) HandleDebtsAPI(w http.ResponseWriter, r *http.Request) {
 
 		var dueDate *time.Time
 		if dueDateStr != "" {
-			if parsed, err := time.Parse("2006-01-02", dueDateStr); err == nil {
-				dueDate = &parsed
+			parsedDate, dateOK := parseFormDate(dueDateStr)
+			if !dateOK {
+				jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
+				return
 			}
+			dueDate = &parsedDate
 		}
 
 		debt, err := app.DB.CreateDebt(username, personName, debtType, amount, dueDate, note)
@@ -1489,10 +1511,12 @@ func (app *App) HandleDebtByID(w http.ResponseWriter, r *http.Request) {
 
 		paymentDate := time.Now()
 		if paymentDateStr != "" {
-			if parsed, err := time.Parse("2006-01-02", paymentDateStr); err == nil {
-				now := time.Now()
-				paymentDate = time.Date(parsed.Year(), parsed.Month(), parsed.Day(), now.Hour(), now.Minute(), now.Second(), 0, time.Local)
+			parsedDate, dateOK := parseFormDate(paymentDateStr)
+			if !dateOK {
+				jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
+				return
 			}
+			paymentDate = parsedDate
 		}
 
 		logTxn := true
@@ -1543,9 +1567,12 @@ func (app *App) HandleDebtByID(w http.ResponseWriter, r *http.Request) {
 
 		var dueDate *time.Time
 		if dueDateStr != "" {
-			if parsed, err := time.Parse("2006-01-02", dueDateStr); err == nil {
-				dueDate = &parsed
+			parsedDate, dateOK := parseFormDate(dueDateStr)
+			if !dateOK {
+				jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
+				return
 			}
+			dueDate = &parsedDate
 		}
 
 		if err := app.DB.UpdateDebt(id, username, personName, debtType, amount, dueDate, note); err != nil {
@@ -1652,9 +1679,12 @@ func (app *App) HandleSubscriptionsAPI(w http.ResponseWriter, r *http.Request) {
 
 		nextDueDate := time.Now()
 		if nextDueDateStr != "" {
-			if parsed, err := time.Parse("2006-01-02", nextDueDateStr); err == nil {
-				nextDueDate = parsed
+			parsedDate, dateOK := parseFormDate(nextDueDateStr)
+			if !dateOK {
+				jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
+				return
 			}
+			nextDueDate = parsedDate
 		}
 
 		sub, err := app.DB.AddSubscription(username, name, amount, category, billingCycle, nextDueDate)
@@ -1745,9 +1775,12 @@ func (app *App) HandleSubscriptionByID(w http.ResponseWriter, r *http.Request) {
 
 		nextDueDate := time.Now()
 		if nextDueDateStr != "" {
-			if parsed, err := time.Parse("2006-01-02", nextDueDateStr); err == nil {
-				nextDueDate = parsed
+			parsedDate, dateOK := parseFormDate(nextDueDateStr)
+			if !dateOK {
+				jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
+				return
 			}
+			nextDueDate = parsedDate
 		}
 
 		sub, err := app.DB.UpdateSubscription(id, username, name, amount, category, billingCycle, nextDueDate, status)
@@ -1857,9 +1890,12 @@ func (app *App) HandleGoalsAPI(w http.ResponseWriter, r *http.Request) {
 
 		var targetDate *time.Time
 		if targetDateStr != "" {
-			if parsed, err := time.Parse("2006-01-02", targetDateStr); err == nil {
-				targetDate = &parsed
+			parsedDate, dateOK := parseFormDate(targetDateStr)
+			if !dateOK {
+				jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
+				return
 			}
+			targetDate = &parsedDate
 		}
 
 		goal, err := app.DB.CreateGoal(username, name, targetAmount, targetDate, emoji, color, category)
@@ -2019,9 +2055,12 @@ func (app *App) HandleGoalByID(w http.ResponseWriter, r *http.Request) {
 
 		var targetDate *time.Time
 		if targetDateStr != "" {
-			if parsed, err := time.Parse("2006-01-02", targetDateStr); err == nil {
-				targetDate = &parsed
+			parsedDate, dateOK := parseFormDate(targetDateStr)
+			if !dateOK {
+				jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
+				return
 			}
+			targetDate = &parsedDate
 		}
 
 		goal, err := app.DB.UpdateGoal(id, username, name, targetAmount, targetDate, emoji, color, category, status)
@@ -2536,10 +2575,12 @@ func (app *App) HandleAccountTransferAPI(w http.ResponseWriter, r *http.Request)
 
 	txDate := time.Now()
 	if dateStr != "" {
-		if parsed, err := time.Parse("2006-01-02", dateStr); err == nil {
-			now := time.Now()
-			txDate = time.Date(parsed.Year(), parsed.Month(), parsed.Day(), now.Hour(), now.Minute(), now.Second(), 0, time.Local)
+		parsedDate, dateOK := parseFormDate(dateStr)
+		if !dateOK {
+			jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
+			return
 		}
+		txDate = parsedDate
 	}
 
 	tr, err := app.DB.CreateAccountTransfer(username, fromID, toID, amount, note, txDate)
@@ -2639,9 +2680,12 @@ func (app *App) HandleSplitsAPI(w http.ResponseWriter, r *http.Request) {
 
 		var dt time.Time
 		if req.Date != "" {
-			if parsed, err := time.Parse("2006-01-02", req.Date); err == nil {
-				dt = parsed
+			parsedDate, dateOK := parseFormDate(req.Date)
+			if !dateOK {
+				jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
+				return
 			}
+			dt = parsedDate
 		}
 		if dt.IsZero() {
 			dt = time.Now()
@@ -3388,9 +3432,12 @@ func (app *App) HandleReceiptByIDAPI(w http.ResponseWriter, r *http.Request) {
 
 		var txDate time.Time
 		if req.Date != "" {
-			if parsed, err := time.Parse("2006-01-02", req.Date); err == nil {
-				txDate = parsed
+			parsedDate, dateOK := parseFormDate(req.Date)
+			if !dateOK {
+				jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
+				return
 			}
+			txDate = parsedDate
 		}
 		if txDate.IsZero() && receipt.ReceiptDate != nil {
 			txDate = *receipt.ReceiptDate
@@ -3667,9 +3714,12 @@ func (app *App) HandleForecastIncomesAPI(w http.ResponseWriter, r *http.Request)
 
 		payDate := time.Now()
 		if req.NextPayDate != "" {
-			if parsed, err := time.Parse("2006-01-02", req.NextPayDate); err == nil {
-				payDate = parsed
+			parsedDate, dateOK := parseFormDate(req.NextPayDate)
+			if !dateOK {
+				jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
+				return
 			}
+			payDate = parsedDate
 		}
 
 		income, err := app.DB.CreateRecurringIncome(username, req.Name, req.Frequency, req.Category, req.Amount, payDate)
@@ -3723,9 +3773,12 @@ func (app *App) HandleForecastIncomeByIDAPI(w http.ResponseWriter, r *http.Reque
 
 		payDate := time.Now()
 		if req.NextPayDate != "" {
-			if parsed, err := time.Parse("2006-01-02", req.NextPayDate); err == nil {
-				payDate = parsed
+			parsedDate, dateOK := parseFormDate(req.NextPayDate)
+			if !dateOK {
+				jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
+				return
 			}
+			payDate = parsedDate
 		}
 
 		if err := app.DB.UpdateRecurringIncome(id, username, req.Name, req.Frequency, req.Category, req.Status, req.Amount, payDate); err != nil {
@@ -3843,10 +3896,12 @@ func (app *App) HandleAIQuickSaveTransaction(w http.ResponseWriter, r *http.Requ
 
 	txDate := time.Now()
 	if req.Date != "" {
-		if parsed, err := time.Parse("2006-01-02", req.Date); err == nil {
-			now := time.Now()
-			txDate = time.Date(parsed.Year(), parsed.Month(), parsed.Day(), now.Hour(), now.Minute(), now.Second(), 0, time.Local)
+		parsedDate, dateOK := parseFormDate(req.Date)
+		if !dateOK {
+			jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
+			return
 		}
+		txDate = parsedDate
 	}
 
 	curr := "₦"

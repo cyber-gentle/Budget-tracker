@@ -435,6 +435,45 @@ func TestSignupUsernameCharset(t *testing.T) {
 	}
 }
 
+func TestDateValidation(t *testing.T) {
+	app := receiptTestApp(t)
+	form := "application/x-www-form-urlencoded"
+
+	// Invalid date must be rejected, not silently saved with today's date.
+	w := receiptRequest(app, "POST", "/api/transactions", "alice", form,
+		[]byte("amount=100&type=expense&date=not-a-date"))
+	if w.Code != http.StatusBadRequest {
+		t.Fatalf("invalid date status=%d want=400", w.Code)
+	}
+
+	// Empty date falls back to today; a valid date is stored as-is.
+	w = receiptRequest(app, "POST", "/api/transactions", "alice", form,
+		[]byte("amount=100&type=expense"))
+	if w.Code != http.StatusOK {
+		t.Fatalf("empty date status=%d want=200", w.Code)
+	}
+	var stored string
+	if err := app.DB.db.QueryRow("SELECT date FROM transactions ORDER BY id DESC LIMIT 1").Scan(&stored); err != nil {
+		t.Fatal(err)
+	}
+	today := time.Now().Format("2006-01-02")
+	if !strings.HasPrefix(stored, today) {
+		t.Fatalf("empty date stored as %s, want today %s", stored, today)
+	}
+
+	w = receiptRequest(app, "POST", "/api/transactions", "alice", form,
+		[]byte("amount=100&type=expense&date=2026-03-15"))
+	if w.Code != http.StatusOK {
+		t.Fatalf("valid date status=%d want=200", w.Code)
+	}
+	if err := app.DB.db.QueryRow("SELECT date FROM transactions ORDER BY id DESC LIMIT 1").Scan(&stored); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(stored, "2026-03-15") {
+		t.Fatalf("valid date stored as %s, want 2026-03-15", stored)
+	}
+}
+
 func TestMicrophonePermissionPolicy(t *testing.T) {
 	app := receiptTestApp(t)
 	w := receiptRequest(app, "GET", "/dashboard", "alice", "", nil)
