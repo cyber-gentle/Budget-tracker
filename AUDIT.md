@@ -14,12 +14,25 @@ Date: 2026-12-01 · Scope: security, correctness, code health, tests, dependenci
 > header + provider error body caps (`e6eb7bf`), account ownership on
 > transaction writes (`aaee6b5`), NaN/Inf money guard (`33e3f14`), CSV formula
 > injection + username charset (`86c7cf0`), CSP directives (`a05da2b`).
-> Remaining open: CSRF tokens for other state-changing endpoints (SameSite=Lax
-> is the only protection), per-process rate limiter on serverless, GetAccounts
-> error swallowing, non-atomic multi-step deletes/default-account swap, case-
-> insensitive username uniqueness, migration error handling, mixed timestamp
-> comparisons, silent date errors, buffered template rendering, rows.Err()
-> checks, N+1 performance, and the Low items.
+> **Update (2026-12-02, phase 3):** Correctness hardening fixed: DB read
+> error propagation + rows.Err() checks across all 18 result-set loops
+> (`da6de4a`), transactional multi-step deletes and default-account swaps
+> (`84b297b`), buffered template rendering (`b2f81c5`), unparseable dates
+> rejected with 400 instead of silently saved as today (`a6614d6`), raw
+> database errors no longer returned to clients (`2ffd194`), migration
+> errors abort startup (`8d189d6`).
+>
+> **Update (2026-12-02, phase 4):** Housekeeping fixed: x/crypto v0.59.0 +
+> x/net v0.63.0 (`5c090e8`), WAL + busy_timeout applied to every local
+> SQLite connection (`ebefe57`, also fixes a real SQLITE_BUSY race), Docker
+> runs as non-root and uploads are 0700/0600 (`38fb217`), expired-session
+> janitor + missing sample-receipt asset fixed (`b5ed5b7`), CI workflow
+> (`fa1655f`).
+>
+> Still open: CSRF tokens for state-changing endpoints (SameSite=Lax is the
+> only protection), per-process rate limiter on serverless, case-insensitive
+> username uniqueness race, mixed timestamp comparisons, N+1 performance,
+> raw session token in login/signup JSON body, and the remaining Low items.
 
 The codebase is in good overall shape: the full test suite passes, `go build`/`go vet`/`gofmt` are clean, no secrets are committed, SQL is fully parameterized (zero injection found), auth uses bcrypt with timing-safe compares, and the AI assistant's propose/confirm design is genuinely safe (tools never write; every tool call is username-scoped; the confirm endpoint re-validates server-side).
 
