@@ -598,6 +598,13 @@ func (app *App) HandleLoginAPI(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app *App) HandleLogoutAPI(w http.ResponseWriter, r *http.Request) {
+	// Logout mutates session state, so only POST may trigger it: a GET
+	// endpoint would let any page log the user out via a top-level
+	// navigation, which SameSite=Lax still sends cookies on.
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
 	c, err := r.Cookie("session")
 	if err == nil {
 		app.DB.Logout(c.Value)

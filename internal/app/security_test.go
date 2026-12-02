@@ -222,6 +222,50 @@ func TestGlobalRequestBodyLimit(t *testing.T) {
 	}
 }
 
+func TestLogoutRequiresPost(t *testing.T) {
+	app := receiptTestApp(t)
+
+	// GET must not log the user out (CSRF via top-level navigation).
+	r := httptest.NewRequest("GET", "/api/logout", nil)
+	r.AddCookie(&http.Cookie{Name: "session", Value: "alice-token"})
+	w := httptest.NewRecorder()
+	app.ServeHTTP(w, r)
+	if w.Code != http.StatusMethodNotAllowed {
+		t.Fatalf("GET logout status=%d want=405", w.Code)
+	}
+	var alive int
+	if err := app.DB.db.QueryRow("SELECT COUNT(*) FROM sessions WHERE token = 'alice-token'").Scan(&alive); err != nil {
+		t.Fatal(err)
+	}
+	if alive != 1 {
+		t.Fatal("GET revoked the session")
+	}
+
+	// POST revokes the session and clears the cookie.
+	r = httptest.NewRequest("POST", "/api/logout", nil)
+	r.AddCookie(&http.Cookie{Name: "session", Value: "alice-token"})
+	w = httptest.NewRecorder()
+	app.ServeHTTP(w, r)
+	if w.Code != http.StatusSeeOther {
+		t.Fatalf("POST logout status=%d want=303", w.Code)
+	}
+	if err := app.DB.db.QueryRow("SELECT COUNT(*) FROM sessions WHERE token = 'alice-token'").Scan(&alive); err != nil {
+		t.Fatal(err)
+	}
+	if alive != 0 {
+		t.Fatal("POST did not revoke the session")
+	}
+	foundCookie := false
+	for _, c := range w.Result().Cookies() {
+		if c.Name == "session" && c.MaxAge < 0 {
+			foundCookie = true
+		}
+	}
+	if !foundCookie {
+		t.Fatal("POST logout did not clear the session cookie")
+	}
+}
+
 func TestMicrophonePermissionPolicy(t *testing.T) {
 	app := receiptTestApp(t)
 	w := receiptRequest(app, "GET", "/dashboard", "alice", "", nil)
