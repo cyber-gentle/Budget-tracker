@@ -643,6 +643,13 @@ func (s *DBStore) checkAccountOwnership(username string, accountID int) error {
 	return err
 }
 
+// validPositiveMoney rejects NaN/Inf as well as non-positive amounts: NaN
+// slips past `x <= 0` checks (NaN <= 0 is false) and would poison SUM
+// aggregates and JSON encoding downstream.
+func validPositiveMoney(v float64) bool {
+	return validMoney(v) && v > 0
+}
+
 func (s *DBStore) AddTransactionFull(username string, amount float64, category, note, txnType, tags string, accountID int, optDate ...time.Time) error {
 	if err := validateTransaction(amount, txnType); err != nil {
 		return err
@@ -858,6 +865,9 @@ func (s *DBStore) GetBudgets(username string) (map[string]float64, error) {
 
 func (s *DBStore) SetBudget(username, category string, limit float64) error {
 
+	if math.IsNaN(limit) || math.IsInf(limit, 0) {
+		return fmt.Errorf("invalid budget limit")
+	}
 	if limit <= 0 {
 		_, err := s.db.Exec("DELETE FROM budgets WHERE username = ? AND category = ?", username, category)
 		return err
@@ -1516,7 +1526,7 @@ func (s *DBStore) CreateDebt(username, personName, debtType string, amount float
 	if personName == "" {
 		return nil, fmt.Errorf("person name is required")
 	}
-	if amount <= 0 {
+	if !validPositiveMoney(amount) {
 		return nil, fmt.Errorf("amount must be greater than zero")
 	}
 	debtType = strings.ToLower(strings.TrimSpace(debtType))
@@ -1640,7 +1650,7 @@ func (s *DBStore) UpdateDebt(id int, username, personName, debtType string, amou
 	if personName == "" {
 		return fmt.Errorf("person name is required")
 	}
-	if amount <= 0 {
+	if !validPositiveMoney(amount) {
 		return fmt.Errorf("amount must be greater than zero")
 	}
 
@@ -1683,7 +1693,7 @@ func (s *DBStore) RecordDebtPayment(id int, username string, paymentAmount float
 	}
 	defer tx.Rollback()
 
-	if paymentAmount <= 0 {
+	if !validPositiveMoney(paymentAmount) {
 		return nil, fmt.Errorf("payment amount must be greater than zero")
 	}
 
@@ -1856,7 +1866,7 @@ func (s *DBStore) AddSubscription(username, name string, amount float64, categor
 	if name == "" {
 		return nil, fmt.Errorf("subscription name is required")
 	}
-	if amount <= 0 {
+	if !validPositiveMoney(amount) {
 		return nil, fmt.Errorf("amount must be greater than zero")
 	}
 	category = strings.ToLower(strings.TrimSpace(category))
@@ -1916,7 +1926,7 @@ func (s *DBStore) UpdateSubscription(id int, username, name string, amount float
 	if name == "" {
 		return nil, fmt.Errorf("subscription name is required")
 	}
-	if amount <= 0 {
+	if !validPositiveMoney(amount) {
 		return nil, fmt.Errorf("amount must be greater than zero")
 	}
 	category = strings.ToLower(strings.TrimSpace(category))
@@ -2259,7 +2269,7 @@ func (s *DBStore) CreateGoal(username, name string, targetAmount float64, target
 	if name == "" {
 		return nil, fmt.Errorf("goal name is required")
 	}
-	if targetAmount <= 0 {
+	if !validPositiveMoney(targetAmount) {
 		return nil, fmt.Errorf("target amount must be greater than zero")
 	}
 	emoji = strings.TrimSpace(emoji)
@@ -2312,7 +2322,7 @@ func (s *DBStore) UpdateGoal(id int, username, name string, targetAmount float64
 	if name == "" {
 		return nil, fmt.Errorf("goal name is required")
 	}
-	if targetAmount <= 0 {
+	if !validPositiveMoney(targetAmount) {
 		return nil, fmt.Errorf("target amount must be greater than zero")
 	}
 	if emoji == "" {
@@ -2372,7 +2382,7 @@ func (s *DBStore) DepositToGoal(id int, username string, amount float64, note st
 	}
 	defer tx.Rollback()
 
-	if amount <= 0 {
+	if !validPositiveMoney(amount) {
 		return nil, fmt.Errorf("deposit amount must be greater than zero")
 	}
 
@@ -2466,7 +2476,7 @@ func (s *DBStore) WithdrawFromGoal(id int, username string, amount float64, note
 	}
 	defer tx.Rollback()
 
-	if amount <= 0 {
+	if !validPositiveMoney(amount) {
 		return nil, fmt.Errorf("withdrawal amount must be greater than zero")
 	}
 
@@ -2971,6 +2981,11 @@ func (s *DBStore) GetAccountByID(id int, username string) (*Account, error) {
 }
 
 func (s *DBStore) CreateAccount(username, name, accType, currency, color, icon string, initialBalance float64, isDefault bool) (*Account, error) {
+	// Negative balances are legitimate (overdrawn accounts), but NaN/Inf and
+	// absurd magnitudes would poison balance aggregates.
+	if !validMoney(initialBalance) {
+		return nil, fmt.Errorf("invalid initial balance")
+	}
 	icon, color = sanitizeIcon(icon), sanitizeColor(color)
 
 	name = strings.TrimSpace(name)
@@ -3047,6 +3062,10 @@ func (s *DBStore) CreateAccount(username, name, accType, currency, color, icon s
 }
 
 func (s *DBStore) UpdateAccount(id int, username, name, accType, currency, color, icon string, initialBalance float64, isDefault bool) (*Account, error) {
+	// Same guard as CreateAccount: finite and capped, negatives allowed.
+	if !validMoney(initialBalance) {
+		return nil, fmt.Errorf("invalid initial balance")
+	}
 	icon, color = sanitizeIcon(icon), sanitizeColor(color)
 
 	name = strings.TrimSpace(name)
@@ -3159,7 +3178,7 @@ func (s *DBStore) CreateAccountTransfer(username string, fromID, toID int, amoun
 	if fromID == toID {
 		return nil, fmt.Errorf("source and destination accounts cannot be the same")
 	}
-	if amount <= 0 {
+	if !validPositiveMoney(amount) {
 		return nil, fmt.Errorf("transfer amount must be greater than zero")
 	}
 
@@ -5570,7 +5589,7 @@ func (s *DBStore) CreateRecurringIncome(username, name, frequency, category stri
 	if name == "" {
 		return nil, fmt.Errorf("income source name is required")
 	}
-	if amount <= 0 {
+	if !validPositiveMoney(amount) {
 		return nil, fmt.Errorf("amount must be greater than zero")
 	}
 
@@ -5646,7 +5665,7 @@ func (s *DBStore) UpdateRecurringIncome(id int, username, name, frequency, categ
 	if name == "" {
 		return fmt.Errorf("income source name is required")
 	}
-	if amount <= 0 {
+	if !validPositiveMoney(amount) {
 		return fmt.Errorf("amount must be greater than zero")
 	}
 

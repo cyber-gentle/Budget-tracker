@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"math"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -323,6 +324,65 @@ func TestTransactionAccountOwnership(t *testing.T) {
 	}
 	if err := db.AddTransactionFull("alice", 100, "food", "note", "expense", "", 0); err != nil {
 		t.Fatalf("no-account rejected: %v", err)
+	}
+}
+
+func TestNonFiniteMoneyRejected(t *testing.T) {
+	db := testStore(t)
+	if err := db.Signup("alice", "alice@example.com", "secret1"); err != nil {
+		t.Fatal(err)
+	}
+	goal, err := db.CreateGoal("alice", "Trip", 1000, nil, "", "", "savings")
+	if err != nil {
+		t.Fatal(err)
+	}
+	debt, err := db.CreateDebt("alice", "Bob", "owing_me", 100, nil, "loan")
+	if err != nil {
+		t.Fatal(err)
+	}
+	due := time.Now().AddDate(0, 0, 5)
+	if _, err := db.AddSubscription("alice", "Netflix", 15, "entertainment", "monthly", due); err != nil {
+		t.Fatal(err)
+	}
+
+	bad := []float64{math.NaN(), math.Inf(1), math.Inf(-1)}
+	for _, v := range bad {
+		if err := db.SetBudget("alice", "food", v); err == nil {
+			t.Fatalf("SetBudget accepted %v", v)
+		}
+		if _, err := db.CreateGoal("alice", "G2", v, nil, "", "", "savings"); err == nil {
+			t.Fatalf("CreateGoal accepted %v", v)
+		}
+		if _, err := db.DepositToGoal(goal.ID, "alice", v, "d", false); err == nil {
+			t.Fatalf("DepositToGoal accepted %v", v)
+		}
+		if _, err := db.WithdrawFromGoal(goal.ID, "alice", v, "w", false); err == nil {
+			t.Fatalf("WithdrawFromGoal accepted %v", v)
+		}
+		if _, err := db.RecordDebtPayment(debt.ID, "alice", v, time.Now(), false); err == nil {
+			t.Fatalf("RecordDebtPayment accepted %v", v)
+		}
+		if _, err := db.AddSubscription("alice", "S2", v, "bills", "monthly", due); err == nil {
+			t.Fatalf("AddSubscription accepted %v", v)
+		}
+		if _, err := db.CreateDebt("alice", "C2", "i_owe", v, nil, ""); err == nil {
+			t.Fatalf("CreateDebt accepted %v", v)
+		}
+		if _, err := db.CreateAccount("alice", "W2", "bank", "₦", "", "", v, false); err == nil {
+			t.Fatalf("CreateAccount accepted %v", v)
+		}
+		if _, err := db.CreateAccountTransfer("alice", 1, 2, v, "x"); err == nil {
+			t.Fatalf("CreateAccountTransfer accepted %v", v)
+		}
+	}
+
+	// The surviving goal row must still hold a clean number.
+	var saved float64
+	if err := db.db.QueryRow("SELECT saved_amount FROM goals WHERE id = ?", goal.ID).Scan(&saved); err != nil {
+		t.Fatal(err)
+	}
+	if math.IsNaN(saved) || math.IsInf(saved, 0) {
+		t.Fatalf("goal saved_amount corrupted: %v", saved)
 	}
 }
 
