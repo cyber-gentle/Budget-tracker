@@ -2411,14 +2411,30 @@ func (s *DBStore) UpdateGoal(id int, username, name string, targetAmount float64
 }
 
 func (s *DBStore) DeleteGoal(id int, username string) (bool, error) {
-
-	_, _ = s.db.Exec("DELETE FROM goal_contributions WHERE goal_id = ? AND username = ?", id, username)
+	// Parent delete first; contributions only removed if it succeeded,
+	// transactionally — the reverse order could orphan a failed delete's
+	// cleanup (contributions gone, goal alive).
 	res, err := s.db.Exec("DELETE FROM goals WHERE id = ? AND username = ?", id, username)
 	if err != nil {
 		return false, err
 	}
-	affected, _ := res.RowsAffected()
-	return affected > 0, nil
+	affected, err := res.RowsAffected()
+	if err != nil {
+		return false, err
+	}
+	if affected == 0 {
+		return false, nil
+	}
+
+	tx, err := s.db.Begin()
+	if err != nil {
+		return false, err
+	}
+	defer tx.Rollback()
+	if _, err := tx.Exec("DELETE FROM goal_contributions WHERE goal_id = ? AND username = ?", id, username); err != nil {
+		return false, err
+	}
+	return true, tx.Commit()
 }
 
 func (s *DBStore) DepositToGoal(id int, username string, amount float64, note string, logTransaction bool) (*Goal, error) {
@@ -2839,14 +2855,30 @@ func (s *DBStore) DeleteCategory(id int, username string, reassignTo ...string) 
 		newCat = strings.TrimSpace(reassignTo[0])
 	}
 
-	_, _ = s.db.Exec("UPDATE transactions SET category = ? WHERE username = ? AND (category = ? OR category = ?)", newCat, username, cat.Slug, cat.Name)
-
-	res, err := s.db.Exec("DELETE FROM categories WHERE id = ? AND username = ?", id, username)
+	// Reassignment and delete in one transaction: if the delete fails the
+	// transactions must not stay reassigned.
+	tx, err := s.db.Begin()
 	if err != nil {
 		return false, err
 	}
-	affected, _ := res.RowsAffected()
-	return affected > 0, nil
+	defer tx.Rollback()
+
+	if _, err := tx.Exec("UPDATE transactions SET category = ? WHERE username = ? AND (category = ? OR category = ?)", newCat, username, cat.Slug, cat.Name); err != nil {
+		return false, err
+	}
+
+	res, err := tx.Exec("DELETE FROM categories WHERE id = ? AND username = ?", id, username)
+	if err != nil {
+		return false, err
+	}
+	affected, err := res.RowsAffected()
+	if err != nil {
+		return false, err
+	}
+	if affected == 0 {
+		return false, nil
+	}
+	return true, tx.Commit()
 }
 
 // ─── Multi-Account & Wallet Methods ──────────────────────────────────────────
@@ -3093,11 +3125,23 @@ func (s *DBStore) CreateAccount(username, name, accType, currency, color, icon s
 		currency = "₦"
 	}
 
+	// Demote + insert in one transaction so concurrent account creations
+	// can't end up with two defaults (and the demote error can't be lost).
+	tx, err := s.db.Begin()
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
 	if isDefault {
-		_, _ = s.db.Exec("UPDATE accounts SET is_default = 0 WHERE username = ?", username)
+		if _, err := tx.Exec("UPDATE accounts SET is_default = 0 WHERE username = ?", username); err != nil {
+			return nil, err
+		}
 	} else {
 		var count int
-		_ = s.db.QueryRow("SELECT COUNT(1) FROM accounts WHERE username = ?", username).Scan(&count)
+		if err := tx.QueryRow("SELECT COUNT(1) FROM accounts WHERE username = ?", username).Scan(&count); err != nil {
+			return nil, err
+		}
 		if count == 0 {
 			isDefault = true
 		}
@@ -3109,11 +3153,14 @@ func (s *DBStore) CreateAccount(username, name, accType, currency, color, icon s
 		isDefInt = 1
 	}
 
-	res, err := s.db.Exec(
+	res, err := tx.Exec(
 		"INSERT INTO accounts (username, name, type, currency, initial_balance, color, icon, is_default, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
 		username, name, accType, currency, initialBalance, color, icon, isDefInt, now,
 	)
 	if err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
 
@@ -3170,32 +3217,45 @@ func (s *DBStore) UpdateAccount(id int, username, name, accType, currency, color
 		}
 	}
 
-	if isDefault {
-		_, _ = s.db.Exec("UPDATE accounts SET is_default = 0 WHERE username = ?", username)
+	// Demote others + update in one transaction with errors checked, so a
+	// failed update can't strip every default (and concurrent updates can't
+	// leave two).
+	tx, err := s.db.Begin()
+	if err != nil {
+		return nil, err
 	}
+	defer tx.Rollback()
 
 	isDefInt := 0
 	if isDefault {
 		isDefInt = 1
+		if _, err := tx.Exec("UPDATE accounts SET is_default = 0 WHERE username = ?", username); err != nil {
+			return nil, err
+		}
 	}
 
-	res, err := s.db.Exec(
+	res, err := tx.Exec(
 		"UPDATE accounts SET name = ?, type = ?, currency = ?, initial_balance = ?, color = ?, icon = ?, is_default = ? WHERE id = ? AND username = ?",
 		name, accType, currency, initialBalance, color, icon, isDefInt, id, username,
 	)
 	if err != nil {
 		return nil, err
 	}
-	affected, _ := res.RowsAffected()
+	affected, err := res.RowsAffected()
+	if err != nil {
+		return nil, err
+	}
 	if affected == 0 {
 		return nil, fmt.Errorf("account not found")
 	}
 
 	var acc Account
-	_ = s.db.QueryRow("SELECT id, username, name, type, currency, initial_balance, color, icon, is_default, created_at FROM accounts WHERE id = ? AND username = ?", id, username).
-		Scan(&acc.ID, &acc.Username, &acc.Name, &acc.Type, &acc.Currency, &acc.InitialBalance, &acc.Color, &acc.Icon, &acc.IsDefault, &acc.CreatedAt)
+	if err := tx.QueryRow("SELECT id, username, name, type, currency, initial_balance, color, icon, is_default, created_at FROM accounts WHERE id = ? AND username = ?", id, username).
+		Scan(&acc.ID, &acc.Username, &acc.Name, &acc.Type, &acc.Currency, &acc.InitialBalance, &acc.Color, &acc.Icon, &acc.IsDefault, &acc.CreatedAt); err != nil {
+		return nil, err
+	}
 
-	return &acc, nil
+	return &acc, tx.Commit()
 }
 
 func (s *DBStore) DeleteAccount(id int, username string, reassignToAccountID int) (bool, error) {
@@ -3216,22 +3276,43 @@ func (s *DBStore) DeleteAccount(id int, username string, reassignToAccountID int
 		_ = s.db.QueryRow("SELECT id FROM accounts WHERE username = ? AND id != ? ORDER BY is_default DESC, id ASC LIMIT 1", username, id).Scan(&reassignToAccountID)
 	}
 
-	if isDefault {
-		_, _ = s.db.Exec("UPDATE accounts SET is_default = 1 WHERE id = ? AND username = ?", reassignToAccountID, username)
-	}
-
-	// Reassign transactions
-	_, _ = s.db.Exec("UPDATE transactions SET account_id = ? WHERE username = ? AND account_id = ?", reassignToAccountID, username, id)
-
-	// Clean up transfers involving this account
-	_, _ = s.db.Exec("DELETE FROM account_transfers WHERE username = ? AND (from_account_id = ? OR to_account_id = ?)", username, id, id)
-
-	res, err := s.db.Exec("DELETE FROM accounts WHERE id = ? AND username = ?", id, username)
+	// All steps run in one transaction: transactions must be reassigned and
+	// transfers cleaned up only if the account delete actually succeeds,
+	// otherwise a partial failure leaves orphaned/lost references.
+	tx, err := s.db.Begin()
 	if err != nil {
 		return false, err
 	}
-	affected, _ := res.RowsAffected()
-	return affected > 0, nil
+	defer tx.Rollback()
+
+	if isDefault {
+		if _, err := tx.Exec("UPDATE accounts SET is_default = 1 WHERE id = ? AND username = ?", reassignToAccountID, username); err != nil {
+			return false, err
+		}
+	}
+
+	// Reassign transactions
+	if _, err := tx.Exec("UPDATE transactions SET account_id = ? WHERE username = ? AND account_id = ?", reassignToAccountID, username, id); err != nil {
+		return false, err
+	}
+
+	// Clean up transfers involving this account
+	if _, err := tx.Exec("DELETE FROM account_transfers WHERE username = ? AND (from_account_id = ? OR to_account_id = ?)", username, id, id); err != nil {
+		return false, err
+	}
+
+	res, err := tx.Exec("DELETE FROM accounts WHERE id = ? AND username = ?", id, username)
+	if err != nil {
+		return false, err
+	}
+	affected, err := res.RowsAffected()
+	if err != nil {
+		return false, err
+	}
+	if affected == 0 {
+		return false, nil
+	}
+	return true, tx.Commit()
 }
 
 func (s *DBStore) SetDefaultAccount(id int, username string) error {
@@ -3242,9 +3323,22 @@ func (s *DBStore) SetDefaultAccount(id int, username string) error {
 		return fmt.Errorf("account not found")
 	}
 
-	_, _ = s.db.Exec("UPDATE accounts SET is_default = 0 WHERE username = ?", username)
-	_, err = s.db.Exec("UPDATE accounts SET is_default = 1 WHERE id = ? AND username = ?", id, username)
-	return err
+	// Both updates in one transaction with errors checked: if the clear
+	// succeeds and the set fails (or the process dies between them), the user
+	// is left with no default account.
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	if _, err := tx.Exec("UPDATE accounts SET is_default = 0 WHERE username = ?", username); err != nil {
+		return err
+	}
+	if _, err := tx.Exec("UPDATE accounts SET is_default = 1 WHERE id = ? AND username = ?", id, username); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 func (s *DBStore) CreateAccountTransfer(username string, fromID, toID int, amount float64, note string, optDate ...time.Time) (*AccountTransfer, error) {
