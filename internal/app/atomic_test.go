@@ -3,6 +3,7 @@ package app
 import (
 	"encoding/json"
 	"fmt"
+	"sync"
 	"testing"
 	"time"
 )
@@ -40,6 +41,149 @@ func financialSnapshot(t *testing.T, store *DBStore) string {
 		t.Fatal(err)
 	}
 	return string(data)
+}
+
+// Concurrent operations on the same financial record must preserve its
+// integrity: no negative goal balances, no overpaid debts, and no
+// double-charged subscriptions (regression tests for the check-then-act
+// races that used to read a balance, compute in Go, then blind-write it).
+func TestConcurrentMoneyMutationsStayAtomic(t *testing.T) {
+	t.Run("concurrent_withdrawals_never_go_negative_or_lose_updates", func(t *testing.T) {
+		db := testStore(t)
+		if err := db.Signup("alice", "alice@example.com", "secret1"); err != nil {
+			t.Fatal(err)
+		}
+		goal, err := db.CreateGoal("alice", "Trip", 1000, nil, "", "", "savings")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err = db.DepositToGoal(goal.ID, "alice", 100, "seed", false); err != nil {
+			t.Fatal(err)
+		}
+
+		const workers, each = 10, 30.0
+		start := make(chan struct{})
+		var wg sync.WaitGroup
+		var mu sync.Mutex
+		successes := 0
+		for i := 0; i < workers; i++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				<-start
+				if _, err := db.WithdrawFromGoal(goal.ID, "alice", each, "w", false); err == nil {
+					mu.Lock()
+					successes++
+					mu.Unlock()
+				}
+			}()
+		}
+		close(start)
+		wg.Wait()
+
+		var saved float64
+		if err := db.db.QueryRow("SELECT saved_amount FROM goals WHERE id = ?", goal.ID).Scan(&saved); err != nil {
+			t.Fatal(err)
+		}
+		if saved < 0 {
+			t.Fatalf("saved_amount went negative: %v", saved)
+		}
+		// No lost updates: the balance must equal exactly what the successful
+		// withdrawals account for.
+		if want := 100 - float64(successes)*each; saved != want {
+			t.Fatalf("saved_amount = %v, want %v (%d successes)", saved, want, successes)
+		}
+		if successes*int(each) > 100 {
+			t.Fatalf("%d withdrawals of %v succeeded from a 100 balance", successes, each)
+		}
+	})
+
+	t.Run("concurrent_debt_payments_never_overpay", func(t *testing.T) {
+		db := testStore(t)
+		if err := db.Signup("alice", "alice@example.com", "secret1"); err != nil {
+			t.Fatal(err)
+		}
+		debt, err := db.CreateDebt("alice", "Bob", "owing_me", 100, nil, "loan")
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		start := make(chan struct{})
+		var wg sync.WaitGroup
+		for i := 0; i < 5; i++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				<-start
+				_, _ = db.RecordDebtPayment(debt.ID, "alice", 40, time.Now(), false)
+			}()
+		}
+		close(start)
+		wg.Wait()
+
+		var paid float64
+		if err := db.db.QueryRow("SELECT amount_paid FROM debts WHERE id = ?", debt.ID).Scan(&paid); err != nil {
+			t.Fatal(err)
+		}
+		if paid > 100 {
+			t.Fatalf("amount_paid = %v exceeds the 100 debt", paid)
+		}
+		// Each payment is capped in-statement, so the total is a multiple of 40
+		// capped at the debt amount.
+		if paid != 80 && paid != 100 && paid != 40 && paid != 0 {
+			t.Fatalf("amount_paid = %v, want a capped multiple of 40", paid)
+		}
+	})
+
+	t.Run("concurrent_subscription_pays_never_double_charge", func(t *testing.T) {
+		db := testStore(t)
+		if err := db.Signup("alice", "alice@example.com", "secret1"); err != nil {
+			t.Fatal(err)
+		}
+		due := time.Now().AddDate(0, 0, 5)
+		sub, err := db.AddSubscription("alice", "Netflix", 15, "entertainment", "monthly", due)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		start := make(chan struct{})
+		var wg sync.WaitGroup
+		for i := 0; i < 2; i++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				<-start
+				_, _ = db.PaySubscription(sub.ID, "alice")
+			}()
+		}
+		close(start)
+		wg.Wait()
+
+		// Every recorded charge must correspond to one advance of the due
+		// date: the old code could insert two charges while advancing the
+		// due date only once (both computed from the same base).
+		var charges int
+		if err := db.db.QueryRow(
+			"SELECT COUNT(*) FROM transactions WHERE username = 'alice' AND type = 'expense' AND note = ?",
+			"Netflix (monthly bill)",
+		).Scan(&charges); err != nil {
+			t.Fatal(err)
+		}
+		var finalDue time.Time
+		if err := db.db.QueryRow("SELECT next_due_date FROM subscriptions WHERE id = ?", sub.ID).Scan(&finalDue); err != nil {
+			t.Fatal(err)
+		}
+		if charges < 1 {
+			t.Fatalf("no charge recorded")
+		}
+		if charges > 2 {
+			t.Fatalf("impossible charge count: %d", charges)
+		}
+		months := int(finalDue.Sub(due).Hours() / (30 * 24))
+		if charges == 2 && months < 2 {
+			t.Fatalf("double charge with single advance: charges=%d, due advanced %d months", charges, months)
+		}
+	})
 }
 
 func TestFinancialWritesRollback(t *testing.T) {

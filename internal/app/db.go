@@ -1682,20 +1682,30 @@ func (s *DBStore) RecordDebtPayment(id int, username string, paymentAmount float
 		paymentAmount = remaining
 	}
 
-	newPaid := d.AmountPaid + paymentAmount
-	newStatus := "partial"
-	if newPaid >= d.Amount {
-		newPaid = d.Amount
-		newStatus = "settled"
-	}
-
-	_, err = tx.Exec(
-		"UPDATE debts SET amount_paid = ?, status = ? WHERE id = ? AND username = ?",
-		newPaid, newStatus, id, username,
+	// Atomic increment with an in-statement cap: amount_paid derives from the
+	// stored row inside one statement, so two concurrent payments cannot
+	// double-apply, and the paid total can never exceed the debt amount.
+	res, err := tx.Exec(
+		"UPDATE debts SET amount_paid = MIN(amount_paid + ?, amount), status = CASE WHEN amount_paid + ? >= amount THEN 'settled' ELSE 'partial' END WHERE id = ? AND username = ? AND status != 'settled'",
+		paymentAmount, paymentAmount, id, username,
 	)
 	if err != nil {
 		return nil, err
 	}
+	if affected, err := res.RowsAffected(); err != nil {
+		return nil, err
+	} else if affected == 0 {
+		return nil, fmt.Errorf("this debt is already fully settled")
+	}
+
+	// Re-read within the transaction for accurate return values.
+	if err := tx.QueryRow(
+		"SELECT amount_paid, status FROM debts WHERE id = ? AND username = ?", id, username,
+	).Scan(&d.AmountPaid, &d.Status); err != nil {
+		return nil, err
+	}
+	newPaid := d.AmountPaid
+	newStatus := d.Status
 
 	d.AmountPaid = newPaid
 	rem := d.Amount - newPaid
@@ -1980,12 +1990,19 @@ func (s *DBStore) PaySubscription(id int, username string) (*Subscription, error
 		}
 	}
 
-	_, err = tx.Exec(
-		"UPDATE subscriptions SET next_due_date = ? WHERE id = ? AND username = ?",
-		next, id, username,
+	// Compare-and-swap on the due date this payment was based on: if a
+	// concurrent payment already advanced it, this one must not double-charge.
+	res, err := tx.Exec(
+		"UPDATE subscriptions SET next_due_date = ? WHERE id = ? AND username = ? AND next_due_date = ?",
+		next, id, username, sub.NextDueDate,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("failed to advance subscription due date: %w", err)
+	}
+	if affected, err := res.RowsAffected(); err != nil {
+		return nil, err
+	} else if affected == 0 {
+		return nil, fmt.Errorf("subscription payment was already processed by another request")
 	}
 
 	sub.NextDueDate = next
@@ -2345,19 +2362,25 @@ func (s *DBStore) DepositToGoal(id int, username string, amount float64, note st
 		return nil, fmt.Errorf("goal not found: %w", err)
 	}
 
-	newSaved := g.SavedAmount + amount
-	newStatus := g.Status
-	if newSaved >= g.TargetAmount {
-		newStatus = "completed"
-	}
-
+	// Atomic increment + status flip: derive the new value from the stored row
+	// inside one statement so concurrent deposits and withdrawals cannot lose
+	// updates (the balance is never read-then-blind-written).
 	_, err = tx.Exec(
-		"UPDATE goals SET saved_amount = ?, status = ? WHERE id = ? AND username = ?",
-		newSaved, newStatus, id, username,
+		"UPDATE goals SET saved_amount = saved_amount + ?, status = CASE WHEN saved_amount + ? >= target_amount THEN 'completed' ELSE status END WHERE id = ? AND username = ?",
+		amount, amount, id, username,
 	)
 	if err != nil {
 		return nil, err
 	}
+
+	// Re-read within the transaction for accurate return values.
+	if err := tx.QueryRow(
+		"SELECT saved_amount, status FROM goals WHERE id = ? AND username = ?", id, username,
+	).Scan(&g.SavedAmount, &g.Status); err != nil {
+		return nil, err
+	}
+	newSaved := g.SavedAmount
+	newStatus := g.Status
 
 	// Record contribution
 	if note == "" {
@@ -2391,7 +2414,10 @@ func (s *DBStore) DepositToGoal(id int, username string, amount float64, note st
 	}
 	g.Remaining = rem
 	g.Status = newStatus
-	pct := int((newSaved / g.TargetAmount) * 100)
+	pct := 0
+	if g.TargetAmount > 0 {
+		pct = int((newSaved / g.TargetAmount) * 100)
+	}
 	if pct > 100 {
 		pct = 100
 	}
@@ -2434,19 +2460,31 @@ func (s *DBStore) WithdrawFromGoal(id int, username string, amount float64, note
 		return nil, fmt.Errorf("cannot withdraw more than current saved amount (%.2f)", g.SavedAmount)
 	}
 
-	newSaved := g.SavedAmount - amount
-	newStatus := g.Status
-	if newSaved < g.TargetAmount {
-		newStatus = "in_progress"
-	}
-
-	_, err = tx.Exec(
-		"UPDATE goals SET saved_amount = ?, status = ? WHERE id = ? AND username = ?",
-		newSaved, newStatus, id, username,
+	// Atomic guarded decrement: the WHERE clause re-checks the stored balance
+	// at execution time, so two concurrent withdrawals cannot both pass the
+	// funds check and drive saved_amount negative (the read above only
+	// provides a friendly error message).
+	res, err := tx.Exec(
+		"UPDATE goals SET saved_amount = saved_amount - ?, status = CASE WHEN saved_amount - ? < target_amount THEN 'in_progress' ELSE status END WHERE id = ? AND username = ? AND saved_amount >= ?",
+		amount, amount, id, username, amount,
 	)
 	if err != nil {
 		return nil, err
 	}
+	if affected, err := res.RowsAffected(); err != nil {
+		return nil, err
+	} else if affected == 0 {
+		return nil, fmt.Errorf("cannot withdraw more than current saved amount (%.2f)", g.SavedAmount)
+	}
+
+	// Re-read within the transaction for accurate return values.
+	if err := tx.QueryRow(
+		"SELECT saved_amount, status FROM goals WHERE id = ? AND username = ?", id, username,
+	).Scan(&g.SavedAmount, &g.Status); err != nil {
+		return nil, err
+	}
+	newSaved := g.SavedAmount
+	newStatus := g.Status
 
 	// Record contribution
 	if note == "" {
@@ -2480,7 +2518,10 @@ func (s *DBStore) WithdrawFromGoal(id int, username string, amount float64, note
 	}
 	g.Remaining = rem
 	g.Status = newStatus
-	pct := int((newSaved / g.TargetAmount) * 100)
+	pct := 0
+	if g.TargetAmount > 0 {
+		pct = int((newSaved / g.TargetAmount) * 100)
+	}
 	if pct > 100 {
 		pct = 100
 	}
