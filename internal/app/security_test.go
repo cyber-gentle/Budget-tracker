@@ -150,6 +150,62 @@ func TestExtensionCORSHeaders(t *testing.T) {
 	})
 }
 
+func TestDeleteSplitOwnership(t *testing.T) {
+	db := testStore(t)
+	if err := db.Signup("alice", "alice@test.com", "pass123", "Alice"); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Signup("bob", "bob@test.com", "pass123", "Bob"); err != nil {
+		t.Fatal(err)
+	}
+	parts := []SplitParticipantInput{
+		{Name: "You", ShareAmount: 3000, IsUser: true},
+		{Name: "Alice", ShareAmount: 3000, IsUser: false},
+	}
+	split, err := db.CreateSplitExpense(
+		"alice", "Dinner", "Food", "note", 6000, time.Now(), "You", true, "equal", parts, true, 0,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	countRows := func(table string) int {
+		t.Helper()
+		var n int
+		if err := db.db.QueryRow("SELECT COUNT(*) FROM " + table).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	before := countRows("splits") + countRows("split_participants") + countRows("debts")
+
+	// Bob must not be able to delete Alice's split — and must leave no
+	// partially-deleted children behind (IDOR regression test).
+	deleted, err := db.DeleteSplit(split.ID, "bob")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if deleted {
+		t.Fatal("bob deleted alice's split")
+	}
+	if after := countRows("splits") + countRows("split_participants") + countRows("debts"); after != before {
+		t.Fatalf("bob's delete removed rows: before=%d after=%d", before, after)
+	}
+
+	// The owner's delete removes the split and all of its children.
+	deleted, err = db.DeleteSplit(split.ID, "alice")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !deleted {
+		t.Fatal("owner could not delete their own split")
+	}
+	if after := countRows("splits") + countRows("split_participants") + countRows("debts"); after != 0 {
+		t.Fatalf("children survived the owner delete: splits=%d participants=%d debts=%d",
+			countRows("splits"), countRows("split_participants"), countRows("debts"))
+	}
+}
+
 func TestMicrophonePermissionPolicy(t *testing.T) {
 	app := receiptTestApp(t)
 	w := receiptRequest(app, "GET", "/dashboard", "alice", "", nil)
