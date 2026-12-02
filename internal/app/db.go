@@ -806,6 +806,10 @@ func (s *DBStore) GetTransactions(username string) ([]Transaction, error) {
 		}
 		txs = append(txs, t)
 	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
+	}
 	if txs == nil {
 		txs = []Transaction{}
 	}
@@ -829,6 +833,10 @@ func (s *DBStore) GetPopularTags(username string) ([]string, error) {
 				counts[tag]++
 			}
 		}
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
 	}
 
 	type tagCount struct {
@@ -871,6 +879,10 @@ func (s *DBStore) GetBudgets(username string) (map[string]float64, error) {
 			budgets[cat] = limit
 		}
 	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
+	}
 	return budgets, nil
 }
 
@@ -912,6 +924,10 @@ func (s *DBStore) CalculateTotals(username string) (income, expense, balance flo
 			}
 		}
 	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return 0, 0, 0, err
+	}
 	balance = income - expense
 	return income, expense, balance, nil
 }
@@ -939,6 +955,10 @@ func (s *DBStore) GetCurrentMonthSpending(username string) (map[string]float64, 
 		if err := rows.Scan(&cat, &amt); err == nil {
 			res[cat] = amt
 		}
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
 	}
 	return res, nil
 }
@@ -1625,6 +1645,10 @@ func (s *DBStore) GetDebts(username string) ([]Debt, *DebtSummary, error) {
 
 		debts = append(debts, d)
 	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, nil, err
+	}
 
 	summary.NetBalance = summary.TotalOwedToUser - summary.TotalUserOwes
 	return debts, summary, nil
@@ -1864,6 +1888,10 @@ func (s *DBStore) GetSubscriptions(username string) ([]Subscription, error) {
 
 		subs = append(subs, sub)
 	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
+	}
 
 	if subs == nil {
 		subs = []Subscription{}
@@ -2085,6 +2113,10 @@ func (s *DBStore) GetMonthlyCommitment(username string) (float64, error) {
 			total += amount
 		}
 	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return 0, err
+	}
 	return total, nil
 }
 
@@ -2201,6 +2233,10 @@ func (s *DBStore) GetGoals(username string) ([]Goal, GoalSummary, error) {
 		}
 
 		goals = append(goals, g)
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, GoalSummary{}, err
 	}
 
 	if goals == nil {
@@ -2688,6 +2724,10 @@ func (s *DBStore) GetCategories(username string) ([]Category, error) {
 		}
 		categories = append(categories, cat)
 	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
+	}
 	if categories == nil {
 		categories = []Category{}
 	}
@@ -2901,69 +2941,92 @@ func (s *DBStore) GetAccounts(username string) ([]Account, error) {
 		defaultAccID = accounts[0].ID
 	}
 
-	// Sum income and expenses per account from transactions
-	txRows, err := s.db.Query(
-		"SELECT COALESCE(account_id, 0), type, SUM(amount), COUNT(1) FROM transactions WHERE username = ? GROUP BY COALESCE(account_id, 0), type",
-		username,
-	)
+	// Sum income and expenses per account from transactions. Query and
+	// iteration errors are propagated: silently degrading to initial_balance
+	// returned wrong numbers with HTTP 200 when the DB failed.
 	incomeByAcc := make(map[int]float64)
 	expenseByAcc := make(map[int]float64)
 	txCountByAcc := make(map[int]int)
 
-	if err == nil {
-		defer txRows.Close()
-		for txRows.Next() {
-			var accID int
-			var txnType string
-			var sumAmt float64
-			var cnt int
-			if err := txRows.Scan(&accID, &txnType, &sumAmt, &cnt); err == nil {
-				if accID == 0 {
-					accID = defaultAccID
-				}
-				txCountByAcc[accID] += cnt
-				if txnType == "income" {
-					incomeByAcc[accID] += sumAmt
-				} else if txnType == "expense" {
-					expenseByAcc[accID] += sumAmt
-				}
-			}
+	txRows, err := s.db.Query(
+		"SELECT COALESCE(account_id, 0), type, SUM(amount), COUNT(1) FROM transactions WHERE username = ? GROUP BY COALESCE(account_id, 0), type",
+		username,
+	)
+	if err != nil {
+		return nil, err
+	}
+	for txRows.Next() {
+		var accID int
+		var txnType string
+		var sumAmt float64
+		var cnt int
+		if err := txRows.Scan(&accID, &txnType, &sumAmt, &cnt); err != nil {
+			log.Printf("account aggregate scan error: %v", err)
+			continue
+		}
+		if accID == 0 {
+			accID = defaultAccID
+		}
+		txCountByAcc[accID] += cnt
+		if txnType == "income" {
+			incomeByAcc[accID] += sumAmt
+		} else if txnType == "expense" {
+			expenseByAcc[accID] += sumAmt
 		}
 	}
+	if err := txRows.Err(); err != nil {
+		txRows.Close()
+		return nil, err
+	}
+	txRows.Close()
 
 	// Transfers Out
 	outRows, err := s.db.Query(
 		"SELECT from_account_id, SUM(amount) FROM account_transfers WHERE username = ? GROUP BY from_account_id",
 		username,
 	)
-	transfersOut := make(map[int]float64)
-	if err == nil {
-		defer outRows.Close()
-		for outRows.Next() {
-			var fID int
-			var amt float64
-			if err := outRows.Scan(&fID, &amt); err == nil {
-				transfersOut[fID] += amt
-			}
-		}
+	if err != nil {
+		return nil, err
 	}
+	transfersOut := make(map[int]float64)
+	for outRows.Next() {
+		var fID int
+		var amt float64
+		if err := outRows.Scan(&fID, &amt); err != nil {
+			log.Printf("transfer aggregate scan error: %v", err)
+			continue
+		}
+		transfersOut[fID] += amt
+	}
+	if err := outRows.Err(); err != nil {
+		outRows.Close()
+		return nil, err
+	}
+	outRows.Close()
 
 	// Transfers In
 	inRows, err := s.db.Query(
 		"SELECT to_account_id, SUM(amount) FROM account_transfers WHERE username = ? GROUP BY to_account_id",
 		username,
 	)
-	transfersIn := make(map[int]float64)
-	if err == nil {
-		defer inRows.Close()
-		for inRows.Next() {
-			var tID int
-			var amt float64
-			if err := inRows.Scan(&tID, &amt); err == nil {
-				transfersIn[tID] += amt
-			}
-		}
+	if err != nil {
+		return nil, err
 	}
+	transfersIn := make(map[int]float64)
+	for inRows.Next() {
+		var tID int
+		var amt float64
+		if err := inRows.Scan(&tID, &amt); err != nil {
+			log.Printf("transfer aggregate scan error: %v", err)
+			continue
+		}
+		transfersIn[tID] += amt
+	}
+	if err := inRows.Err(); err != nil {
+		inRows.Close()
+		return nil, err
+	}
+	inRows.Close()
 
 	for i := range accounts {
 		id := accounts[i].ID
@@ -3267,6 +3330,10 @@ func (s *DBStore) GetAccountTransfers(username string, limit int) ([]AccountTran
 			continue
 		}
 		transfers = append(transfers, tr)
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
 	}
 	if transfers == nil {
 		transfers = []AccountTransfer{}
@@ -4098,6 +4165,10 @@ func (s *DBStore) GetSplits(username string) ([]SplitExpense, error) {
 
 		splits = append(splits, sp)
 	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
+	}
 
 	return splits, nil
 }
@@ -4170,6 +4241,10 @@ func (s *DBStore) getSplitParticipantsLocked(splitID int) ([]SplitParticipant, e
 			}
 		}
 		parts = append(parts, p)
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
 	}
 	return parts, nil
 }
@@ -4257,6 +4332,10 @@ func (s *DBStore) GetSettlementOverview(username string) (*SettlementOverview, e
 		cs.ActiveDebts = append(cs.ActiveDebts, d)
 		cs.DebtIDs = append(cs.DebtIDs, d.ID)
 	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
+	}
 
 	overview := &SettlementOverview{
 		Contacts: make([]ContactSettlement, 0),
@@ -4341,11 +4420,8 @@ func (s *DBStore) SettleContactDebts(username, contactName, mode string, account
 			totalIOwe += it.rem
 		}
 	}
-
 	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	if err := rows.Close(); err != nil {
+		rows.Close()
 		return nil, err
 	}
 
@@ -4668,6 +4744,10 @@ func (s *DBStore) GetCustomAssetLiabilities(username string) ([]CustomAssetLiabi
 			continue
 		}
 		list = append(list, it)
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
 	}
 	if list == nil {
 		list = []CustomAssetLiability{}
@@ -5403,6 +5483,10 @@ func (s *DBStore) GetReceipts(username string) ([]Receipt, ReceiptSummary, error
 
 		list = append(list, r)
 	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, ReceiptSummary{}, err
+	}
 	if list == nil {
 		list = []Receipt{}
 	}
@@ -5662,6 +5746,10 @@ func (s *DBStore) GetRecurringIncomes(username string) ([]RecurringIncome, error
 		}
 		inc.NextPayFmt = inc.NextPayDate.Format("2006-01-02")
 		incomes = append(incomes, inc)
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
 	}
 
 	if incomes == nil {
