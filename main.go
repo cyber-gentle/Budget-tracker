@@ -28,6 +28,12 @@ func main() {
 	srv := &http.Server{
 		Addr:    ":" + port,
 		Handler: server,
+		// Timeouts: without these a slow client holds a connection open
+		// indefinitely (slowloris), exhausting the server's file descriptors.
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      60 * time.Second,
+		IdleTimeout:       120 * time.Second,
 	}
 
 	go func() {
