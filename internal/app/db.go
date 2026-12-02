@@ -343,6 +343,13 @@ func (s *DBStore) Signup(username, email, password string, optFullName ...string
 		return fmt.Errorf("please enter a valid email address")
 	}
 
+	// Restrict the charset up front: the username ends up in HTTP headers
+	// (export filenames) and filesystem paths, where quotes, CRLF or slashes
+	// would enable header injection or path escapes.
+	if len(username) < 2 || len(username) > 32 || !usernameRe.MatchString(username) {
+		return fmt.Errorf("username must be 2-32 characters (letters, numbers, dot, underscore, dash)")
+	}
+
 	var exists int
 	err := s.db.QueryRow("SELECT COUNT(1) FROM users WHERE LOWER(username) = LOWER(?)", username).Scan(&exists)
 	if err != nil {
@@ -566,6 +573,10 @@ func (s *DBStore) UpdateProfile(username, fullName, email, currency, currentPass
 }
 
 var hexColorRe = regexp.MustCompile(`^#[0-9A-Fa-f]{3,8}$`)
+
+// usernameRe restricts usernames to a header- and path-safe charset
+// (validated at signup).
+var usernameRe = regexp.MustCompile(`^[a-zA-Z0-9_.-]+$`)
 
 // sanitizeColor accepts only hex colors: the frontend interpolates colors into
 // style attributes, so anything else could break out of the attribute.

@@ -386,6 +386,49 @@ func TestNonFiniteMoneyRejected(t *testing.T) {
 	}
 }
 
+func TestCSVFormulaInjectionNeutralized(t *testing.T) {
+	app := receiptTestApp(t)
+	if err := app.DB.AddTransactionFull("alice", 100, "food", "=HYPERLINK(\"http://evil\",\"click\")", "expense", "", 0); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := app.DB.CreateAccount("alice", "-Danger Wallet", "bank", "₦", "", "", 0, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := app.DB.AddTransactionFull("alice", 100, "food", "@SUM(1)", "expense", "", 0); err != nil {
+		t.Fatal(err)
+	}
+
+	w := receiptRequest(app, "GET", "/api/export", "alice", "", nil)
+	if w.Code != http.StatusOK {
+		t.Fatalf("export status=%d", w.Code)
+	}
+	csvOut := w.Body.String()
+	for _, line := range strings.Split(csvOut, "\n") {
+		for _, field := range strings.Split(line, ",") {
+			if strings.HasPrefix(field, "=") || strings.HasPrefix(field, "+") || strings.HasPrefix(field, "@") {
+				t.Fatalf("unsanitized formula cell in export: %q", field)
+			}
+		}
+	}
+	if !strings.Contains(csvOut, "'=HYPERLINK") {
+		t.Fatalf("expected sanitized note in export, got: %s", csvOut)
+	}
+}
+
+func TestSignupUsernameCharset(t *testing.T) {
+	db := testStore(t)
+	for _, name := range []string{"ab", "a_b-c.d", "User123"} {
+		if err := db.Signup(name, name+"@example.com", "secret1"); err != nil {
+			t.Fatalf("valid username %q rejected: %v", name, err)
+		}
+	}
+	for _, name := range []string{"a", "has space", "quo\"te", "new\r\nline", strings.Repeat("x", 33), "semi;colon"} {
+		if err := db.Signup(name, "x@example.com", "secret1"); err == nil {
+			t.Fatalf("dangerous username %q accepted", name)
+		}
+	}
+}
+
 func TestMicrophonePermissionPolicy(t *testing.T) {
 	app := receiptTestApp(t)
 	w := receiptRequest(app, "GET", "/dashboard", "alice", "", nil)

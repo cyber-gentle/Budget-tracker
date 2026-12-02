@@ -1063,6 +1063,37 @@ func (app *App) HandleReportsAPI(w http.ResponseWriter, r *http.Request) {
 
 // ─── CSV & JSON Export API Handler ──────────────────────────────────────────
 
+// csvSafeCell neutralizes spreadsheet formula injection: a CSV cell starting
+// with =, +, -, @ or tab executes as a formula when the export is opened in
+// Excel or Sheets (e.g. =HYPERLINK(...) exfiltrates data, =cmd|... runs
+// commands). A leading apostrophe forces text mode. Only user-controlled
+// text fields are passed through this; server-formatted numerics and dates
+// are unaffected.
+func csvSafeCell(s string) string {
+	if s == "" {
+		return s
+	}
+	switch s[0] {
+	case '=', '+', '-', '@', '\t', '\r':
+		return "'" + s
+	}
+	return s
+}
+
+// exportFilenameBase returns a header-safe filename fragment for the user:
+// signup now restricts usernames to [a-zA-Z0-9_.-], but accounts created
+// before that rule may contain quotes, spaces or CRLF that would corrupt the
+// Content-Disposition header.
+func exportFilenameBase(username string) string {
+	return strings.Map(func(r rune) rune {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', r == '.', r == '_', r == '-':
+			return r
+		}
+		return '_'
+	}, username)
+}
+
 func (app *App) HandleExportCSV(w http.ResponseWriter, r *http.Request) {
 	username, ok := app.getSessionUser(r)
 	if !ok {
@@ -1102,13 +1133,13 @@ func (app *App) HandleExportCSV(w http.ResponseWriter, r *http.Request) {
 
 	if format == "json" {
 		w.Header().Set("Content-Type", "application/json")
-		w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=\"spendly_%s_export.json\"", username))
+		w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=\"spendly_%s_export.json\"", exportFilenameBase(username)))
 		_ = json.NewEncoder(w).Encode(txs)
 		return
 	}
 
 	w.Header().Set("Content-Type", "text/csv")
-	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=\"spendly_%s_transactions.csv\"", username))
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=\"spendly_%s_transactions.csv\"", exportFilenameBase(username)))
 
 	writer := csv.NewWriter(w)
 	defer writer.Flush()
@@ -1123,11 +1154,11 @@ func (app *App) HandleExportCSV(w http.ResponseWriter, r *http.Request) {
 			strconv.Itoa(t.ID),
 			t.Date.Format("2006-01-02 15:04:05"),
 			t.Type,
-			t.Category,
-			accName,
+			csvSafeCell(t.Category),
+			csvSafeCell(accName),
 			fmt.Sprintf("%.2f", t.Amount),
-			t.Tags,
-			t.Note,
+			csvSafeCell(t.Tags),
+			csvSafeCell(t.Note),
 		})
 	}
 }
