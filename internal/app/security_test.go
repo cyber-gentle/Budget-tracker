@@ -206,6 +206,22 @@ func TestDeleteSplitOwnership(t *testing.T) {
 	}
 }
 
+func TestGlobalRequestBodyLimit(t *testing.T) {
+	app := receiptTestApp(t)
+	// ~9 MiB decoded / ~12.6 MiB JSON body: over the global 11 MiB request
+	// cap, but small enough that the receipt scanner itself would accept it —
+	// so 413 here proves the global cap engaged.
+	payload := base64.StdEncoding.EncodeToString(bytes.Repeat([]byte("x"), 9<<20))
+	body, err := json.Marshal(map[string]string{"image_base64": payload})
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := receiptRequest(app, "POST", "/api/receipts/scan", "alice", "application/json", body)
+	if w.Code != http.StatusRequestEntityTooLarge {
+		t.Fatalf("status=%d want=413", w.Code)
+	}
+}
+
 func TestMicrophonePermissionPolicy(t *testing.T) {
 	app := receiptTestApp(t)
 	w := receiptRequest(app, "GET", "/dashboard", "alice", "", nil)

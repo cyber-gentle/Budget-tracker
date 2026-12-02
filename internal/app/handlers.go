@@ -201,6 +201,9 @@ func (app *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Global request-body cap (see maxRequestBodyBytes).
+	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBodyBytes)
+
 	app.handler.ServeHTTP(w, r)
 }
 
@@ -3004,6 +3007,13 @@ func (app *App) HandleReceiptFile(w http.ResponseWriter, r *http.Request) {
 }
 
 const maxReceiptFileBytes = 10 << 20
+
+// maxRequestBodyBytes caps every request body in App.ServeHTTP: most JSON and
+// multipart endpoints otherwise decode fully unbounded bodies, letting a
+// single request exhaust memory or fill the temp disk (even unauthenticated
+// via /api/login). Handlers with tighter, payload-specific limits (receipt
+// uploads, assistant chat) apply their own caps on top of this one.
+const maxRequestBodyBytes = maxReceiptFileBytes + (1 << 20)
 
 func receiptBodyError(w http.ResponseWriter, err error) {
 	var tooLarge *http.MaxBytesError
