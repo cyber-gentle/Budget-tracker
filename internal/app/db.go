@@ -23,9 +23,11 @@ type DBStore struct {
 	db *sql.DB
 }
 
-// NewDBStore connects to Turso (if URL provided) or falls back to local SQLite.
-func NewDBStore(rawURL, authToken string) (*DBStore, error) {
-	connStr := rawURL
+// resolveDatabase maps the configured database source onto a driver name and
+// DSN. Kept pure so driver selection can be unit tested — a bug here picks
+// the wrong driver for the DSN and the app cannot start at all.
+func resolveDatabase(rawURL, authToken string) (driverName, connStr string) {
+	connStr = rawURL
 	if connStr == "" {
 		connStr = os.Getenv("TURSO_DATABASE_URL")
 	}
@@ -33,28 +35,16 @@ func NewDBStore(rawURL, authToken string) (*DBStore, error) {
 		authToken = os.Getenv("TURSO_AUTH_TOKEN")
 	}
 
-	driverName := "sqlite"
-	if connStr == "" {
+	driverName = "sqlite"
+	switch {
+	case connStr == "":
 		// Use /tmp in serverless/Vercel environments where root is read-only
 		if os.Getenv("VERCEL") != "" || os.Getenv("AWS_LAMBDA_FUNCTION_NAME") != "" {
 			connStr = "file:/tmp/spendly.db"
 		} else {
 			connStr = "file:spendly.db"
 		}
-	}
-	if driverName == "sqlite" {
-		// WAL lets readers proceed during writes and busy_timeout makes
-		// competing writers wait instead of failing with SQLITE_BUSY. Apply
-		// to every local file: connection — not just the built-in default —
-		// so an externally supplied file URL gets the same behavior.
-		if !strings.Contains(connStr, "busy_timeout") {
-			sep := "?"
-			if strings.Contains(connStr, "?") {
-				sep = "&"
-			}
-			connStr += sep + "_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)"
-		}
-	} else if strings.HasPrefix(connStr, "libsql://") || strings.HasPrefix(connStr, "http://") || strings.HasPrefix(connStr, "https://") || strings.HasPrefix(connStr, "ws://") || strings.HasPrefix(connStr, "wss://") {
+	case strings.HasPrefix(connStr, "libsql://") || strings.HasPrefix(connStr, "http://") || strings.HasPrefix(connStr, "https://") || strings.HasPrefix(connStr, "ws://") || strings.HasPrefix(connStr, "wss://"):
 		driverName = "libsql"
 		if authToken != "" && !strings.Contains(connStr, "authToken=") {
 			u, err := url.Parse(connStr)
@@ -68,6 +58,24 @@ func NewDBStore(rawURL, authToken string) (*DBStore, error) {
 			}
 		}
 	}
+
+	if driverName == "sqlite" && !strings.Contains(connStr, "busy_timeout") {
+		// WAL lets readers proceed during writes and busy_timeout makes
+		// competing writers wait instead of failing with SQLITE_BUSY. Apply
+		// to every local file: connection — not just the built-in default —
+		// so an externally supplied file URL gets the same behavior.
+		sep := "?"
+		if strings.Contains(connStr, "?") {
+			sep = "&"
+		}
+		connStr += sep + "_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)"
+	}
+	return driverName, connStr
+}
+
+// NewDBStore connects to Turso (if URL provided) or falls back to local SQLite.
+func NewDBStore(rawURL, authToken string) (*DBStore, error) {
+	driverName, connStr := resolveDatabase(rawURL, authToken)
 
 	db, err := sql.Open(driverName, connStr)
 	if err != nil {
@@ -158,7 +166,7 @@ func (s *DBStore) migrate() error {
 		category TEXT NOT NULL DEFAULT 'savings',
 		target_date DATETIME,
 		color TEXT DEFAULT '#10B981',
-		emoji TEXT DEFAULT '🎯',
+		emoji TEXT DEFAULT '',
 		status TEXT NOT NULL DEFAULT 'in_progress',
 		created_at DATETIME
 	);
@@ -181,7 +189,7 @@ func (s *DBStore) migrate() error {
 		slug TEXT NOT NULL,
 		type TEXT NOT NULL,
 		color TEXT DEFAULT '#10B981',
-		emoji TEXT DEFAULT '🏷️',
+		emoji TEXT DEFAULT '',
 		is_default BOOLEAN DEFAULT 0,
 		created_at DATETIME
 	);
@@ -195,7 +203,7 @@ func (s *DBStore) migrate() error {
 		currency TEXT DEFAULT '₦',
 		initial_balance REAL NOT NULL DEFAULT 0,
 		color TEXT DEFAULT '#3B82F6',
-		icon TEXT DEFAULT '🏦',
+		icon TEXT DEFAULT '',
 		is_default BOOLEAN DEFAULT 0,
 		created_at DATETIME
 	);
@@ -1334,7 +1342,7 @@ func (s *DBStore) GetDetailedFinancialReport(username, timeframe, startDateStr, 
 
 	for catKey, amt := range expCatMap {
 		name := catKey
-		icon := "📦"
+		icon := ""
 		color := "#64748B"
 		if meta, ok := categoryMeta[catKey]; ok {
 			name = meta.Name
@@ -1372,7 +1380,7 @@ func (s *DBStore) GetDetailedFinancialReport(username, timeframe, startDateStr, 
 	var incomeCategories []ReportCategoryItem
 	for catKey, amt := range incCatMap {
 		name := catKey
-		icon := "💵"
+		icon := ""
 		color := "#10B981"
 		if meta, ok := categoryMeta[catKey]; ok {
 			name = meta.Name
@@ -2263,9 +2271,6 @@ func (s *DBStore) GetGoals(username string) ([]Goal, GoalSummary, error) {
 		if g.Color == "" {
 			g.Color = "#10B981"
 		}
-		if g.Emoji == "" {
-			g.Emoji = "🎯"
-		}
 
 		summary.TotalSaved += g.SavedAmount
 		summary.TotalTarget += g.TargetAmount
@@ -2365,9 +2370,7 @@ func (s *DBStore) CreateGoal(username, name string, targetAmount float64, target
 		return nil, fmt.Errorf("target amount must be greater than zero")
 	}
 	emoji = strings.TrimSpace(emoji)
-	if emoji == "" {
-		emoji = "🎯"
-	}
+	color = strings.TrimSpace(color)
 	color = strings.TrimSpace(color)
 	if color == "" {
 		color = "#10B981"
@@ -2416,9 +2419,6 @@ func (s *DBStore) UpdateGoal(id int, username, name string, targetAmount float64
 	}
 	if !validPositiveMoney(targetAmount) {
 		return nil, fmt.Errorf("target amount must be greater than zero")
-	}
-	if emoji == "" {
-		emoji = "🎯"
 	}
 	if color == "" {
 		color = "#10B981"
@@ -2706,27 +2706,27 @@ var defaultCategoryPresets = []struct {
 	Emoji string
 }{
 	// Expense
-	{"Food & Dining", "food", "expense", "#F59E0B", "🍔"},
-	{"Transportation", "transport", "expense", "#3B82F6", "🚗"},
-	{"Housing & Utilities", "housing", "expense", "#8B5CF6", "🏠"},
-	{"Entertainment", "entertainment", "expense", "#EC4899", "🎬"},
-	{"Shopping & Retail", "shopping", "expense", "#10B981", "🛍️"},
-	{"Healthcare & Medical", "healthcare", "expense", "#EF4444", "💊"},
-	{"Education & Courses", "education", "expense", "#6366F1", "📚"},
-	{"Bills & Subscriptions", "bills", "expense", "#06B6D4", "💡"},
-	{"Personal Care", "personal", "expense", "#F43F5E", "✨"},
-	{"Savings & Vaults", "savings", "expense", "#14B8A6", "💰"},
-	{"General Expense", "other", "expense", "#64748B", "📦"},
+	{"Food & Dining", "food", "expense", "#F59E0B", ""},
+	{"Transportation", "transport", "expense", "#3B82F6", ""},
+	{"Housing & Utilities", "housing", "expense", "#8B5CF6", ""},
+	{"Entertainment", "entertainment", "expense", "#EC4899", ""},
+	{"Shopping & Retail", "shopping", "expense", "#10B981", ""},
+	{"Healthcare & Medical", "healthcare", "expense", "#EF4444", ""},
+	{"Education & Courses", "education", "expense", "#6366F1", ""},
+	{"Bills & Subscriptions", "bills", "expense", "#06B6D4", ""},
+	{"Personal Care", "personal", "expense", "#F43F5E", ""},
+	{"Savings & Vaults", "savings", "expense", "#14B8A6", ""},
+	{"General Expense", "other", "expense", "#64748B", ""},
 
 	// Income
-	{"Salary & Wages", "salary", "income", "#10B981", "💼"},
-	{"Freelance & Side Hustle", "freelance", "income", "#3B82F6", "💻"},
-	{"Investments & Dividends", "investments", "income", "#8B5CF6", "📈"},
-	{"Business & Sales", "business", "income", "#F59E0B", "🏢"},
-	{"Rental Income", "rental", "income", "#06B6D4", "🏠"},
-	{"Gifts & Grants", "gifts", "income", "#EC4899", "🎁"},
-	{"Refunds & Cashback", "refunds", "income", "#14B8A6", "🔄"},
-	{"Other Income", "other_income", "income", "#64748B", "💵"},
+	{"Salary & Wages", "salary", "income", "#10B981", ""},
+	{"Freelance & Side Hustle", "freelance", "income", "#3B82F6", ""},
+	{"Investments & Dividends", "investments", "income", "#8B5CF6", ""},
+	{"Business & Sales", "business", "income", "#F59E0B", ""},
+	{"Rental Income", "rental", "income", "#06B6D4", ""},
+	{"Gifts & Grants", "gifts", "income", "#EC4899", ""},
+	{"Refunds & Cashback", "refunds", "income", "#14B8A6", ""},
+	{"Other Income", "other_income", "income", "#64748B", ""},
 }
 
 func (s *DBStore) EnsureDefaultCategories(username string) error {
@@ -2807,9 +2807,6 @@ func (s *DBStore) CreateCategory(username, name, catType, emoji, color string) (
 		catType = "expense"
 	}
 	emoji = strings.TrimSpace(emoji)
-	if emoji == "" {
-		emoji = "🏷️"
-	}
 	color = strings.TrimSpace(color)
 	if color == "" {
 		color = "#10B981"
@@ -2858,9 +2855,6 @@ func (s *DBStore) UpdateCategory(id int, username, name, emoji, color string) (*
 	name = strings.TrimSpace(name)
 	if name == "" {
 		return nil, fmt.Errorf("category name is required")
-	}
-	if emoji == "" {
-		emoji = "🏷️"
 	}
 	if color == "" {
 		color = "#10B981"
@@ -2974,9 +2968,9 @@ func (s *DBStore) ensureDefaultAccounts(username string) error {
 		INSERT INTO accounts (username, name, type, currency, initial_balance, color, icon, is_default, created_at)
 		SELECT ?, d.name, d.type, ?, 0, d.color, d.icon, d.is_default, ?
 		FROM (
-			SELECT 1 AS ord, 'Main Bank' AS name, 'bank' AS type, '#3B82F6' AS color, '🏦' AS icon, 1 AS is_default
-			UNION ALL SELECT 2, 'Mobile Money', 'mobile_money', '#10B981', '📱', 0
-			UNION ALL SELECT 3, 'Cash / Wallet', 'cash', '#F59E0B', '💵', 0
+			SELECT 1 AS ord, 'Main Bank' AS name, 'bank' AS type, '#3B82F6' AS color, '' AS icon, 1 AS is_default
+			UNION ALL SELECT 2, 'Mobile Money', 'mobile_money', '#10B981', '', 0
+			UNION ALL SELECT 3, 'Cash / Wallet', 'cash', '#F59E0B', '', 0
 		) AS d
 		WHERE NOT EXISTS (SELECT 1 FROM accounts WHERE username = ?)
 		ORDER BY d.ord`,
@@ -3150,22 +3144,6 @@ func (s *DBStore) CreateAccount(username, name, accType, currency, color, icon s
 	if color == "" {
 		color = "#3B82F6"
 	}
-	if icon == "" {
-		switch accType {
-		case "bank":
-			icon = "🏦"
-		case "mobile_money":
-			icon = "📱"
-		case "cash":
-			icon = "💵"
-		case "savings":
-			icon = "💎"
-		case "credit":
-			icon = "💳"
-		default:
-			icon = "🏦"
-		}
-	}
 	if currency == "" {
 		currency = "₦"
 	}
@@ -3244,22 +3222,6 @@ func (s *DBStore) UpdateAccount(id int, username, name, accType, currency, color
 	}
 	if color == "" {
 		color = "#3B82F6"
-	}
-	if icon == "" {
-		switch accType {
-		case "bank":
-			icon = "🏦"
-		case "mobile_money":
-			icon = "📱"
-		case "cash":
-			icon = "💵"
-		case "savings":
-			icon = "💎"
-		case "credit":
-			icon = "💳"
-		default:
-			icon = "🏦"
-		}
 	}
 
 	// Demote others + update in one transaction with errors checked, so a
@@ -3445,8 +3407,8 @@ func (s *DBStore) GetAccountTransfers(username string, limit int) ([]AccountTran
 	}
 
 	rows, err := s.db.Query(
-		`SELECT t.id, t.username, t.from_account_id, COALESCE(fa.name, 'Unknown'), COALESCE(fa.icon, '🏦'),
-                t.to_account_id, COALESCE(ta.name, 'Unknown'), COALESCE(ta.icon, '🏦'),
+		`SELECT t.id, t.username, t.from_account_id, COALESCE(fa.name, 'Unknown'), COALESCE(fa.icon, ''),
+                t.to_account_id, COALESCE(ta.name, 'Unknown'), COALESCE(ta.icon, ''),
                 t.amount, COALESCE(t.note, ''), t.date, t.created_at
          FROM account_transfers t
          LEFT JOIN accounts fa ON fa.id = t.from_account_id AND fa.username = t.username
@@ -3715,13 +3677,10 @@ func (s *DBStore) GetSmartBudgetReport(username string) (*SmartBudgetReport, err
 
 		// Icon and display label
 		catLabel := catKey
-		catIcon := "🏷️"
+		catIcon := ""
 		catColor := "#64748B"
 		if meta, ok := catMetaMap[strings.ToLower(catKey)]; ok {
 			catLabel = meta.Name
-			if meta.Emoji != "" {
-				catIcon = meta.Emoji
-			}
 			if meta.Color != "" {
 				catColor = meta.Color
 			}
@@ -3730,39 +3689,30 @@ func (s *DBStore) GetSmartBudgetReport(username string) (*SmartBudgetReport, err
 			switch strings.ToLower(catKey) {
 			case "food":
 				catLabel = "Food & Dining"
-				catIcon = "🍔"
 				catColor = "#F59E0B"
 			case "transport":
 				catLabel = "Transportation"
-				catIcon = "🚗"
 				catColor = "#3B82F6"
 			case "housing":
 				catLabel = "Housing & Utilities"
-				catIcon = "🏠"
 				catColor = "#8B5CF6"
 			case "entertainment":
 				catLabel = "Entertainment"
-				catIcon = "🎬"
 				catColor = "#EC4899"
 			case "shopping":
 				catLabel = "Shopping & Retail"
-				catIcon = "🛍️"
 				catColor = "#10B981"
 			case "healthcare":
 				catLabel = "Healthcare & Medical"
-				catIcon = "💊"
 				catColor = "#EF4444"
 			case "bills":
 				catLabel = "Bills & Subscriptions"
-				catIcon = "💡"
 				catColor = "#06B6D4"
 			case "personal":
 				catLabel = "Personal Care"
-				catIcon = "✨"
 				catColor = "#F43F5E"
 			case "savings":
 				catLabel = "Savings & Vaults"
-				catIcon = "💰"
 				catColor = "#14B8A6"
 			}
 		}
@@ -4733,46 +4683,6 @@ type NetWorthOverview struct {
 	Trend               []NetWorthTrendPoint   `json:"trend"`
 }
 
-func getAssetIcon(cat string) string {
-	switch strings.ToLower(strings.TrimSpace(cat)) {
-	case "investment", "stocks", "etf", "mutual_funds":
-		return "📈"
-	case "property", "real_estate", "land":
-		return "🏡"
-	case "vehicle", "car":
-		return "🚗"
-	case "crypto", "bitcoin":
-		return "🪙"
-	case "cash_savings", "savings", "cash":
-		return "💰"
-	case "business", "equity":
-		return "💼"
-	case "jewelry", "gold", "luxury":
-		return "💎"
-	default:
-		return "✨"
-	}
-}
-
-func getLiabilityIcon(cat string) string {
-	switch strings.ToLower(strings.TrimSpace(cat)) {
-	case "mortgage", "home_loan":
-		return "🏠"
-	case "loan", "personal_loan":
-		return "📋"
-	case "student_loan", "education":
-		return "🎓"
-	case "credit_card":
-		return "💳"
-	case "car_loan", "auto_loan":
-		return "🚘"
-	case "business_loan":
-		return "🏦"
-	default:
-		return "⚠️"
-	}
-}
-
 func (s *DBStore) AddCustomAssetLiability(username string, item CustomAssetLiability) (*CustomAssetLiability, error) {
 
 	item.Username = username
@@ -5054,8 +4964,8 @@ func (s *DBStore) GetNetWorthOverview(username string) (*NetWorthOverview, error
 				Category: strings.Title(strings.ReplaceAll(ci.Category, "_", " ")),
 				Amount:   ci.Amount,
 				Subtitle: sub,
-				Icon:     getAssetIcon(ci.Category),
-				Color:    "#065F46",
+
+				Color: "#065F46",
 			})
 		} else {
 			overview.CustomLiabilities += ci.Amount
@@ -5071,8 +4981,8 @@ func (s *DBStore) GetNetWorthOverview(username string) (*NetWorthOverview, error
 				Category: strings.Title(strings.ReplaceAll(ci.Category, "_", " ")),
 				Amount:   ci.Amount,
 				Subtitle: sub,
-				Icon:     getLiabilityIcon(ci.Category),
-				Color:    "#991B1B",
+
+				Color: "#991B1B",
 			})
 		}
 	}
@@ -6184,7 +6094,7 @@ func (s *DBStore) GenerateCashFlowForecast(username string, params WhatIfSimulat
 					Type:        "planned_expense",
 					Amount:      params.PlannedExpenseAmount,
 					Category:    "What-If Simulation",
-					Icon:        "🎯",
+					Icon:        "",
 					Color:       "#F59E0B",
 				})
 			}

@@ -448,6 +448,82 @@ func TestExpiredSessionsCleanup(t *testing.T) {
 	}
 }
 
+func TestResolveDatabaseDriverSelection(t *testing.T) {
+	t.Run("libsql_url_uses_libsql_driver_without_local_pragmas", func(t *testing.T) {
+		// Regression: the pragma pass ran before the remote-URL branch, so a
+		// libsql DSN got local pragmas appended and the sqlite driver opened
+		// the remote URL as a file (CANTOPEN 14) — every deployment crashed.
+		driver, dsn := resolveDatabase("libsql://spendly-db.turso.io", "tok123")
+		if driver != "libsql" {
+			t.Fatalf("driver = %q, want libsql", driver)
+		}
+		if strings.Contains(dsn, "_pragma") {
+			t.Fatalf("local pragmas leaked into libsql DSN: %s", dsn)
+		}
+		if !strings.Contains(dsn, "authToken=tok123") {
+			t.Fatalf("authToken missing from DSN: %s", dsn)
+		}
+	})
+
+	t.Run("https_url_uses_libsql_driver", func(t *testing.T) {
+		driver, dsn := resolveDatabase("https://spendly-db.turso.io", "")
+		if driver != "libsql" {
+			t.Fatalf("driver = %q, want libsql", driver)
+		}
+		if strings.Contains(dsn, "_pragma") {
+			t.Fatalf("local pragmas leaked into libsql DSN: %s", dsn)
+		}
+	})
+
+	t.Run("empty_url_falls_back_to_local_sqlite_with_pragmas", func(t *testing.T) {
+		t.Setenv("TURSO_DATABASE_URL", "")
+		t.Setenv("TURSO_AUTH_TOKEN", "")
+		t.Setenv("VERCEL", "1")
+		driver, dsn := resolveDatabase("", "")
+		if driver != "sqlite" {
+			t.Fatalf("driver = %q, want sqlite", driver)
+		}
+		want := "file:/tmp/spendly.db?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)"
+		if dsn != want {
+			t.Fatalf("dsn = %q, want %q", dsn, want)
+		}
+	})
+
+	t.Run("empty_url_outside_vercel_uses_cwd", func(t *testing.T) {
+		t.Setenv("TURSO_DATABASE_URL", "")
+		t.Setenv("TURSO_AUTH_TOKEN", "")
+		t.Setenv("VERCEL", "")
+		t.Setenv("AWS_LAMBDA_FUNCTION_NAME", "")
+		driver, dsn := resolveDatabase("", "")
+		if driver != "sqlite" {
+			t.Fatalf("driver = %q, want sqlite", driver)
+		}
+		if !strings.HasPrefix(dsn, "file:spendly.db") {
+			t.Fatalf("dsn = %q, want file:spendly.db variant", dsn)
+		}
+	})
+
+	t.Run("local_file_url_gets_pragmas_and_stays_sqlite", func(t *testing.T) {
+		driver, dsn := resolveDatabase("file:/data/spendly.db", "")
+		if driver != "sqlite" {
+			t.Fatalf("driver = %q, want sqlite", driver)
+		}
+		if !strings.Contains(dsn, "busy_timeout(5000)") || !strings.Contains(dsn, "journal_mode(WAL)") {
+			t.Fatalf("pragmas missing: %s", dsn)
+		}
+	})
+
+	t.Run("url_with_own_pragmas_is_left_alone", func(t *testing.T) {
+		driver, dsn := resolveDatabase("file:/data/spendly.db?_pragma=busy_timeout(9999)", "")
+		if driver != "sqlite" {
+			t.Fatalf("driver = %q, want sqlite", driver)
+		}
+		if !strings.Contains(dsn, "busy_timeout(9999)") {
+			t.Fatalf("existing pragma overwritten: %s", dsn)
+		}
+	})
+}
+
 func TestDateValidation(t *testing.T) {
 	app := receiptTestApp(t)
 	form := "application/x-www-form-urlencoded"
