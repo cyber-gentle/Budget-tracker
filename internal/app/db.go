@@ -37,9 +37,22 @@ func NewDBStore(rawURL, authToken string) (*DBStore, error) {
 	if connStr == "" {
 		// Use /tmp in serverless/Vercel environments where root is read-only
 		if os.Getenv("VERCEL") != "" || os.Getenv("AWS_LAMBDA_FUNCTION_NAME") != "" {
-			connStr = "file:/tmp/spendly.db?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)"
+			connStr = "file:/tmp/spendly.db"
 		} else {
-			connStr = "file:spendly.db?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)"
+			connStr = "file:spendly.db"
+		}
+	}
+	if driverName == "sqlite" {
+		// WAL lets readers proceed during writes and busy_timeout makes
+		// competing writers wait instead of failing with SQLITE_BUSY. Apply
+		// to every local file: connection — not just the built-in default —
+		// so an externally supplied file URL gets the same behavior.
+		if !strings.Contains(connStr, "busy_timeout") {
+			sep := "?"
+			if strings.Contains(connStr, "?") {
+				sep = "&"
+			}
+			connStr += sep + "_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)"
 		}
 	} else if strings.HasPrefix(connStr, "libsql://") || strings.HasPrefix(connStr, "http://") || strings.HasPrefix(connStr, "https://") || strings.HasPrefix(connStr, "ws://") || strings.HasPrefix(connStr, "wss://") {
 		driverName = "libsql"
