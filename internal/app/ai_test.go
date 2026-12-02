@@ -22,8 +22,11 @@ func TestAIProviderSelection(t *testing.T) {
 	} {
 		t.Run(tc.provider, func(t *testing.T) {
 			var hosts []string
+			var sawKeyInURL, sawKeyHeader bool
 			http.DefaultTransport = testTransport(func(r *http.Request) (*http.Response, error) {
 				hosts = append(hosts, r.URL.Host)
+				sawKeyInURL = sawKeyInURL || strings.Contains(r.URL.RawQuery, "key=")
+				sawKeyHeader = sawKeyHeader || r.Header.Get("x-goog-api-key") != ""
 				body := `{"choices":[{"message":{"content":"{\"amount\":4500}"}}]}`
 				if tc.provider == "gemini" {
 					body = `{"candidates":[{"content":{"parts":[{"text":"{\"amount\":4500}"}]}}]}`
@@ -33,6 +36,12 @@ func TestAIProviderSelection(t *testing.T) {
 			got := ParseAITransaction("Paid NGN 4500 for food", nil, &AISettings{Provider: tc.provider, APIKey: tc.key})
 			if got.Amount != 4500 {
 				t.Fatalf("amount = %v", got.Amount)
+			}
+			if sawKeyInURL {
+				t.Fatal("API key leaked into the request URL")
+			}
+			if tc.provider == "gemini" && !sawKeyHeader {
+				t.Fatal("gemini request missing x-goog-api-key header")
 			}
 			if tc.host == "" {
 				if len(hosts) != 0 {

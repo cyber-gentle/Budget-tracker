@@ -215,8 +215,12 @@ Return strictly valid JSON only matching this schema:
 	defer resp.Body.Close()
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		body, _ := io.ReadAll(resp.Body)
-		return nil, fmt.Errorf("groq API status %d: %s", resp.StatusCode, string(body))
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+		snippet := string(body)
+		if len(snippet) > 300 {
+			snippet = snippet[:300]
+		}
+		return nil, fmt.Errorf("groq API status %d: %s", resp.StatusCode, snippet)
 	}
 
 	var groqResp struct {
@@ -312,7 +316,10 @@ func normalizeAIParsed(parsed *ParsedAITransaction, accounts []Account, todayStr
 func parseWithGemini(apiKey, model, text string, accounts []Account) (*ParsedAITransaction, error) {
 	model = geminiModelFor(model)
 
-	url := fmt.Sprintf("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s", model, apiKey)
+	// The API key goes in the x-goog-api-key header, never the URL: query
+	// strings end up in transport error strings (which reach clients) and
+	// access logs.
+	url := fmt.Sprintf("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent", model)
 
 	todayStr := time.Now().Format("2006-01-02")
 	dayOfWeek := time.Now().Weekday().String()
@@ -373,6 +380,7 @@ Return strictly valid JSON only without markdown code blocks, matching this sche
 		return nil, err
 	}
 	httpReq.Header.Set("Content-Type", "application/json")
+	httpReq.Header.Set("x-goog-api-key", apiKey)
 
 	client := &http.Client{Timeout: 5 * time.Second}
 	resp, err := client.Do(httpReq)
@@ -382,8 +390,12 @@ Return strictly valid JSON only without markdown code blocks, matching this sche
 	defer resp.Body.Close()
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		body, _ := io.ReadAll(resp.Body)
-		return nil, fmt.Errorf("gemini API status %d: %s", resp.StatusCode, string(body))
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+		snippet := string(body)
+		if len(snippet) > 300 {
+			snippet = snippet[:300]
+		}
+		return nil, fmt.Errorf("gemini API status %d: %s", resp.StatusCode, snippet)
 	}
 
 	var geminiResp struct {
@@ -490,8 +502,12 @@ Return valid JSON only matching schema:
 	defer resp.Body.Close()
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		body, _ := io.ReadAll(resp.Body)
-		return nil, fmt.Errorf("openai API status %d: %s", resp.StatusCode, string(body))
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+		snippet := string(body)
+		if len(snippet) > 300 {
+			snippet = snippet[:300]
+		}
+		return nil, fmt.Errorf("openai API status %d: %s", resp.StatusCode, snippet)
 	}
 
 	var openAIResp struct {
