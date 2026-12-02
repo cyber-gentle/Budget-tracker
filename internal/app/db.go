@@ -303,23 +303,44 @@ func (s *DBStore) migrate() error {
 		return err
 	}
 
-	// Migrate existing tables if columns don't exist
-	_, _ = s.db.Exec("ALTER TABLE users ADD COLUMN email TEXT")
-	_, _ = s.db.Exec("ALTER TABLE users ADD COLUMN full_name TEXT DEFAULT ''")
-	_, _ = s.db.Exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users(email)")
-	_, _ = s.db.Exec("ALTER TABLE transactions ADD COLUMN tags TEXT DEFAULT ''")
-	_, _ = s.db.Exec("ALTER TABLE transactions ADD COLUMN account_id INTEGER DEFAULT 0")
-	_, _ = s.db.Exec("ALTER TABLE transactions ADD COLUMN receipt_url TEXT DEFAULT ''")
-	_, _ = s.db.Exec("ALTER TABLE debts ADD COLUMN split_id INTEGER DEFAULT NULL")
-	_, _ = s.db.Exec("ALTER TABLE receipts ADD COLUMN transaction_id INTEGER DEFAULT 0")
-	// transactions is the busiest table and almost every query filters by user and sorts by date.
-	_, _ = s.db.Exec("CREATE INDEX IF NOT EXISTS idx_transactions_user_date ON transactions(username, date)")
+	// Migrate existing tables if columns don't exist. Errors are checked:
+	// "duplicate column"/"already exists" is the expected idempotent re-run,
+	// but anything else (disk full, locked DB, corruption) must abort startup
+	// instead of leaving the app running with a missing schema whose queries
+	// then fail confusingly at runtime.
+	for _, stmt := range []string{
+		"ALTER TABLE users ADD COLUMN email TEXT",
+		"ALTER TABLE users ADD COLUMN full_name TEXT DEFAULT ''",
+		"CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users(email)",
+		"ALTER TABLE transactions ADD COLUMN tags TEXT DEFAULT ''",
+		"ALTER TABLE transactions ADD COLUMN account_id INTEGER DEFAULT 0",
+		"ALTER TABLE transactions ADD COLUMN receipt_url TEXT DEFAULT ''",
+		"ALTER TABLE debts ADD COLUMN split_id INTEGER DEFAULT NULL",
+		"ALTER TABLE receipts ADD COLUMN transaction_id INTEGER DEFAULT 0",
+		// transactions is the busiest table and almost every query filters by user and sorts by date.
+		"CREATE INDEX IF NOT EXISTS idx_transactions_user_date ON transactions(username, date)",
+	} {
+		if _, err := s.db.Exec(stmt); err != nil && !isSchemaAlreadyApplied(err) {
+			return fmt.Errorf("migration %q: %w", stmt, err)
+		}
+	}
 
 	if err := s.migrateAssistant(); err != nil {
 		return err
 	}
 
 	return nil
+}
+
+// isSchemaAlreadyApplied reports whether err is the expected "already there"
+// outcome of an idempotent migration statement re-run against a migrated
+// database (modernc.org/sqlite wording).
+func isSchemaAlreadyApplied(err error) bool {
+	if err == nil {
+		return false
+	}
+	msg := err.Error()
+	return strings.Contains(msg, "duplicate column name") || strings.Contains(msg, "already exists")
 }
 
 // ─── Authentication & User Methods ──────────────────────────────────────────
