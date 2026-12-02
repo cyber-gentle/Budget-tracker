@@ -335,9 +335,7 @@ func (app *App) routes() {
 	app.Mux.HandleFunc("/api/forecast/incomes", app.HandleForecastIncomesAPI)
 	app.Mux.HandleFunc("/api/forecast/incomes/", app.HandleForecastIncomeByIDAPI)
 
-	// AI Natural Language & Voice Assistant APIs
-	app.Mux.HandleFunc("/api/ai/parse", app.HandleAIParseTransaction)
-	app.Mux.HandleFunc("/api/ai/quick-save", app.HandleAIQuickSaveTransaction)
+	// AI Settings & Key Test (shared by the Spendly Assistant's provider chain)
 	app.Mux.HandleFunc("/api/ai/settings", app.HandleAISettingsAPI)
 	app.Mux.HandleFunc("/api/ai/test-key", app.HandleAITestKeyAPI)
 
@@ -3836,135 +3834,7 @@ func (app *App) HandleForecastIncomeByIDAPI(w http.ResponseWriter, r *http.Reque
 	}
 }
 
-// ─── Step 12: AI Natural Language & Voice Assistant Handlers ─────────────────
-
-func (app *App) HandleAIParseTransaction(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-	username, ok := app.getSessionUser(r)
-	if !ok {
-		jsonError(w, "unauthorized", http.StatusUnauthorized)
-		return
-	}
-	// Parsing may call the shared server AI key, so meter it per account like
-	// the chat endpoint.
-	if !app.assistantLimiter.Allow(username) {
-		jsonError(w, "you're sending messages too quickly, please wait a few minutes", http.StatusTooManyRequests)
-		return
-	}
-	r.Body = http.MaxBytesReader(w, r.Body, assistantMaxBodyBytes)
-
-	var req struct {
-		Text string `json:"text"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		jsonError(w, "invalid request body", http.StatusBadRequest)
-		return
-	}
-
-	accounts, _ := app.DB.GetAccounts(username)
-	aiSettings, _ := app.DB.GetAISettings(username)
-
-	parsed := ParseAITransaction(req.Text, accounts, aiSettings)
-	jsonOK(w, parsed)
-}
-
-func (app *App) HandleAIQuickSaveTransaction(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-	username, ok := app.getSessionUser(r)
-	if !ok {
-		jsonError(w, "unauthorized", http.StatusUnauthorized)
-		return
-	}
-	r.Body = http.MaxBytesReader(w, r.Body, assistantMaxBodyBytes)
-
-	var req struct {
-		Text      string  `json:"text"`
-		Note      string  `json:"note"`
-		Amount    float64 `json:"amount"`
-		Category  string  `json:"category"`
-		Type      string  `json:"type"`
-		Date      string  `json:"date"`
-		AccountID int     `json:"account_id"`
-		Tags      string  `json:"tags"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		jsonError(w, "invalid request body", http.StatusBadRequest)
-		return
-	}
-
-	// If amount is not set, parse from text — this may call the shared server
-	// AI key, so meter it per account like the chat endpoint.
-	if req.Amount <= 0 && strings.TrimSpace(req.Text) != "" {
-		if !app.assistantLimiter.Allow(username) {
-			jsonError(w, "you're sending messages too quickly, please wait a few minutes", http.StatusTooManyRequests)
-			return
-		}
-		accounts, _ := app.DB.GetAccounts(username)
-		aiSettings, _ := app.DB.GetAISettings(username)
-		parsed := ParseAITransaction(req.Text, accounts, aiSettings)
-		req.Note = parsed.Note
-		req.Amount = parsed.Amount
-		req.Category = parsed.Category
-		req.Type = parsed.Type
-		req.Date = parsed.Date
-		req.AccountID = parsed.AccountID
-		req.Tags = parsed.Tags
-	}
-
-	if req.Amount <= 0 || !validMoney(req.Amount) {
-		jsonError(w, "could not determine a valid transaction amount", http.StatusBadRequest)
-		return
-	}
-	if req.Note == "" {
-		req.Note = "AI Transaction"
-	}
-	if req.Category == "" {
-		req.Category = "other"
-	}
-	if req.Type == "" {
-		req.Type = "expense"
-	}
-
-	txDate := time.Now()
-	if req.Date != "" {
-		parsedDate, dateOK := parseFormDate(req.Date)
-		if !dateOK {
-			jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
-			return
-		}
-		txDate = parsedDate
-	}
-
-	curr := "₦"
-	if prof, err := app.DB.GetProfile(username); err == nil && prof != nil && prof.Currency != "" {
-		curr = prof.Currency
-	}
-
-	err := app.DB.AddTransactionFull(username, req.Amount, req.Category, req.Note, req.Type, req.Tags, req.AccountID, txDate)
-	if err != nil {
-		jsonError(w, "failed to save transaction", http.StatusInternalServerError)
-		return
-	}
-
-	jsonOK(w, map[string]any{
-		"status":  "ok",
-		"message": fmt.Sprintf("Saved %s (%s)", req.Note, formatMoney(req.Amount, curr)),
-		"transaction": map[string]any{
-			"note":       req.Note,
-			"amount":     req.Amount,
-			"category":   req.Category,
-			"type":       req.Type,
-			"date":       txDate.Format("2006-01-02"),
-			"account_id": req.AccountID,
-		},
-	})
-}
+// ─── Step 12: AI Settings Handlers ───────────────────────────────────────────
 
 func (app *App) HandleAISettingsAPI(w http.ResponseWriter, r *http.Request) {
 	username, ok := app.getSessionUser(r)
@@ -3988,11 +3858,10 @@ func (app *App) HandleAISettingsAPI(w http.ResponseWriter, r *http.Request) {
 			maskedKey = "••••••••"
 		}
 		jsonOK(w, map[string]any{
-			"provider":  settings.Provider,
-			"has_key":   settings.APIKey != "",
-			"api_key":   maskedKey,
-			"model":     settings.Model,
-			"auto_save": settings.AutoSave,
+			"provider": settings.Provider,
+			"has_key":  settings.APIKey != "",
+			"api_key":  maskedKey,
+			"model":    settings.Model,
 		})
 
 	case http.MethodPost:
@@ -4000,7 +3869,6 @@ func (app *App) HandleAISettingsAPI(w http.ResponseWriter, r *http.Request) {
 			Provider string `json:"provider"`
 			APIKey   string `json:"api_key"`
 			Model    string `json:"model"`
-			AutoSave bool   `json:"auto_save"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			jsonError(w, "invalid request body", http.StatusBadRequest)
@@ -4013,7 +3881,7 @@ func (app *App) HandleAISettingsAPI(w http.ResponseWriter, r *http.Request) {
 			apiKey = current.APIKey
 		}
 
-		if err := app.DB.SaveAISettings(username, req.Provider, apiKey, req.Model, req.AutoSave); err != nil {
+		if err := app.DB.SaveAISettings(username, req.Provider, apiKey, req.Model); err != nil {
 			jsonError(w, "failed to save AI settings", http.StatusInternalServerError)
 			return
 		}
@@ -4064,16 +3932,31 @@ func (app *App) HandleAITestKeyAPI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	accounts, _ := app.DB.GetAccounts(username)
-	testPhrase := "Lunch at KFC 3500 yesterday"
-
-	var parsed *ParsedAITransaction
-	var err error
+	// Route the test through the assistant's provider classes so the key is
+	// validated against the exact transport the assistant will use.
+	var p llmProvider
 	if strings.ToLower(req.Provider) == "openai" || strings.HasPrefix(apiKey, "sk-") {
-		parsed, err = parseWithOpenAI(apiKey, req.Model, testPhrase, accounts)
+		model := strings.TrimSpace(req.Model)
+		if model == "" {
+			model = "gpt-4o-mini"
+		}
+		p = openAICompatProvider{
+			endpoint: "https://api.openai.com/v1/chat/completions",
+			apiKey:   apiKey,
+			model:    model,
+			label:    "openai",
+		}
 	} else {
-		parsed, err = parseWithGemini(apiKey, req.Model, testPhrase, accounts)
+		p = geminiProvider{apiKey: apiKey, model: geminiModelFor(req.Model), label: "gemini"}
 	}
+
+	// A tiny connectivity check: no tools, a single turn.
+	_, err := p.Run(
+		"You are a connectivity check. Reply with exactly: OK",
+		[]assistantMessage{{Role: "user", Content: "ping"}},
+		nil,
+		func(toolCall) any { return nil },
+	)
 
 	if err != nil {
 		jsonOK(w, map[string]any{
@@ -4085,7 +3968,6 @@ func (app *App) HandleAITestKeyAPI(w http.ResponseWriter, r *http.Request) {
 
 	jsonOK(w, map[string]any{
 		"success": true,
-		"message": "Connection verified! AI successfully parsed sample phrase.",
-		"parsed":  parsed,
+		"message": "Connection verified!",
 	})
 }

@@ -273,28 +273,6 @@ func TestLogoutRequiresPost(t *testing.T) {
 	}
 }
 
-func TestAIParseRateLimited(t *testing.T) {
-	app := receiptTestApp(t)
-	for i := 0; i < 30; i++ {
-		body, err := json.Marshal(map[string]string{"text": "coffee 500"})
-		if err != nil {
-			t.Fatal(err)
-		}
-		w := receiptRequest(app, "POST", "/api/ai/parse", "alice", "application/json", body)
-		if w.Code != http.StatusOK {
-			t.Fatalf("call %d status=%d want=200 (offline parser should not hit network)", i+1, w.Code)
-		}
-	}
-	w := receiptRequest(app, "POST", "/api/ai/parse", "alice", "application/json", []byte(`{"text":"coffee 500"}`))
-	if w.Code != http.StatusTooManyRequests {
-		t.Fatalf("call 31 status=%d want=429", w.Code)
-	}
-	// A different account is metered separately.
-	if w := receiptRequest(app, "POST", "/api/ai/parse", "bob", "application/json", []byte(`{"text":"bus 300"}`)); w.Code != http.StatusOK {
-		t.Fatalf("bob status=%d want=200", w.Code)
-	}
-}
-
 func TestTransactionAccountOwnership(t *testing.T) {
 	db := testStore(t)
 	if err := db.Signup("alice", "alice@example.com", "secret1"); err != nil {

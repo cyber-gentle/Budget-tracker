@@ -6346,11 +6346,10 @@ func (s *DBStore) GenerateCashFlowForecast(username string, params WhatIfSimulat
 
 func (s *DBStore) GetAISettings(username string) (*AISettings, error) {
 	var provider, apiKey, model string
-	var autoSave int
 	err := s.db.QueryRow(
-		"SELECT provider, api_key, model, auto_save FROM ai_settings WHERE username = ?",
+		"SELECT provider, api_key, model FROM ai_settings WHERE username = ?",
 		username,
-	).Scan(&provider, &apiKey, &model, &autoSave)
+	).Scan(&provider, &apiKey, &model)
 
 	if err != nil {
 		return &AISettings{
@@ -6358,7 +6357,6 @@ func (s *DBStore) GetAISettings(username string) (*AISettings, error) {
 			Provider: "hybrid",
 			APIKey:   "",
 			Model:    "",
-			AutoSave: false,
 		}, nil
 	}
 
@@ -6367,27 +6365,25 @@ func (s *DBStore) GetAISettings(username string) (*AISettings, error) {
 		Provider: provider,
 		APIKey:   apiKey,
 		Model:    model,
-		AutoSave: autoSave == 1,
 	}, nil
 }
 
-func (s *DBStore) SaveAISettings(username, provider, apiKey, model string, autoSave bool) error {
-	autoSaveInt := 0
-	if autoSave {
-		autoSaveInt = 1
-	}
+// SaveAISettings stores the shared AI provider configuration. The legacy
+// auto_save column (a quick-save feature that no longer exists) stays in the
+// schema — migrations are additive-only — and is written as 0.
+func (s *DBStore) SaveAISettings(username, provider, apiKey, model string) error {
 	if provider == "" {
 		provider = "hybrid"
 	}
 	_, err := s.db.Exec(`
 		INSERT INTO ai_settings (username, provider, api_key, model, auto_save, updated_at)
-		VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+		VALUES (?, ?, ?, ?, 0, CURRENT_TIMESTAMP)
 		ON CONFLICT(username) DO UPDATE SET
 			provider = excluded.provider,
 			api_key = excluded.api_key,
 			model = excluded.model,
-			auto_save = excluded.auto_save,
+			auto_save = 0,
 			updated_at = CURRENT_TIMESTAMP
-	`, username, provider, apiKey, model, autoSaveInt)
+	`, username, provider, apiKey, model)
 	return err
 }

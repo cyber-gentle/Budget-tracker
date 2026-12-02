@@ -29,6 +29,22 @@ Date: 2026-12-01 · Scope: security, correctness, code health, tests, dependenci
 > janitor + missing sample-receipt asset fixed (`b5ed5b7`), CI workflow
 > (`fa1655f`).
 >
+> **Update (2026-12-02, phase 5 — feature slim-down):** Removed the AI
+> quick-save system; the Spendly Assistant is now the single natural-language
+> entry point. Deleted: `ParseAITransaction` and its remote engines
+> (`parseWithServerGroq`, `callGroqModel`, `parseWithGemini`,
+> `parseWithOpenAI`, `normalizeAIParsed`) from `ai.go`; the
+> `POST /api/ai/parse` and `POST /api/ai/quick-save` endpoints; the
+> dashboard quick-save panel, its tabs and voice plumbing; the voice
+> auto-fill cards in the dashboard and transactions add-transaction modals;
+> and the auto-save setting end to end (the `ai_settings.auto_save` column
+> remains in the schema — migrations are additive-only — and is written as
+> 0). `POST /api/ai/test-key` now runs its connectivity check through the
+> assistant's provider classes (`geminiProvider` / `openAICompatProvider`).
+> Kept: `AISettings` (provider/key/model), the settings and test-key
+> endpoints, and `parseWithLocalNLP` (the assistant's offline fallback).
+> Net −1,580 lines. Full suite passes with `-race`.
+>
 > Still open: CSRF tokens for state-changing endpoints (SameSite=Lax is the
 > only protection), per-process rate limiter on serverless, case-insensitive
 > username uniqueness race, mixed timestamp comparisons, N+1 performance,
