@@ -310,7 +310,7 @@ func TestTransactionAccountOwnership(t *testing.T) {
 	if err := db.AddTransactionFull("alice", 100, "food", "note", "expense", "", bobAccountID); err == nil {
 		t.Fatal("add with bob's account_id succeeded for alice")
 	}
-	if err := db.AddTransactionWithReceipt("alice", 100, "food", "note", "expense", "", bobAccountID, "/uploads/receipts/x.jpg"); err == nil {
+	if _, err := db.AddTransactionWithReceipt("alice", 100, "food", "note", "expense", "", bobAccountID, "/uploads/receipts/x.jpg"); err == nil {
 		t.Fatal("receipt add with bob's account_id succeeded for alice")
 	}
 	if _, err := db.UpdateTransactionFull(0, "alice", 100, "food", "note", "expense", "", bobAccountID); err == nil {
