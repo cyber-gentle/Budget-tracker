@@ -20,6 +20,14 @@ module.exports = {
       colors: {
         offwhite: '#F8FAFC',
         brand: { 50: '#F0FDF4', 500: '#10B981', 600: '#059669', 900: '#064E3B' },
+        // Dark-mode surfaces that sat between slate-900 and slate-950.
+        // inset = form fields/segmented controls, deep = modal panels,
+        // raised = hero/featured cards on the slate-950 page background.
+        surface: {
+          raised: '#111923',
+          inset: '#0D1627',
+          deep: '#0B1329',
+        },
       },
     },
   },

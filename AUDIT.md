@@ -45,6 +45,21 @@ Date: 2026-12-01 · Scope: security, correctness, code health, tests, dependenci
 > endpoints, and `parseWithLocalNLP` (the assistant's offline fallback).
 > Net −1,580 lines. Full suite passes with `-race`.
 >
+> **Update (2026-12-02, phase 6 — professional UI pass):** Removed every
+> emoji from the UI (442 occurrences across 12 template files) and replaced
+> data-driven icons with tinted initial chips: categories, wallets, goals,
+> net-worth items, forecast events and report rows now render a rounded
+> square with the entity's first letter on its own palette colour
+> (`window.SpendlyIcons` in the new `js/icons.js`, loaded on every page).
+> Emoji pickers removed from the category, wallet and goal forms; the goal,
+> category and wallet emoji fields are no longer populated (schema columns
+> remain — migrations are additive-only) and DB seed defaults are now
+> empty strings. The assistant's floating action button, mic and icon
+> buttons use inline stroke SVGs. Monochrome typographic glyphs (`✓` `✕`)
+> are kept for toasts and close buttons. Merged with the design-system
+> refactor (`.btn-primary`/`.card` components, `surface` colour tokens,
+> shared `head-common` template) and rebuilt `tailwind.css`.
+>
 > Still open: CSRF tokens for state-changing endpoints (SameSite=Lax is the
 > only protection), per-process rate limiter on serverless, case-insensitive
 > username uniqueness race, mixed timestamp comparisons, N+1 performance,

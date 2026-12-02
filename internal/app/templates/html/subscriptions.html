@@ -1,42 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Subscriptions & Bills — Spendly</title>
+    {{template "head-common"}}
     
-    <link rel="icon" type="image/svg+xml" href="{{asset "/static/assets/imgs/favicon.svg"}}">
-    <link rel="alternate icon" href="/favicon.ico">
 
     <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{asset "/static/css/globals.css"}}">
 
-    <!-- Tailwind CSS -->
-    <script>
-        // Synchronous anti-flash theme script
-        (function() {
-            try {
-                const savedTheme = localStorage.getItem('spendly-theme');
-                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-                if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
-                    document.documentElement.classList.add('dark');
-                } else {
-                    document.documentElement.classList.remove('dark');
-                }
-            } catch (e) {}
-            // Security: strip session token from URL bar immediately to prevent history/referer leakage
-            if (window.location.search.includes('session=')) {
-                try {
-                    const u = new URL(window.location.href);
-                    u.searchParams.delete('session');
-                    window.history.replaceState({}, document.title, u.pathname + (u.search ? u.search : ''));
-                } catch (e) {}
-            }
-        })();</script>
-    <link rel="stylesheet" href="{{asset "/static/css/tailwind.css"}}">
+    
 </head>
 <body class="bg-offwhite dark:bg-slate-950 min-h-screen text-slate-800 dark:text-slate-100 flex flex-col antialiased selection:bg-slate-200 dark:selection:bg-slate-800 transition-colors duration-200">
 
@@ -59,7 +30,7 @@
                 <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">Track recurring expenses, calculate your monthly commitment, and record payments with 1 click.</p>
             </div>
             <div>
-                <button type="button" id="btn-add-sub" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-900 dark:bg-emerald-400 hover:bg-black dark:hover:bg-emerald-300 text-white dark:text-slate-950 rounded-xl text-xs sm:text-sm font-semibold transition-all shadow-sm cursor-pointer">
+                <button type="button" id="btn-add-sub" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 btn-primary rounded-xl text-xs sm:text-sm font-semibold transition-all shadow-sm cursor-pointer">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                     <span>Add Subscription</span>
                 </button>
@@ -121,7 +92,7 @@
 
                 <!-- Search Input -->
                 <div class="relative flex-1 sm:max-w-xs">
-                    <input type="text" id="search-input" placeholder="Search subscription..." class="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:border-slate-900 dark:focus:border-slate-500">
+                    <input type="text" id="search-input" placeholder="Search subscription..." class="w-full pl-9 pr-3 py-1.5 text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:border-slate-900 dark:focus:border-slate-500">
                     <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400">
                         <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
                     </span>
@@ -140,7 +111,7 @@
                 </div>
                 <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">No subscriptions found</h3>
                 <p class="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">Add your recurring subscriptions like Netflix, gym membership, or internet bill to track monthly commitments.</p>
-                <button type="button" onclick="document.getElementById('btn-add-sub').click()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-slate-900 dark:bg-emerald-400 text-white dark:text-slate-950 rounded-xl hover:bg-black transition-colors cursor-pointer">
+                <button type="button" onclick="document.getElementById('btn-add-sub').click()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold btn-primary rounded-xl transition-colors cursor-pointer">
                     + Add your first subscription
                 </button>
             </div>
@@ -162,19 +133,19 @@
                 <input type="hidden" id="sub-id" value="">
 
                 <div>
-                    <label for="sub-name" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Service / Bill Name</label>
-                    <input type="text" id="sub-name" placeholder="e.g. Netflix, Gym, Internet, Rent" required class="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-slate-900 dark:focus:border-slate-400">
+                    <label for="sub-name" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Service / Bill Name</label>
+                    <input type="text" id="sub-name" placeholder="e.g. Netflix, Gym, Internet, Rent" required class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-slate-900 dark:focus:border-slate-400">
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label for="sub-amount" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Amount</label>
-                        <input type="number" step="any" min="0" id="sub-amount" placeholder="0.00" required class="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-slate-900 dark:focus:border-slate-400">
+                        <label for="sub-amount" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Amount</label>
+                        <input type="number" step="any" min="0" id="sub-amount" placeholder="0.00" required class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-slate-900 dark:focus:border-slate-400">
                     </div>
 
                     <div>
-                        <label for="sub-cycle" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Billing Cycle</label>
-                        <select id="sub-cycle" class="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-slate-900 dark:focus:border-slate-400 cursor-pointer">
+                        <label for="sub-cycle" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Billing Cycle</label>
+                        <select id="sub-cycle" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-slate-900 dark:focus:border-slate-400 cursor-pointer">
                             <option value="monthly">Monthly</option>
                             <option value="weekly">Weekly</option>
                             <option value="yearly">Yearly</option>
@@ -184,8 +155,8 @@
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label for="sub-category" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Category</label>
-                        <select id="sub-category" class="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-slate-900 dark:focus:border-slate-400 cursor-pointer">
+                        <label for="sub-category" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Category</label>
+                        <select id="sub-category" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-slate-900 dark:focus:border-slate-400 cursor-pointer">
                             <option value="entertainment">Entertainment</option>
                             <option value="utilities">Bills & Utilities</option>
                             <option value="housing">Housing / Rent</option>
@@ -199,14 +170,14 @@
                     </div>
 
                     <div>
-                        <label for="sub-due-date" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Next Due Date</label>
-                        <input type="date" id="sub-due-date" required class="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-slate-900 dark:focus:border-slate-400">
+                        <label for="sub-due-date" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Next Due Date</label>
+                        <input type="date" id="sub-due-date" required class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-slate-900 dark:focus:border-slate-400">
                     </div>
                 </div>
 
                 <div>
-                    <label for="sub-status" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Status</label>
-                    <select id="sub-status" class="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-slate-900 dark:focus:border-slate-400 cursor-pointer">
+                    <label for="sub-status" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Status</label>
+                    <select id="sub-status" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-slate-900 dark:focus:border-slate-400 cursor-pointer">
                         <option value="active">Active</option>
                         <option value="paused">Paused</option>
                     </select>
@@ -214,7 +185,7 @@
 
                 <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                     <button type="button" id="modal-cancel-btn" class="px-3.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer">Cancel</button>
-                    <button type="submit" class="px-4 py-2 text-xs font-semibold bg-slate-900 dark:bg-emerald-400 hover:bg-black dark:hover:bg-emerald-300 text-white dark:text-slate-950 rounded-xl transition-colors cursor-pointer">Save Subscription</button>
+                    <button type="submit" class="px-4 py-2 text-xs font-semibold btn-primary rounded-xl transition-colors cursor-pointer">Save Subscription</button>
                 </div>
             </form>
         </div>
@@ -238,23 +209,7 @@
         let activeFilter = 'all';
         let currentCurrency = '{{.Currency}}';
 
-        function showToast(message, type = 'success') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            const bgClass = type === 'success' 
-                ? 'bg-slate-900 dark:bg-emerald-400 text-white dark:text-slate-950' 
-                : 'bg-rose-600 text-white';
-            toast.className = `${bgClass} pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 transition-all transform duration-200 translate-y-2 opacity-0`;
-            toast.innerHTML = `<span>${esc(message)}</span>`;
-            container.appendChild(toast);
-            requestAnimationFrame(() => {
-                toast.classList.remove('translate-y-2', 'opacity-0');
-            });
-            setTimeout(() => {
-                toast.classList.add('opacity-0', '-translate-y-2');
-                setTimeout(() => toast.remove(), 250);
-            }, 3000);
-        }
+        // Toast: shared showToast(msg, type) from js/layout.js
 
 
         // ─── Unified Spendly Header & Profile Controller ────────────────────────
@@ -373,7 +328,7 @@
                 let actionBtn = '';
                 if (s.days_until <= 7) {
                     actionBtn = `
-                        <button type="button" onclick="paySubscription(${s.id}, ${jsArg(s.name)})" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-700 dark:bg-emerald-400 dark:hover:bg-emerald-300 hover:bg-emerald-800 text-white dark:text-slate-950 rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer">
+                        <button type="button" onclick="paySubscription(${s.id}, ${jsArg(s.name)})" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 btn-primary rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer">
                             <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
                             <span>Mark as Paid</span>
                         </button>
@@ -568,6 +523,7 @@
     <!-- ─── Mobile More Navigation Drawer / Sheet ───────────────────────────── -->
     {{template "more-sheet" (layout "subscriptions" .)}}
 
+    <script src="{{asset "/static/js/icons.js"}}"></script>
     <script src="{{asset "/static/js/layout.js"}}"></script>
     <script src="{{asset "/static/js/export.js"}}"></script>
     <script src="{{asset "/static/js/assistant.js"}}" defer></script>

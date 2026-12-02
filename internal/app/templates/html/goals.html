@@ -1,42 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Savings Goals & Virtual Pots — Spendly</title>
+    {{template "head-common"}}
     
-    <link rel="icon" type="image/svg+xml" href="{{asset "/static/assets/imgs/favicon.svg"}}">
-    <link rel="alternate icon" href="/favicon.ico">
 
     <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{asset "/static/css/globals.css"}}">
 
-    <!-- Tailwind CSS -->
-    <script>
-        // Synchronous anti-flash theme script
-        (function() {
-            try {
-                const savedTheme = localStorage.getItem('spendly-theme');
-                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-                if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
-                    document.documentElement.classList.add('dark');
-                } else {
-                    document.documentElement.classList.remove('dark');
-                }
-            } catch (e) {}
-            // Security: strip session token from URL bar immediately to prevent history/referer leakage
-            if (window.location.search.includes('session=')) {
-                try {
-                    const u = new URL(window.location.href);
-                    u.searchParams.delete('session');
-                    window.history.replaceState({}, document.title, u.pathname + (u.search ? u.search : ''));
-                } catch (e) {}
-            }
-        })();</script>
-    <link rel="stylesheet" href="{{asset "/static/css/tailwind.css"}}">
+    
 </head>
 <body class="bg-offwhite dark:bg-slate-950 min-h-screen text-slate-800 dark:text-slate-100 flex flex-col antialiased selection:bg-slate-200 dark:selection:bg-slate-800 transition-colors duration-200">
 
@@ -68,7 +39,7 @@
                 </div>
             </div>
             <div>
-                <button type="button" onclick="openCreateModal()" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-700 dark:bg-emerald-400 dark:hover:bg-emerald-300 hover:bg-emerald-800 active:scale-98 text-white dark:text-slate-950 rounded-xl text-xs sm:text-sm font-bold shadow-md shadow-emerald-600/20 transition-all cursor-pointer">
+                <button type="button" onclick="openCreateModal()" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 btn-primary rounded-xl text-xs sm:text-sm font-bold shadow-md shadow-emerald-600/20 transition-all cursor-pointer">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
                     <span>Create Savings Pot</span>
                 </button>
@@ -136,15 +107,17 @@
                 <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500 dark:text-slate-400">
                     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
                 </span>
-                <input type="text" id="search-input" placeholder="Search goals or pots..." class="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:border-slate-900 dark:focus:border-slate-500">
+                <input type="text" id="search-input" placeholder="Search goals or pots..." class="w-full pl-9 pr-3 py-1.5 text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:border-slate-900 dark:focus:border-slate-500">
             </div>
         </div>
 
         <!-- Goals Grid -->
         <div id="goals-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
             <!-- Loading placeholder -->
-            <div class="col-span-full py-16 text-center text-slate-500 dark:text-slate-400 text-xs">
-                Loading savings goals...
+            <div class="col-span-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+                <div class="p-5 space-y-3"><div class="flex items-center gap-3"><div class="skeleton w-10 h-10 rounded-xl"></div><div class="skeleton h-3 w-1/2"></div></div><div class="skeleton h-2.5 w-full"></div><div class="skeleton h-2.5 w-3/4"></div></div>
+                <div class="p-5 space-y-3"><div class="flex items-center gap-3"><div class="skeleton w-10 h-10 rounded-xl"></div><div class="skeleton h-3 w-2/5"></div></div><div class="skeleton h-2.5 w-full"></div><div class="skeleton h-2.5 w-1/2"></div></div>
+                <div class="p-5 space-y-3"><div class="flex items-center gap-3"><div class="skeleton w-10 h-10 rounded-xl"></div><div class="skeleton h-3 w-1/3"></div></div><div class="skeleton h-2.5 w-full"></div><div class="skeleton h-2.5 w-2/3"></div></div>
             </div>
         </div>
 
@@ -155,7 +128,7 @@
             </div>
             <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">No savings goals found</h3>
             <p class="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto mt-1">Start locking money away into dedicated pots for emergencies, a dream vacation, new tech, or rainy days.</p>
-            <button type="button" onclick="openCreateModal()" class="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-emerald-700 dark:bg-emerald-400 dark:hover:bg-emerald-300 hover:bg-emerald-800 text-white dark:text-slate-950 rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer">
+            <button type="button" onclick="openCreateModal()" class="mt-4 inline-flex items-center gap-2 px-4 py-2 btn-primary rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer">
                 + Create your first savings goal
             </button>
         </div>
@@ -167,7 +140,6 @@
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
             <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
                 <div class="flex items-center gap-2">
-                    <span id="modal-emoji-preview" class="text-2xl">🎯</span>
                     <h2 id="modal-title" class="font-heading font-bold text-base text-slate-900 dark:text-white">Create Savings Pot</h2>
                 </div>
                 <button type="button" onclick="closeGoalModal()" class="text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-xl">
@@ -180,50 +152,41 @@
 
                 <!-- Name -->
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Goal Name *</label>
-                    <input type="text" id="goal-name" required placeholder="e.g. Emergency Fund, New MacBook, Tokyo Trip" class="w-full px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-slate-900 dark:focus:border-slate-500">
+                    <label class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Goal Name *</label>
+                    <input type="text" id="goal-name" required placeholder="e.g. Emergency Fund, New MacBook, Tokyo Trip" class="w-full px-3.5 py-2 text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-slate-900 dark:focus:border-slate-500">
                 </div>
 
                 <!-- Target Amount -->
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Target Amount (<span class="currency-label">{{.Currency}}</span>) *</label>
-                    <input type="number" step="0.01" min="1" id="goal-target" required placeholder="50000" class="w-full px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-slate-900 dark:focus:border-slate-500">
+                    <label class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Target Amount (<span class="currency-label">{{.Currency}}</span>) *</label>
+                    <input type="number" step="0.01" min="1" id="goal-target" required placeholder="50000" class="w-full px-3.5 py-2 text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-slate-900 dark:focus:border-slate-500">
                 </div>
 
                 <!-- Target Date & Category -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Target Date (Optional)</label>
-                        <input type="date" id="goal-date" class="w-full px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-slate-900 dark:focus:border-slate-500">
+                        <label class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Target Date (Optional)</label>
+                        <input type="date" id="goal-date" class="w-full px-3.5 py-2 text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-slate-900 dark:focus:border-slate-500">
                     </div>
                     <div>
-                        <label for="goal-category" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Category</label>
-                        <select id="goal-category" class="w-full px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-slate-900 dark:focus:border-slate-500 cursor-pointer">
-                            <option value="emergency">🛡️ Emergency</option>
-                            <option value="savings">💰 General Savings</option>
-                            <option value="vacation">🏖️ Vacation / Travel</option>
-                            <option value="tech">💻 Tech & Gadgets</option>
-                            <option value="vehicle">🚗 Car & Vehicle</option>
-                            <option value="home">🏡 House / Rent</option>
-                            <option value="education">🎓 Education</option>
-                            <option value="investing">📈 Investments</option>
-                            <option value="other">🎯 Other</option>
+                        <label for="goal-category" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Category</label>
+                        <select id="goal-category" class="w-full px-3.5 py-2 text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-slate-900 dark:focus:border-slate-500 cursor-pointer">
+                            <option value="emergency">Emergency</option>
+                            <option value="savings">General Savings</option>
+                            <option value="vacation">Vacation / Travel</option>
+                            <option value="tech">Tech & Gadgets</option>
+                            <option value="vehicle">Car & Vehicle</option>
+                            <option value="home">House / Rent</option>
+                            <option value="education">Education</option>
+                            <option value="investing">Investments</option>
+                            <option value="other">Other</option>
                         </select>
-                    </div>
-                </div>
-
-                <!-- Emoji Picker Presets -->
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Pick Icon / Emoji</label>
-                    <input type="hidden" id="goal-emoji" value="🎯">
-                    <div class="grid grid-cols-8 gap-1.5" id="emoji-picker-container">
-                        <!-- Populated by JS -->
                     </div>
                 </div>
 
                 <!-- Color Swatches -->
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Goal Color Theme</label>
+                    <label class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1.5">Goal Color Theme</label>
                     <input type="hidden" id="goal-color" value="#10B981">
                     <div class="flex items-center gap-2 flex-wrap" id="color-picker-container">
                         <!-- Populated by JS -->
@@ -232,8 +195,8 @@
 
                 <!-- Status (Only when editing) -->
                 <div id="goal-status-container" class="hidden">
-                    <label for="goal-status" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Status</label>
-                    <select id="goal-status" class="w-full px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-slate-900 dark:focus:border-slate-500">
+                    <label for="goal-status" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Status</label>
+                    <select id="goal-status" class="w-full px-3.5 py-2 text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-slate-900 dark:focus:border-slate-500">
                         <option value="in_progress">In Progress</option>
                         <option value="completed">Completed</option>
                     </select>
@@ -241,7 +204,7 @@
 
                 <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2">
                     <button type="button" onclick="closeGoalModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer">Cancel</button>
-                    <button type="submit" class="px-4 py-2 text-xs font-semibold bg-emerald-700 dark:bg-emerald-400 dark:hover:bg-emerald-300 hover:bg-emerald-800 text-white dark:text-slate-950 rounded-xl shadow-xs transition-colors cursor-pointer">Save Pot</button>
+                    <button type="submit" class="px-4 py-2 text-xs font-semibold btn-primary rounded-xl shadow-xs transition-colors cursor-pointer">Save Pot</button>
                 </div>
             </form>
         </div>
@@ -279,7 +242,7 @@
 
                 <!-- Quick Amount Chips -->
                 <div>
-                    <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1.5">Quick Add Amount</label>
+                    <label class="block text-sm font-bold text-slate-500 dark:text-slate-400 mb-1.5">Quick Add Amount</label>
                     <div class="grid grid-cols-4 gap-1.5" id="deposit-quick-chips">
                         <button type="button" onclick="setDepositAmount(1000)" class="py-1 px-1.5 text-[11px] font-semibold rounded-xl transition-colors bg-white hover:bg-slate-50 border border-slate-300 text-slate-900 dark:bg-slate-900 dark:hover:bg-slate-800 dark:border-slate-700 dark:text-slate-100">+1k</button>
                         <button type="button" onclick="setDepositAmount(5000)" class="py-1 px-1.5 text-[11px] font-semibold rounded-xl transition-colors bg-white hover:bg-slate-50 border border-slate-300 text-slate-900 dark:bg-slate-900 dark:hover:bg-slate-800 dark:border-slate-700 dark:text-slate-100">+5k</button>
@@ -290,20 +253,20 @@
 
                 <!-- Amount -->
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Deposit Amount (<span class="currency-label">{{.Currency}}</span>) *</label>
-                    <input type="number" step="0.01" min="1" id="deposit-amount" required placeholder="0.00" class="w-full px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white font-bold text-base focus:outline-none focus:border-slate-900 dark:focus:border-slate-500">
+                    <label class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Deposit Amount (<span class="currency-label">{{.Currency}}</span>) *</label>
+                    <input type="number" step="0.01" min="1" id="deposit-amount" required placeholder="0.00" class="w-full px-3.5 py-2 text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white font-bold text-base focus:outline-none focus:border-slate-900 dark:focus:border-slate-500">
                 </div>
 
                 <!-- Note -->
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Note (Optional)</label>
-                    <input type="text" id="deposit-note" placeholder="e.g. End of month stash" class="w-full px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-slate-900 dark:focus:border-slate-500">
+                    <label class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Note (Optional)</label>
+                    <input type="text" id="deposit-note" placeholder="e.g. End of month stash" class="w-full px-3.5 py-2 text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-slate-900 dark:focus:border-slate-500">
                 </div>
 
                 <!-- Log Transaction Toggle -->
                 <div class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-700/60">
                     <input type="checkbox" id="deposit-log-tx" checked class="mt-0.5 w-4 h-4 rounded text-emerald-700 dark:text-emerald-400 focus:ring-emerald-500 cursor-pointer">
-                    <label for="deposit-log-tx" class="text-xs text-slate-600 dark:text-slate-300 select-none cursor-pointer">
+                    <label for="deposit-log-tx" class="text-sm text-slate-600 dark:text-slate-300 select-none cursor-pointer">
                         <span class="font-bold block text-slate-800 dark:text-white">Deduct from wallet balance</span>
                         <span class="text-[10px] text-slate-500 dark:text-slate-400">Records an expense in your main budget transactions</span>
                     </label>
@@ -311,7 +274,7 @@
 
                 <div class="pt-2 flex items-center justify-end gap-2">
                     <button type="button" onclick="closeDepositModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer">Cancel</button>
-                    <button type="submit" class="px-4 py-2 text-xs font-bold bg-emerald-700 dark:bg-emerald-400 dark:hover:bg-emerald-300 hover:bg-emerald-800 text-white dark:text-slate-950 rounded-xl shadow-xs transition-colors cursor-pointer">Confirm Deposit</button>
+                    <button type="submit" class="px-4 py-2 text-xs font-bold btn-primary rounded-xl shadow-xs transition-colors cursor-pointer">Confirm Deposit</button>
                 </div>
             </form>
         </div>
@@ -348,20 +311,20 @@
 
                 <!-- Amount -->
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Withdraw Amount (<span class="currency-label">{{.Currency}}</span>) *</label>
-                    <input type="number" step="0.01" min="1" id="withdraw-amount" required placeholder="0.00" class="w-full px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white font-bold text-base focus:outline-none focus:border-slate-900 dark:focus:border-slate-500">
+                    <label class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Withdraw Amount (<span class="currency-label">{{.Currency}}</span>) *</label>
+                    <input type="number" step="0.01" min="1" id="withdraw-amount" required placeholder="0.00" class="w-full px-3.5 py-2 text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white font-bold text-base focus:outline-none focus:border-slate-900 dark:focus:border-slate-500">
                 </div>
 
                 <!-- Note -->
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Reason / Note (Optional)</label>
-                    <input type="text" id="withdraw-note" placeholder="e.g. Unforeseen repair, bought items" class="w-full px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-slate-900 dark:focus:border-slate-500">
+                    <label class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Reason / Note (Optional)</label>
+                    <input type="text" id="withdraw-note" placeholder="e.g. Unforeseen repair, bought items" class="w-full px-3.5 py-2 text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-slate-900 dark:focus:border-slate-500">
                 </div>
 
                 <!-- Log Transaction Toggle -->
                 <div class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-700/60">
                     <input type="checkbox" id="withdraw-log-tx" checked class="mt-0.5 w-4 h-4 rounded text-amber-700 dark:text-amber-400 focus:ring-amber-500 cursor-pointer">
-                    <label for="withdraw-log-tx" class="text-xs text-slate-600 dark:text-slate-300 select-none cursor-pointer">
+                    <label for="withdraw-log-tx" class="text-sm text-slate-600 dark:text-slate-300 select-none cursor-pointer">
                         <span class="font-bold block text-slate-800 dark:text-white">Return to wallet balance</span>
                         <span class="text-[10px] text-slate-500 dark:text-slate-400">Records an income into your main budget balance</span>
                     </label>
@@ -380,7 +343,6 @@
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden max-h-[85vh] flex flex-col">
             <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
                 <div class="flex items-center gap-2">
-                    <span id="ledger-emoji" class="text-xl">🎯</span>
                     <div>
                         <h2 class="font-heading font-bold text-sm text-slate-900 dark:text-white" id="ledger-goal-name">Vault Activity Ledger</h2>
                         <p class="text-[10px] text-slate-500 dark:text-slate-400">Transaction history for this pot</p>
@@ -423,7 +385,6 @@
         let currentGoalForDeposit = null;
         let currentGoalForWithdraw = null;
 
-        const emojiPresets = ['🎯', '🛡️', '🏖️', '💻', '🚗', '🏡', '🎓', '💍', '✈️', '📱', '🪙', '💎', '📈', '🎁', '🚀', '☕'];
         const colorPresets = [
             { name: 'Emerald', hex: '#10B981' },
             { name: 'Blue', hex: '#3B82F6' },
@@ -435,34 +396,14 @@
             { name: 'Fuchsia', hex: '#D946EF' }
         ];
 
-        // Init emoji & color pickers
+        // Init color pickers
         function initPickers() {
-            const emojiContainer = document.getElementById('emoji-picker-container');
-            emojiContainer.innerHTML = emojiPresets.map(emoji => `
-                <button type="button" onclick="selectEmoji('${emoji}')" class="emoji-btn h-9 w-9 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-center text-lg hover:scale-110 active:scale-95 transition-transform cursor-pointer" data-emoji="${emoji}">
-                    ${emoji}
-                </button>
-            `).join('');
-
             const colorContainer = document.getElementById('color-picker-container');
             colorContainer.innerHTML = colorPresets.map(c => `
                 <button type="button" onclick="selectColor('${c.hex}')" class="color-btn w-7 h-7 rounded-full border-2 border-transparent transition-all cursor-pointer shadow-xs" style="background-color: ${c.hex};" data-color="${c.hex}" title="${c.name}"></button>
             `).join('');
 
-            selectEmoji('🎯');
             selectColor('#10B981');
-        }
-
-        function selectEmoji(emoji) {
-            document.getElementById('goal-emoji').value = emoji;
-            document.getElementById('modal-emoji-preview').textContent = emoji;
-            document.querySelectorAll('.emoji-btn').forEach(b => {
-                if (b.dataset.emoji === emoji) {
-                    b.classList.add('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/60');
-                } else {
-                    b.classList.remove('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/60');
-                }
-            });
         }
 
         function selectColor(hex) {
@@ -477,23 +418,7 @@
         }
 
         // Toast Notification Helper
-        function showToast(message, type = 'success') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            const bgClass = type === 'success' 
-                ? 'bg-slate-900 dark:bg-emerald-400 text-white dark:text-slate-950' 
-                : 'bg-rose-600 text-white';
-            toast.className = `${bgClass} pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 transition-all transform duration-200 translate-y-2 opacity-0`;
-            toast.innerHTML = `<span>${esc(message)}</span>`;
-            container.appendChild(toast);
-            requestAnimationFrame(() => {
-                toast.classList.remove('translate-y-2', 'opacity-0');
-            });
-            setTimeout(() => {
-                toast.classList.add('opacity-0', '-translate-y-2');
-                setTimeout(() => toast.remove(), 250);
-            }, 3000);
-        }
+        // Toast: shared showToast(msg, type) from js/layout.js
 
 
         // ─── Unified Spendly Header & Profile Controller ────────────────────────
@@ -597,7 +522,7 @@
                 const isCompleted = g.status === 'completed' || g.saved_amount >= g.target_amount;
                 const statusBadge = isCompleted
                     ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
-                         <span>🏆 Goal Reached!</span>
+                         <span> Goal Reached!</span>
                        </span>`
                     : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400">
                          <span>In Progress</span>
@@ -628,8 +553,8 @@
                         <div>
                             <div class="flex items-start justify-between gap-3">
                                 <div class="flex items-center gap-3 min-w-0">
-                                    <div class="w-11 h-11 rounded-2xl flex items-center justify-center text-xl shrink-0 shadow-xs" style="background-color: ${goalColor}18; border: 1.5px solid ${goalColor}40;">
-                                        ${g.emoji || '🎯'}
+                                    <div class="w-11 h-11 rounded-2xl flex items-center justify-center text-sm font-bold shrink-0 shadow-xs" style="background-color: ${goalColor}18; border: 1.5px solid ${goalColor}40; color: ${goalColor};">
+                                        ${(SpendlyIcons.strip(g.name).charAt(0) || '•').toUpperCase()}
                                     </div>
                                     <div class="min-w-0">
                                         <h2 class="font-heading font-bold text-sm sm:text-base text-slate-900 dark:text-white truncate">${esc(g.name)}</h2>
@@ -677,7 +602,7 @@
 
                             <!-- Remaining Notice -->
                             <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
-                                <span>${isCompleted ? 'Target achieved! 🎉' : `${g.remaining_fmt || fmtMoney(g.remaining)} remaining`}</span>
+                                <span>${isCompleted ? 'Target achieved! ' : `${g.remaining_fmt || fmtMoney(g.remaining)} remaining`}</span>
                                 <button type="button" onclick="openLedgerModal(${g.id})" class="tap-target text-[10px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">
                                     View Activity
                                 </button>
@@ -686,7 +611,7 @@
 
                         <!-- Card Action Buttons (Deposit / Withdraw) -->
                         <div class="mt-5 pt-3.5 border-t border-slate-100 dark:border-slate-800/80 grid grid-cols-2 gap-2">
-                            <button type="button" onclick="openDepositModal(${g.id})" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-emerald-700 dark:bg-emerald-400 dark:hover:bg-emerald-300 hover:bg-emerald-800 active:scale-98 text-white dark:text-slate-950 rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer">
+                            <button type="button" onclick="openDepositModal(${g.id})" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 btn-primary rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
                                 <span>Deposit</span>
                             </button>
@@ -722,7 +647,7 @@
             document.getElementById('goal-id').value = '';
             document.getElementById('goal-form').reset();
             document.getElementById('goal-status-container').classList.add('hidden');
-            selectEmoji('🎯');
+            selectEmoji('');
             selectColor('#10B981');
             document.getElementById('goal-modal').classList.remove('hidden');
         }
@@ -740,7 +665,6 @@
             document.getElementById('goal-status').value = goal.status || 'in_progress';
             document.getElementById('goal-status-container').classList.remove('hidden');
 
-            selectEmoji(goal.emoji || '🎯');
             selectColor(goal.color || '#10B981');
 
             document.getElementById('goal-modal').classList.remove('hidden');
@@ -758,7 +682,6 @@
             const targetAmount = document.getElementById('goal-target').value;
             const targetDate = document.getElementById('goal-date').value;
             const category = document.getElementById('goal-category').value;
-            const emoji = document.getElementById('goal-emoji').value;
             const color = document.getElementById('goal-color').value;
             const status = document.getElementById('goal-status').value;
 
@@ -767,7 +690,6 @@
             params.append('target_amount', targetAmount);
             if (targetDate) params.append('target_date', targetDate);
             params.append('category', category);
-            params.append('emoji', emoji);
             params.append('color', color);
             if (id) params.append('status', status);
 
@@ -861,7 +783,7 @@
                 if (res.ok) {
                     closeDepositModal();
                     loadGoals();
-                    showToast('Deposit recorded successfully! 🎉');
+                    showToast('Deposit recorded successfully! ');
                 } else {
                     const err = await res.json();
                     showToast(err.error || 'Failed to deposit', 'error');
@@ -945,7 +867,6 @@
                 const contributions = data.contributions || [];
 
                 document.getElementById('ledger-goal-name').textContent = `${goal.name} Activity`;
-                document.getElementById('ledger-emoji').textContent = goal.emoji || '🎯';
 
                 if (contributions.length === 0) {
                     listEl.innerHTML = `
@@ -1011,6 +932,7 @@
     <!-- ─── Mobile More Navigation Drawer / Sheet ───────────────────────────── -->
     {{template "more-sheet" (layout "goals" .)}}
 
+    <script src="{{asset "/static/js/icons.js"}}"></script>
     <script src="{{asset "/static/js/layout.js"}}"></script>
     <script src="{{asset "/static/js/export.js"}}"></script>
     <script src="{{asset "/static/js/assistant.js"}}" defer></script>

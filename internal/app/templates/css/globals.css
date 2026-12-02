@@ -2,6 +2,17 @@
 :root {
     --font-heading: 'Plus Jakarta Sans', sans-serif;
     --font-body: 'Inter', sans-serif;
+    /* Chart.js palette (single source of truth; read via JS getComputedStyle) */
+    --chart-grid: #F1F5F9;
+    --chart-tick: #64748B;
+    --chart-legend: #475569;
+    --chart-surface: #FFFFFF;
+}
+html.dark {
+    --chart-grid: #334155;
+    --chart-tick: #94A3B8;
+    --chart-legend: #E2E8F0;
+    --chart-surface: #0F172A;
 }
 
 html {
@@ -62,15 +73,15 @@ h1, h2, h3, h4, .font-heading {
     background: #94A3B8;
 }
 
-/* Smooth toast animation */
+/* Smooth toast animation (stacked toasts are flex-centered; only slide in Y) */
 @keyframes slideDownFade {
     from {
         opacity: 0;
-        transform: translate(-50%, -16px);
+        transform: translateY(-16px);
     }
     to {
         opacity: 1;
-        transform: translate(-50%, 0);
+        transform: translateY(0);
     }
 }
 .toast-animate {

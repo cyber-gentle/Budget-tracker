@@ -4903,7 +4903,6 @@ func (s *DBStore) GetNetWorthOverview(username string) (*NetWorthOverview, error
 				Category: "IOU Receivable",
 				Amount:   rem,
 				Subtitle: fmt.Sprintf("Total: %s | %s", formatMoney(d.Amount, currency), dueStr),
-				Icon:     "🤝",
 				Color:    "#10B981",
 			})
 		} else if d.Type == "i_owe" || d.Type == "borrowed" {
@@ -4916,7 +4915,6 @@ func (s *DBStore) GetNetWorthOverview(username string) (*NetWorthOverview, error
 				Category: "Debt Payable",
 				Amount:   rem,
 				Subtitle: fmt.Sprintf("Total: %s | %s", formatMoney(d.Amount, currency), dueStr),
-				Icon:     "💸",
 				Color:    "#EF4444",
 			})
 		}
@@ -4941,7 +4939,6 @@ func (s *DBStore) GetNetWorthOverview(username string) (*NetWorthOverview, error
 			Category: "Subscription Outflow",
 			Amount:   monthlyAmt,
 			Subtitle: fmt.Sprintf("%s billing cycle", strings.Title(sub.BillingCycle)),
-			Icon:     "📅",
 			Color:    "#8B5CF6",
 		})
 	}
@@ -5957,7 +5954,6 @@ func (s *DBStore) GenerateCashFlowForecast(username string, params WhatIfSimulat
 				Type:        "income",
 				Amount:      inc.Amount,
 				Category:    inc.Category,
-				Icon:        "💰",
 				Color:       "#10B981",
 				SourceID:    inc.ID,
 			})
@@ -6021,7 +6017,6 @@ func (s *DBStore) GenerateCashFlowForecast(username string, params WhatIfSimulat
 				Type:        "subscription",
 				Amount:      sub.Amount,
 				Category:    sub.Category,
-				Icon:        "🔄",
 				Color:       "#8B5CF6",
 				SourceID:    sub.ID,
 			})
@@ -6059,7 +6054,6 @@ func (s *DBStore) GenerateCashFlowForecast(username string, params WhatIfSimulat
 					Type:        "debt_payment",
 					Amount:      remaining,
 					Category:    "Debt Repayment",
-					Icon:        "💸",
 					Color:       "#EF4444",
 					SourceID:    d.ID,
 				})
@@ -6071,7 +6065,6 @@ func (s *DBStore) GenerateCashFlowForecast(username string, params WhatIfSimulat
 					Type:        "debt_collection",
 					Amount:      remaining,
 					Category:    "Loan Receivable",
-					Icon:        "🤝",
 					Color:       "#3B82F6",
 					SourceID:    d.ID,
 				})

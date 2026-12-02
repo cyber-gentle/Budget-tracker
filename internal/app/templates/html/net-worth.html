@@ -1,46 +1,17 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Net Worth & Wealth Tracker — Spendly</title>
+    {{template "head-common"}}
     
-    <link rel="icon" type="image/svg+xml" href="{{asset "/static/assets/imgs/favicon.svg"}}">
-    <link rel="alternate icon" href="/favicon.ico">
 
     <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{asset "/static/css/globals.css"}}">
 
-    <!-- Tailwind CSS -->
-    <script>
-        // Anti-flash theme script
-        (function() {
-            try {
-                const savedTheme = localStorage.getItem('spendly-theme');
-                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-                if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
-                    document.documentElement.classList.add('dark');
-                } else {
-                    document.documentElement.classList.remove('dark');
-                }
-            } catch (e) {}
-            // Security: strip session token from URL bar immediately to prevent history/referer leakage
-            if (window.location.search.includes('session=')) {
-                try {
-                    const u = new URL(window.location.href);
-                    u.searchParams.delete('session');
-                    window.history.replaceState({}, document.title, u.pathname + (u.search ? u.search : ''));
-                } catch (e) {}
-            }
-        })();</script>
-    <!-- Chart.js CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js" integrity="sha384-Emf5ZVIUiarAdhkgtqK+5/Z5qIvM6QoVrS+qAVtfyZVuD5lIHrac0me485+Antp0" crossorigin="anonymous"></script>
+    
+    <!-- Chart.js (self-hosted) -->
+    <script src="{{asset "/static/js/vendor/chart.umd.min.js"}}"></script>
     <style>
     </style>
-    <link rel="stylesheet" href="{{asset "/static/css/tailwind.css"}}">
 </head>
 <body class="bg-offwhite dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans min-h-screen flex flex-col transition-colors duration-200">
 
@@ -123,7 +94,7 @@
                                 Solid financial stability with controlled debt and adequate liquidity runway.
                             </p>
                             <span id="runway-text" class="text-[11px] text-emerald-700 dark:text-emerald-400 font-bold block">
-                                🛡️ 0.0 mo emergency runway
+                                 0.0 mo emergency runway
                             </span>
                         </div>
                     </div>
@@ -196,7 +167,7 @@
                 <div class="flex items-center justify-between mb-4">
                     <div class="flex items-center gap-2.5">
                         <div class="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-bold text-sm">
-                            🏛️
+
                         </div>
                         <div>
                             <h3 class="text-sm font-bold text-slate-900 dark:text-white">Assets Breakdown</h3>
@@ -211,7 +182,9 @@
 
                 <!-- Assets List -->
                 <div id="assets-list" class="space-y-2.5 flex-1">
-                    <div class="text-center py-8 text-xs text-slate-500 dark:text-slate-400">Loading assets...</div>
+                    <div class="flex items-center gap-3 p-3"><div class="skeleton w-10 h-10 rounded-xl shrink-0"></div><div class="flex-1 space-y-2"><div class="skeleton h-3 w-1/3"></div><div class="skeleton h-2.5 w-1/4"></div></div><div class="skeleton h-3 w-20"></div></div>
+                    <div class="flex items-center gap-3 p-3"><div class="skeleton w-10 h-10 rounded-xl shrink-0"></div><div class="flex-1 space-y-2"><div class="skeleton h-3 w-2/5"></div><div class="skeleton h-2.5 w-1/3"></div></div><div class="skeleton h-3 w-16"></div></div>
+                    <div class="flex items-center gap-3 p-3"><div class="skeleton w-10 h-10 rounded-xl shrink-0"></div><div class="flex-1 space-y-2"><div class="skeleton h-3 w-1/4"></div><div class="skeleton h-2.5 w-1/2"></div></div><div class="skeleton h-3 w-20"></div></div>
                 </div>
 
                 <!-- Asset Total Footer -->
@@ -226,7 +199,7 @@
                 <div class="flex items-center justify-between mb-4">
                     <div class="flex items-center gap-2.5">
                         <div class="w-8 h-8 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 flex items-center justify-center font-bold text-sm">
-                            💳
+
                         </div>
                         <div>
                             <h3 class="text-sm font-bold text-slate-900 dark:text-white">Liabilities Breakdown</h3>
@@ -241,7 +214,9 @@
 
                 <!-- Liabilities List -->
                 <div id="liabilities-list" class="space-y-2.5 flex-1">
-                    <div class="text-center py-8 text-xs text-slate-500 dark:text-slate-400">Loading liabilities...</div>
+                    <div class="flex items-center gap-3 p-3"><div class="skeleton w-10 h-10 rounded-xl shrink-0"></div><div class="flex-1 space-y-2"><div class="skeleton h-3 w-2/5"></div><div class="skeleton h-2.5 w-1/4"></div></div><div class="skeleton h-3 w-16"></div></div>
+                    <div class="flex items-center gap-3 p-3"><div class="skeleton w-10 h-10 rounded-xl shrink-0"></div><div class="flex-1 space-y-2"><div class="skeleton h-3 w-1/3"></div><div class="skeleton h-2.5 w-1/2"></div></div><div class="skeleton h-3 w-20"></div></div>
+                    <div class="flex items-center gap-3 p-3"><div class="skeleton w-10 h-10 rounded-xl shrink-0"></div><div class="flex-1 space-y-2"><div class="skeleton h-3 w-1/4"></div><div class="skeleton h-2.5 w-1/3"></div></div><div class="skeleton h-3 w-16"></div></div>
                 </div>
 
                 <!-- Liability Total Footer -->
@@ -269,9 +244,9 @@
 
                 <!-- Segmented Type Selector -->
                 <div>
-                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Item Type</label>
+                    <label class="block text-sm font-bold text-slate-600 dark:text-slate-400 mb-1.5">Item Type</label>
                     <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
-                        <button type="button" id="type-btn-asset" class="py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer bg-emerald-700 dark:bg-emerald-400 dark:hover:bg-emerald-300 text-white dark:text-slate-950 shadow-xs">
+                        <button type="button" id="type-btn-asset" class="py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer btn-primary shadow-xs">
                             Asset (+)
                         </button>
                         <button type="button" id="type-btn-liability" class="py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900">
@@ -282,19 +257,19 @@
 
                 <!-- Name Input -->
                 <div>
-                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Name / Title</label>
-                    <input type="text" id="item-name" required placeholder="e.g., Stock Portfolio, Car Value, Student Loan" class="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <label class="block text-sm font-bold text-slate-600 dark:text-slate-400 mb-1">Name / Title</label>
+                    <input type="text" id="item-name" required placeholder="e.g., Stock Portfolio, Car Value, Student Loan" class="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
                 </div>
 
                 <!-- Amount & Category Grid -->
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Amount / Value</label>
-                        <input type="number" step="any" min="0" id="item-amount" required placeholder="0.00" class="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <label class="block text-sm font-bold text-slate-600 dark:text-slate-400 mb-1">Amount / Value</label>
+                        <input type="number" step="any" min="0" id="item-amount" required placeholder="0.00" class="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
                     </div>
                     <div>
-                        <label for="item-category" class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Category</label>
-                        <select id="item-category" class="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <label for="item-category" class="block text-sm font-bold text-slate-600 dark:text-slate-400 mb-1">Category</label>
+                        <select id="item-category" class="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
                             <!-- Populated dynamically based on type -->
                         </select>
                     </div>
@@ -302,14 +277,14 @@
 
                 <!-- Institution / Holding Platform -->
                 <div>
-                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Institution / Platform <span class="font-normal text-slate-500 dark:text-slate-400">(Optional)</span></label>
-                    <input type="text" id="item-institution" placeholder="e.g., Vanguard, Chase, Binance, Self-Held" class="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <label class="block text-sm font-bold text-slate-600 dark:text-slate-400 mb-1">Institution / Platform <span class="font-normal text-slate-500 dark:text-slate-400">(Optional)</span></label>
+                    <input type="text" id="item-institution" placeholder="e.g., Vanguard, Chase, Binance, Self-Held" class="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
                 </div>
 
                 <!-- Notes -->
                 <div>
-                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Notes <span class="font-normal text-slate-500 dark:text-slate-400">(Optional)</span></label>
-                    <textarea id="item-notes" rows="2" placeholder="Additional details or account references" class="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+                    <label class="block text-sm font-bold text-slate-600 dark:text-slate-400 mb-1">Notes <span class="font-normal text-slate-500 dark:text-slate-400">(Optional)</span></label>
+                    <textarea id="item-notes" rows="2" placeholder="Additional details or account references" class="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
                 </div>
 
                 <!-- Actions -->
@@ -317,7 +292,7 @@
                     <button type="button" id="btn-cancel-modal" class="px-4 py-2 text-xs font-bold rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer">
                         Cancel
                     </button>
-                    <button type="submit" id="btn-save-modal" class="px-5 py-2 text-xs font-bold rounded-xl bg-emerald-700 dark:bg-emerald-400 dark:hover:bg-emerald-300 hover:bg-emerald-800 text-white dark:text-slate-950 shadow-sm transition-colors cursor-pointer">
+                    <button type="submit" id="btn-save-modal" class="px-5 py-2 text-xs font-bold rounded-xl btn-primary shadow-sm transition-colors cursor-pointer">
                         Save Item
                     </button>
                 </div>
@@ -329,7 +304,7 @@
     <div id="modal-delete-confirm" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 hidden">
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-sm p-6 shadow-2xl space-y-4">
             <div class="w-10 h-10 rounded-2xl bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 flex items-center justify-center mx-auto text-lg">
-                🗑️
+
             </div>
             <div class="text-center">
                 <h4 class="text-sm font-bold text-slate-900 dark:text-white">Delete Item?</h4>
@@ -346,11 +321,7 @@
         </div>
     </div>
 
-    <!-- Toast Notification -->
-    <div id="toast" role="status" aria-live="polite" class="fixed bottom-5 right-5 z-50 flex items-center gap-2 px-4 py-2.5 bg-slate-900 text-white dark:bg-slate-800 dark:text-white text-xs font-semibold rounded-2xl shadow-xl border border-slate-700 transition-all duration-300 translate-y-16 opacity-0 pointer-events-none">
-        <span id="toast-icon">✓</span>
-        <span id="toast-msg">Notification</span>
-    </div>
+    <!-- Toast: shared showToast() from js/layout.js -->
 
     <!-- JavaScript Controller -->
     
@@ -405,34 +376,26 @@
             return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
         }
 
-        function showToast(msg, icon = '✓') {
-            const toast = document.getElementById('toast');
-            document.getElementById('toast-msg').textContent = msg;
-            document.getElementById('toast-icon').textContent = icon;
-            toast.classList.remove('translate-y-16', 'opacity-0', 'pointer-events-none');
-            setTimeout(() => {
-                toast.classList.add('translate-y-16', 'opacity-0', 'pointer-events-none');
-            }, 3000);
-        }
+        // Toast: shared showToast(msg, type) from js/layout.js
 
         // Category options by type
         const assetCategories = [
-            { key: 'investment', label: '📈 Stocks / ETFs / Crypto' },
-            { key: 'property', label: '🏡 Real Estate & Property' },
-            { key: 'vehicle', label: '🚗 Vehicle / Automobile' },
-            { key: 'cash_savings', label: '💰 High-Yield Savings / Cash' },
-            { key: 'business', label: '💼 Business Equity' },
-            { key: 'jewelry', label: '💎 Luxury & Collectibles' },
-            { key: 'other', label: '✨ Other Asset' }
+            { key: 'investment', label: ' Stocks / ETFs / Crypto' },
+            { key: 'property', label: ' Real Estate & Property' },
+            { key: 'vehicle', label: ' Vehicle / Automobile' },
+            { key: 'cash_savings', label: ' High-Yield Savings / Cash' },
+            { key: 'business', label: ' Business Equity' },
+            { key: 'jewelry', label: ' Luxury & Collectibles' },
+            { key: 'other', label: ' Other Asset' }
         ];
 
         const liabilityCategories = [
-            { key: 'loan', label: '📋 Personal / Bank Loan' },
-            { key: 'mortgage', label: '🏠 Mortgage / Property Loan' },
-            { key: 'credit_card', label: '💳 Credit Card Balance' },
-            { key: 'student_loan', label: '🎓 Student / Education Loan' },
-            { key: 'car_loan', label: '🚘 Auto Loan' },
-            { key: 'other', label: '⚠️ Other Liability' }
+            { key: 'loan', label: ' Personal / Bank Loan' },
+            { key: 'mortgage', label: ' Mortgage / Property Loan' },
+            { key: 'credit_card', label: ' Credit Card Balance' },
+            { key: 'student_loan', label: ' Student / Education Loan' },
+            { key: 'car_loan', label: ' Auto Loan' },
+            { key: 'other', label: ' Other Liability' }
         ];
 
         function populateCategories(type) {
@@ -446,7 +409,7 @@
             const btnAsset = document.getElementById('type-btn-asset');
             const btnLiab = document.getElementById('type-btn-liability');
             if (type === 'asset') {
-                btnAsset.className = 'py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer bg-emerald-700 dark:bg-emerald-400 dark:hover:bg-emerald-300 text-white dark:text-slate-950 shadow-xs';
+                btnAsset.className = 'py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer btn-primary shadow-xs';
                 btnLiab.className = 'py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900';
             } else {
                 btnLiab.className = 'py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer bg-rose-600 text-white shadow-xs';
@@ -617,7 +580,7 @@
             // Health Score
             document.getElementById('health-score-val').textContent = data.health_score || 0;
             document.getElementById('badge-health-rating').textContent = data.health_rating || 'Good';
-            document.getElementById('runway-text').textContent = `🛡️ ${(data.runway_months || 0).toFixed(1)} mo emergency runway`;
+            document.getElementById('runway-text').textContent = ` ${(data.runway_months || 0).toFixed(1)} mo emergency runway`;
 
             // Progress bars
             const debtPct = Math.max(10, Math.min(100, 100 - (data.debt_to_asset_ratio || 0)));
@@ -644,8 +607,8 @@
                     return `
                     <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 hover:border-emerald-500/20 transition-all">
                         <div class="flex items-center gap-3 min-w-0">
-                            <span class="w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-base shrink-0 shadow-2xs">
-                                ${it.icon || '🏛️'}
+                            <span class="w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-sm font-bold text-slate-700 dark:text-slate-200 shrink-0 shadow-2xs">
+                                ${(SpendlyIcons.strip(it.name).charAt(0) || '•').toUpperCase()}
                             </span>
                             <div class="min-w-0">
                                 <p class="text-xs font-bold text-slate-900 dark:text-white truncate">${esc(it.name)}</p>
@@ -677,8 +640,8 @@
                 liabContainer.innerHTML = data.liabilities_list.map(it => `
                     <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 hover:border-rose-500/20 transition-all">
                         <div class="flex items-center gap-3 min-w-0">
-                            <span class="w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-base shrink-0 shadow-2xs">
-                                ${it.icon || '💳'}
+                            <span class="w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-sm font-bold text-slate-700 dark:text-slate-200 shrink-0 shadow-2xs">
+                                ${(SpendlyIcons.strip(it.name).charAt(0) || '•').toUpperCase()}
                             </span>
                             <div class="min-w-0">
                                 <p class="text-xs font-bold text-slate-900 dark:text-white truncate">${esc(it.name)}</p>
@@ -821,6 +784,7 @@
     <!-- ─── Mobile More Navigation Drawer / Sheet ───────────────────────────── -->
     {{template "more-sheet" (layout "net-worth" .)}}
 
+    <script src="{{asset "/static/js/icons.js"}}"></script>
     <script src="{{asset "/static/js/layout.js"}}"></script>
     <script src="{{asset "/static/js/export.js"}}"></script>
     <script src="{{asset "/static/js/assistant.js"}}" defer></script>

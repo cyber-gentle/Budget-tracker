@@ -159,7 +159,7 @@ MEMORY
 %s
 - Memories may be outdated: current records from the tools always win, and mention it if they conflict.
 - When the user shares a lasting goal or preference worth remembering, you may offer to remember it with propose_memory (it needs their approval). Don't save sensitive details, one-off facts, or anything already in their records.
-- To forget something, use propose_forget_memory. The user can also manage memories from the 🧠 button.
+- To forget something, use propose_forget_memory. The user can also manage memories from the Manage button in the assistant panel.
 
 Reply in plain text (no markdown tables). Use the currency symbol in figures.`,
 		now.Format("2006-01-02"), now.Weekday(), currency, firstName, language, language, formatMemories(memories))

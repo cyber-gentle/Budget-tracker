@@ -330,3 +330,78 @@ if (document.querySelector('#mobile-more-sheet[data-shared-sheet]')) {
         initMobileMoreSheet();
     }
 }
+
+// ─── Chart theming (the CSS variables in globals.css are the palette source) ─
+function chartThemeColors() {
+    const css = getComputedStyle(document.documentElement);
+    const v = name => css.getPropertyValue(name).trim();
+    return {
+        grid: v('--chart-grid'),
+        tick: v('--chart-tick'),
+        legend: v('--chart-legend'),
+        surface: v('--chart-surface'),
+    };
+}
+
+// Re-theme every live Chart.js instance from the current CSS variables.
+function refreshChartThemes() {
+    if (typeof Chart === 'undefined' || !Chart.instances) return;
+    const c = chartThemeColors();
+    Object.values(Chart.instances).forEach(chart => {
+        const o = chart.options;
+        if (o && o.scales) {
+            Object.values(o.scales).forEach(scale => {
+                if (scale.ticks) scale.ticks.color = c.tick;
+                if (scale.grid) scale.grid.color = c.grid;
+            });
+        }
+        if (o && o.plugins && o.plugins.legend && o.plugins.legend.labels) {
+            o.plugins.legend.labels.color = c.legend;
+        }
+        // Donut/pie segments get the page-surface border so slices stay separated.
+        if (chart.data && chart.data.datasets && (chart.config.type === 'doughnut' || chart.config.type === 'pie')) {
+            chart.data.datasets.forEach(ds => {
+                if (ds.borderColor) ds.borderColor = c.surface;
+            });
+        }
+        chart.update('none');
+    });
+}
+
+// ─── Shared toast notifications ──────────────────────────────────────────────
+// Stacked top-center toasts; the container is created on first use, so pages
+// don't need their own toast markup. Accepts 'success' | 'error' | 'info' |
+// 'warning' (or a legacy icon character as the second argument).
+function showToast(msg, type = 'success') {
+    const LEGACY_ICONS = { '✓': 'success', '✅': 'success', '⚠': 'warning', '✕': 'error', '✗': 'error', 'ℹ': 'info' };
+    const kind = LEGACY_ICONS[type] || (['success', 'error', 'info', 'warning'].includes(type) ? type : 'success');
+
+    const STYLES = {
+        success: 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-800',
+        error: 'bg-rose-900 text-white border-rose-800',
+        info: 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-800',
+        warning: 'bg-amber-900 text-white border-amber-800',
+    };
+    const ICONS = { success: '✓', error: '✕', info: 'ℹ', warning: '⚠' };
+
+    let container = document.getElementById('toast-container');
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'toast-container';
+        container.className = 'fixed top-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2';
+        document.body.appendChild(container);
+    }
+
+    const escFn = (window.SpendlyIcons && window.SpendlyIcons.esc) || (s => String(s));
+    const toast = document.createElement('div');
+    toast.setAttribute('role', 'status');
+    toast.className = `toast-animate pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg border text-xs font-semibold flex items-center gap-2 ${STYLES[kind]}`;
+    toast.innerHTML = `<span aria-hidden="true">${ICONS[kind]}</span><span>${escFn(msg)}</span>`;
+    container.appendChild(toast);
+
+    setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+    }, 3000);
+}

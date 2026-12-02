@@ -1,6 +1,41 @@
 {{/* Shared page chrome for signed-in pages, generated from the original per-page copies.
      Call with (layout "<page>" .) so links know which page is active. */}}
 
+{{/* Common <head> boilerplate: charset, viewport, favicons, fonts, stylesheets
+     and the synchronous anti-flash theme initializer. */}}
+{{define "head-common"}}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+
+    <!-- Styles -->
+    <link rel="stylesheet" href="{{asset "/static/css/globals.css"}}">
+
+    <!-- Synchronous Anti-Flash Theme Initializer -->
+    <script>
+        (function () {
+            try {
+                const storedTheme = localStorage.getItem('spendly-theme') || localStorage.getItem('spendly_theme');
+                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                if (storedTheme === 'dark' || (!storedTheme && prefersDark)) {
+                    document.documentElement.classList.add('dark');
+                } else {
+                    document.documentElement.classList.remove('dark');
+                }
+            } catch (e) {}
+        })();
+    </script>
+
+    <link rel="stylesheet" href="{{asset "/static/css/tailwind.css"}}">
+{{end}}
+
 {{define "app-header"}}
 <header
         class="fixed top-0 left-0 right-0 z-40 w-full bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 transition-colors shadow-xs">
@@ -124,7 +159,7 @@
                     class="flex items-center gap-1 sm:gap-1.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-1.5 sm:px-2.5 py-1 text-xs font-medium text-slate-600 dark:text-slate-300">
                     <span class="text-slate-500 dark:text-slate-400 hidden sm:inline">Currency:</span>
                     <select id="currency-select" aria-label="Currency"
-                        class="bg-transparent font-semibold text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer text-xs">
+                        class="bg-transparent font-semibold text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer text-sm">
                         <option value="₦" class="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">NGN</option>
                         <option value="$" class="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">USD</option>
                         <option value="€" class="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">EUR</option>
@@ -483,7 +518,7 @@
             class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 w-full max-w-md shadow-2xl">
             <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100 dark:border-slate-800">
                 <div class="flex items-center gap-2">
-                    <span class="text-xl">📊</span>
+                    <span class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg></span>
                     <h2 id="export-modal-title" class="font-heading font-bold text-base text-slate-900 dark:text-white">Export Transactions</h2>
                 </div>
                 <button type="button" id="export-modal-close" aria-label="Close"
@@ -528,9 +563,9 @@
 
                 <!-- Timeframe Selector -->
                 <div>
-                    <label for="export-timeframe" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Timeframe</label>
+                    <label for="export-timeframe" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Timeframe</label>
                     <select id="export-timeframe"
-                        class="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 font-semibold focus:outline-none focus:border-slate-900 dark:focus:border-slate-400 transition-colors cursor-pointer">
+                        class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 font-semibold focus:outline-none focus:border-slate-900 dark:focus:border-slate-400 transition-colors cursor-pointer">
                         <option value="this_month" selected>This Month</option>
                         <option value="last_month">Last Month</option>
                         <option value="30d">Last 30 Days</option>
@@ -543,32 +578,32 @@
                     </select>
                     <div id="export-custom-dates" class="hidden grid grid-cols-2 gap-2 mt-2">
                         <div>
-                            <label for="export-start" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">From</label>
-                            <input type="date" id="export-start" class="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-slate-900 dark:focus:border-slate-400">
+                            <label for="export-start" class="block text-sm font-semibold text-slate-600 dark:text-slate-400 mb-1">From</label>
+                            <input type="date" id="export-start" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-slate-900 dark:focus:border-slate-400">
                         </div>
                         <div>
-                            <label for="export-end" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">To</label>
-                            <input type="date" id="export-end" class="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-slate-900 dark:focus:border-slate-400">
+                            <label for="export-end" class="block text-sm font-semibold text-slate-600 dark:text-slate-400 mb-1">To</label>
+                            <input type="date" id="export-end" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-slate-900 dark:focus:border-slate-400">
                         </div>
                     </div>
                 </div>
 
                 <!-- Account / Wallet Selector -->
                 <div>
-                    <label for="export-account" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Wallet /
+                    <label for="export-account" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Wallet /
                         Account</label>
                     <select id="export-account"
-                        class="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 font-semibold focus:outline-none focus:border-slate-900 dark:focus:border-slate-400 transition-colors cursor-pointer">
+                        class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 font-semibold focus:outline-none focus:border-slate-900 dark:focus:border-slate-400 transition-colors cursor-pointer">
                         <option value="all">All Wallets</option>
                     </select>
                 </div>
 
                 <!-- Transaction Type Selector -->
                 <div>
-                    <label for="export-type" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Transaction
+                    <label for="export-type" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Transaction
                         Type</label>
                     <select id="export-type"
-                        class="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 font-semibold focus:outline-none focus:border-slate-900 dark:focus:border-slate-400 transition-colors cursor-pointer">
+                        class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 font-semibold focus:outline-none focus:border-slate-900 dark:focus:border-slate-400 transition-colors cursor-pointer">
                         <option value="all">All (Income & Expenses)</option>
                         <option value="expense">Expenses Only</option>
                         <option value="income">Income Only</option>
@@ -579,7 +614,7 @@
                     <button type="button" id="export-cancel"
                         class="flex-1 py-2 text-xs font-semibold rounded-xl transition-colors cursor-pointer bg-white hover:bg-slate-50 border border-slate-300 text-slate-900 dark:bg-slate-900 dark:hover:bg-slate-800 dark:border-slate-700 dark:text-slate-100">Cancel</button>
                     <button type="submit" id="export-submit"
-                        class="flex-1 py-2 text-xs font-semibold text-white dark:text-slate-950 bg-slate-900 dark:bg-emerald-400 hover:bg-black dark:hover:bg-emerald-300 rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5">
+                        class="flex-1 py-2 text-xs font-semibold btn-primary rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5">
                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
                             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -611,42 +646,42 @@
             <!-- Features Navigation Grid -->
             <div class="grid grid-cols-2 gap-2.5 mb-5">
                 <a href="/debts" class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 hover:border-emerald-500/50 flex flex-col gap-1 transition-all">
-                    <span class="text-xl">💳</span>
+                    <span class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></span>
                     <strong class="text-xs font-bold text-slate-900 dark:text-white">Debts & Loans</strong>
                     <span class="text-[10px] text-slate-500 dark:text-slate-400">Track money owed & loans</span>
                 </a>
                 <a href="/subscriptions" class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 hover:border-emerald-500/50 flex flex-col gap-1 transition-all">
-                    <span class="text-xl">🔄</span>
+                    <span class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg></span>
                     <strong class="text-xs font-bold text-slate-900 dark:text-white">Subscriptions</strong>
                     <span class="text-[10px] text-slate-500 dark:text-slate-400">Recurring bills & charges</span>
                 </a>
                 <a href="/reports" class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 hover:border-emerald-500/50 flex flex-col gap-1 transition-all">
-                    <span class="text-xl">📊</span>
+                    <span class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6" rx="1"/><rect x="12" y="8" width="3" height="10" rx="1"/><rect x="17" y="5" width="3" height="13" rx="1"/></svg></span>
                     <strong class="text-xs font-bold text-slate-900 dark:text-white">Budgets & Reports</strong>
                     <span class="text-[10px] text-slate-500 dark:text-slate-400">50/30/20 & deep analytics</span>
                 </a>
                 <a href="/goals" class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 hover:border-emerald-500/50 flex flex-col gap-1 transition-all">
-                    <span class="text-xl">🎯</span>
+                    <span class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></span>
                     <strong class="text-xs font-bold text-slate-900 dark:text-white">Savings Goals</strong>
                     <span class="text-[10px] text-slate-500 dark:text-slate-400">Target pots & milestones</span>
                 </a>
                 <a href="/net-worth" class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 hover:border-emerald-500/50 flex flex-col gap-1 transition-all">
-                    <span class="text-xl">🏛️</span>
+                    <span class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span>
                     <strong class="text-xs font-bold text-slate-900 dark:text-white">Net Worth</strong>
                     <span class="text-[10px] text-slate-500 dark:text-slate-400">Assets & overall wealth</span>
                 </a>
                 <a href="/receipts" class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 hover:border-emerald-500/50 flex flex-col gap-1 transition-all">
-                    <span class="text-xl">🧾</span>
+                    <span class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/></svg></span>
                     <strong class="text-xs font-bold text-slate-900 dark:text-white">Receipts & OCR</strong>
                     <span class="text-[10px] text-slate-500 dark:text-slate-400">Scan & store receipts</span>
                 </a>
                 <a href="/forecast" class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 hover:border-emerald-500/50 flex flex-col gap-1 transition-all">
-                    <span class="text-xl">🔮</span>
+                    <span class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 8-6-16-3 8H2"/></svg></span>
                     <strong class="text-xs font-bold text-slate-900 dark:text-white">Cash Runway</strong>
                     <span class="text-[10px] text-slate-500 dark:text-slate-400">Forecast balance & runway</span>
                 </a>
                 <button type="button" id="btn-sheet-categories" class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 hover:border-emerald-500/50 flex flex-col gap-1 transition-all text-left cursor-pointer">
-                    <span class="text-xl">🏷️</span>
+                    <span class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2H2v10l9.3 9.3a2 2 0 0 0 2.8 0l7.2-7.2a2 2 0 0 0 0-2.8Z"/><circle cx="7.5" cy="7.5" r="1"/></svg></span>
                     <strong class="text-xs font-bold text-slate-900 dark:text-white">Categories & Tags</strong>
                     <span class="text-[10px] text-slate-500 dark:text-slate-400">Manage tags & rules</span>
                 </button>
@@ -656,7 +691,7 @@
             <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
                 <a href="/dashboard?action=profile" id="btn-sheet-profile" class="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300 hover:text-emerald-700">
                     <span class="w-8 h-8 rounded-full bg-slate-900 dark:bg-emerald-400 text-white dark:text-slate-950 flex items-center justify-center font-bold">
-                        {{if .FirstName}}{{slice .FirstName 0 1}}{{else}}👤{{end}}
+                        {{if .FirstName}}{{slice .FirstName 0 1}}{{else}}U{{end}}
                     </span>
                     <span>Edit Profile</span>
                 </a>
@@ -697,21 +732,21 @@
 
             <form id="profile-form" class="space-y-4">
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Full Name</label>
+                    <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">Full Name</label>
                     <input type="text" id="profile-fullname" placeholder="e.g. Alex Morgan"
-                        class="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none focus:border-slate-900 dark:focus:border-slate-500 font-medium">
+                        class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none focus:border-slate-900 dark:focus:border-slate-500 font-medium">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Email Address</label>
+                    <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">Email Address</label>
                     <input type="email" id="profile-email" placeholder="alex@example.com"
-                        class="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none focus:border-slate-900 dark:focus:border-slate-500 font-medium">
+                        class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none focus:border-slate-900 dark:focus:border-slate-500 font-medium">
                 </div>
 
                 <div>
-                    <label for="profile-currency" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Default Currency</label>
+                    <label for="profile-currency" class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">Default Currency</label>
                     <select id="profile-currency"
-                        class="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none focus:border-slate-900 dark:focus:border-slate-500 font-medium cursor-pointer">
+                        class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none focus:border-slate-900 dark:focus:border-slate-500 font-medium cursor-pointer">
                         <option value="₦" class="bg-white dark:bg-slate-900">₦ - Nigerian Naira (NGN)</option>
                         <option value="$" class="bg-white dark:bg-slate-900">$ - US Dollar (USD)</option>
                         <option value="€" class="bg-white dark:bg-slate-900">€ - Euro (EUR)</option>
@@ -748,22 +783,22 @@
 
                     <div id="password-fields-container" class="hidden space-y-3 pt-2">
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Current Password</label>
+                            <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">Current Password</label>
                             <input type="password" id="profile-current-pass" autocomplete="current-password"
                                 placeholder="Required to change password"
-                                class="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none focus:border-slate-900 dark:focus:border-slate-500 font-medium">
+                                class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none focus:border-slate-900 dark:focus:border-slate-500 font-medium">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">New Password</label>
+                            <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">New Password</label>
                             <input type="password" id="profile-new-pass" autocomplete="new-password"
                                 placeholder="Min 6 characters"
-                                class="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none focus:border-slate-900 dark:focus:border-slate-500 font-medium">
+                                class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none focus:border-slate-900 dark:focus:border-slate-500 font-medium">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Confirm New Password</label>
+                            <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">Confirm New Password</label>
                             <input type="password" id="profile-confirm-pass" autocomplete="new-password"
                                 placeholder="Re-type new password"
-                                class="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none focus:border-slate-900 dark:focus:border-slate-500 font-medium">
+                                class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none focus:border-slate-900 dark:focus:border-slate-500 font-medium">
                         </div>
                     </div>
                 </div>
@@ -772,7 +807,7 @@
                     <button type="button" id="profile-cancel-btn"
                         class="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer">Cancel</button>
                     <button type="submit" id="profile-submit-btn"
-                        class="px-4 py-2 text-xs font-semibold text-white dark:text-slate-950 bg-slate-900 dark:bg-emerald-400 hover:bg-black dark:hover:bg-emerald-300 rounded-xl transition-colors shadow-sm cursor-pointer">Save Changes</button>
+                        class="px-4 py-2 text-xs font-semibold btn-primary rounded-xl transition-colors shadow-sm cursor-pointer">Save Changes</button>
                 </div>
             </form>
         </div>

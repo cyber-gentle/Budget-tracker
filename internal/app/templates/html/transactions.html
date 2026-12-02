@@ -2,33 +2,13 @@
 <html lang="en" class="h-full">
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#0F172A">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>Transaction History — Spendly</title>
-    <!-- Google Fonts -->
-    <link rel="icon" type="image/svg+xml" href="{{asset "/static/assets/imgs/favicon.svg"}}">
-    <link rel="alternate icon" href="/favicon.ico">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-        rel="stylesheet">
-    <link rel="stylesheet" href="{{asset "/static/css/globals.css"}}">
+    {{template "head-common"}}
 
-    <!-- Tailwind CSS -->
     <style>
-        body {
-            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
-        }
-
-        .font-heading {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-        }
-
-
         /* Dark mode select & options across page */
         html.dark select,
         html.dark select option,
@@ -47,21 +27,7 @@
             color: #ffffff !important;
         }
     </style>
-    <script>
-            // Synchronous Anti-Flash Theme Initializer
-            (function () {
-                try {
-                    const storedTheme = localStorage.getItem('spendly-theme') || localStorage.getItem('spendly_theme');
-                    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-                    if (storedTheme === 'dark' || (!storedTheme && prefersDark)) {
-                        document.documentElement.classList.add('dark');
-                    } else {
-                        document.documentElement.classList.remove('dark');
-                    }
-                } catch (e) { }
-            })();
-    </script>
-    <link rel="stylesheet" href="{{asset "/static/css/tailwind.css"}}">
+    
 </head>
 
 <body
@@ -87,7 +53,7 @@
                 <div class="flex items-center gap-2.5">
                     <span
                         class="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-bold text-base shrink-0 border border-emerald-200/60 dark:border-emerald-800/60">
-                        📋
+
                     </span>
                     <h1
                         class="font-heading text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
@@ -173,7 +139,7 @@
                         </svg>
                     </span>
                     <input type="text" id="tx-search" placeholder="Search transactions..."
-                        class="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-500 rounded-xl focus:outline-none focus:border-slate-900 dark:focus:border-slate-500 font-medium"
+                        class="w-full pl-9 pr-8 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-500 rounded-xl focus:outline-none focus:border-slate-900 dark:focus:border-slate-500 font-medium"
                         style="padding-left: 2.25rem;">
                     <button type="button" id="btn-clear-search"
                         class="hidden absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer">
@@ -213,7 +179,7 @@
                 <!-- Type Filter -->
                 <div class="col-span-1 sm:col-span-2">
                     <select id="filter-type" aria-label="Filter by type"
-                        class="w-full px-2.5 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none focus:border-slate-900 dark:focus:border-slate-500 cursor-pointer truncate font-medium">
+                        class="w-full px-2.5 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none focus:border-slate-900 dark:focus:border-slate-500 cursor-pointer truncate font-medium">
                         <option value="all">All Types</option>
                         <option value="income">Income Only</option>
                         <option value="expense">Expense Only</option>
@@ -223,27 +189,27 @@
                 <!-- Category Filter -->
                 <div class="col-span-1 sm:col-span-3">
                     <select id="filter-category" aria-label="Filter by category"
-                        class="w-full px-2.5 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none focus:border-slate-900 dark:focus:border-slate-500 cursor-pointer truncate font-medium">
+                        class="w-full px-2.5 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none focus:border-slate-900 dark:focus:border-slate-500 cursor-pointer truncate font-medium">
                         <option value="all">All Categories</option>
                         <optgroup label="Expense Categories">
-                            <option value="food">🍔 Food & Groceries</option>
-                            <option value="transport">🚗 Transportation</option>
-                            <option value="housing">🏠 Housing & Utilities</option>
-                            <option value="entertainment">🎬 Entertainment</option>
-                            <option value="shopping">🛍️ Shopping</option>
-                            <option value="healthcare">💊 Healthcare</option>
-                            <option value="education">📚 Education</option>
-                            <option value="bills">💡 Bills & Utilities</option>
-                            <option value="personal">✨ Personal Care</option>
-                            <option value="other">📦 Other Expense</option>
+                            <option value="food">Food & Groceries</option>
+                            <option value="transport">Transportation</option>
+                            <option value="housing">Housing & Utilities</option>
+                            <option value="entertainment">Entertainment</option>
+                            <option value="shopping">Shopping</option>
+                            <option value="healthcare">Healthcare</option>
+                            <option value="education">Education</option>
+                            <option value="bills">Bills & Utilities</option>
+                            <option value="personal">Personal Care</option>
+                            <option value="other">Other Expense</option>
                         </optgroup>
                         <optgroup label="Income Categories">
-                            <option value="salary">💼 Salary & Wages</option>
-                            <option value="freelance">💻 Freelance & Side Hustles</option>
-                            <option value="investments">📈 Investments</option>
-                            <option value="business">🏢 Business & Sales</option>
-                            <option value="gifts">🎁 Gifts & Grants</option>
-                            <option value="refunds">🔄 Refunds</option>
+                            <option value="salary">Salary & Wages</option>
+                            <option value="freelance">Freelance & Side Hustles</option>
+                            <option value="investments">Investments</option>
+                            <option value="business">Business & Sales</option>
+                            <option value="gifts">Gifts & Grants</option>
+                            <option value="refunds">Refunds</option>
                         </optgroup>
                     </select>
                 </div>
@@ -255,15 +221,15 @@
                 <div class="flex items-center gap-1 min-w-0">
                     <span class="text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0">Wallet:</span>
                     <select id="filter-account" aria-label="Filter by wallet"
-                        class="w-full px-1.5 sm:px-2 py-1 text-[10px] sm:text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none cursor-pointer font-medium truncate [color-scheme:dark]">
-                        <option value="all">💳 All Wallets</option>
+                        class="w-full px-1.5 sm:px-2 py-1 text-[10px] sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none cursor-pointer font-medium truncate [color-scheme:dark]">
+                        <option value="all">All Wallets</option>
                     </select>
                 </div>
 
                 <div class="flex items-center gap-1 min-w-0">
                     <span class="text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0">Sort:</span>
                     <select id="sort-order" aria-label="Sort order"
-                        class="w-full px-1.5 sm:px-2 py-1 text-[10px] sm:text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none cursor-pointer font-medium truncate [color-scheme:dark]">
+                        class="w-full px-1.5 sm:px-2 py-1 text-[10px] sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none cursor-pointer font-medium truncate [color-scheme:dark]">
                         <option value="date-desc">Newest First</option>
                         <option value="date-asc">Oldest First</option>
                         <option value="amount-desc">Highest Amount</option>
@@ -288,16 +254,18 @@
             </div>
 
             <!-- Loading State -->
-            <div id="tx-loading" class="py-16 text-center text-xs font-medium text-slate-500 dark:text-slate-400">
-                <div class="inline-block animate-spin mb-2">⏳</div>
-                <p>Loading transactions...</p>
+            <div id="tx-loading" class="space-y-2.5">
+                <div class="flex items-center gap-3 p-3"><div class="skeleton w-10 h-10 rounded-xl shrink-0"></div><div class="flex-1 space-y-2"><div class="skeleton h-3 w-1/3"></div><div class="skeleton h-2.5 w-1/2"></div></div><div class="skeleton h-3 w-20"></div></div>
+                <div class="flex items-center gap-3 p-3"><div class="skeleton w-10 h-10 rounded-xl shrink-0"></div><div class="flex-1 space-y-2"><div class="skeleton h-3 w-1/4"></div><div class="skeleton h-2.5 w-2/5"></div></div><div class="skeleton h-3 w-16"></div></div>
+                <div class="flex items-center gap-3 p-3"><div class="skeleton w-10 h-10 rounded-xl shrink-0"></div><div class="flex-1 space-y-2"><div class="skeleton h-3 w-2/5"></div><div class="skeleton h-2.5 w-1/3"></div></div><div class="skeleton h-3 w-20"></div></div>
+                <div class="flex items-center gap-3 p-3"><div class="skeleton w-10 h-10 rounded-xl shrink-0"></div><div class="flex-1 space-y-2"><div class="skeleton h-3 w-1/3"></div><div class="skeleton h-2.5 w-1/4"></div></div><div class="skeleton h-3 w-16"></div></div>
             </div>
 
             <!-- Empty State -->
             <div id="tx-empty" class="py-20 text-center px-4 hidden">
                 <div
                     class="w-14 h-14 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center mx-auto mb-3 text-2xl text-slate-500 dark:text-slate-400">
-                    🧾
+
                 </div>
                 <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">No transactions found</h3>
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">Try adjusting your date
@@ -329,7 +297,7 @@
     <div id="tx-modal"
         class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm hidden p-4">
         <div
-            class="bg-[#0b1329] text-white border border-slate-800/80 rounded-2xl w-full max-w-md p-5 sm:p-6 shadow-2xl max-h-[92vh] overflow-y-auto space-y-4">
+            class="bg-surface-deep text-white border border-slate-800/80 rounded-2xl w-full max-w-md p-5 sm:p-6 shadow-2xl max-h-[92vh] overflow-y-auto space-y-4">
 
             <!-- Modal Header -->
             <div class="flex items-center justify-between pb-3 border-b border-slate-800/80">
@@ -352,7 +320,7 @@
                 <input type="hidden" id="modal-title" value="Add Transaction">
 
                 <!-- Type Selector -->
-                <div class="grid grid-cols-2 gap-2 p-1 bg-[#0d1627] border border-slate-700/80 rounded-2xl">
+                <div class="grid grid-cols-2 gap-2 p-1 bg-surface-inset border border-slate-700/80 rounded-2xl">
                     <button type="button" id="type-btn-expense" onclick="setFormType('expense')"
                         class="py-2.5 px-3 text-xs sm:text-sm font-extrabold rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5 bg-rose-500/20 text-rose-400 border border-rose-500/40 shadow-xs">
                         <span class="text-base font-bold">−</span>
@@ -367,10 +335,10 @@
 
                 <!-- Amount (NGN) -->
                 <div>
-                    <label class="block text-xs font-bold text-slate-300 mb-1.5">Amount (<span
+                    <label class="block text-sm font-bold text-slate-300 mb-1.5">Amount (<span
                             class="currency-label">{{.Currency}}</span>)</label>
                     <div
-                        class="relative flex items-center bg-[#0d1627] border border-slate-700/80 rounded-2xl px-3.5 py-2.5 focus-within:border-emerald-500 focus-within:ring-1 focus-within:ring-emerald-500 transition-all">
+                        class="relative flex items-center bg-surface-inset border border-slate-700/80 rounded-2xl px-3.5 py-2.5 focus-within:border-emerald-500 focus-within:ring-1 focus-within:ring-emerald-500 transition-all">
                         <span
                             class="currency-label text-base font-bold text-slate-500 dark:text-slate-400 mr-2 select-none">{{.Currency}}</span>
                         <input type="text" inputmode="decimal" id="form-amount" required placeholder="0.00"
@@ -380,9 +348,9 @@
 
                 <!-- Date -->
                 <div>
-                    <label class="block text-xs font-bold text-slate-300 mb-1.5">Date</label>
+                    <label class="block text-sm font-bold text-slate-300 mb-1.5">Date</label>
                     <div
-                        class="relative flex items-center bg-[#0d1627] border border-slate-700/80 rounded-2xl px-3.5 py-2.5 focus-within:border-emerald-500 focus-within:ring-1 focus-within:ring-emerald-500 transition-all">
+                        class="relative flex items-center bg-surface-inset border border-slate-700/80 rounded-2xl px-3.5 py-2.5 focus-within:border-emerald-500 focus-within:ring-1 focus-within:ring-emerald-500 transition-all">
                         <svg class="w-4 h-4 text-slate-500 dark:text-slate-400 mr-2.5 shrink-0" xmlns="http://www.w3.org/2000/svg"
                             viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                             stroke-linecap="round" stroke-linejoin="round">
@@ -392,7 +360,7 @@
                             <line x1="3" x2="10" y1="10" y2="10" />
                         </svg>
                         <input type="date" id="form-date" required
-                            class="w-full bg-transparent text-xs sm:text-sm font-semibold text-slate-100 focus:outline-none cursor-pointer [color-scheme:dark]">
+                            class="w-full bg-transparent text-sm sm:text-sm font-semibold text-slate-100 focus:outline-none cursor-pointer [color-scheme:dark]">
                         <svg class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 pointer-events-none shrink-0"
                             xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2.5">
@@ -404,9 +372,9 @@
                 <!-- Category & Account Row -->
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-slate-300 mb-1.5">Category</label>
+                        <label class="block text-sm font-bold text-slate-300 mb-1.5">Category</label>
                         <div
-                            class="relative flex items-center bg-[#0d1627] border border-slate-700/80 rounded-2xl px-3 py-2.5 focus-within:border-emerald-500 transition-all">
+                            class="relative flex items-center bg-surface-inset border border-slate-700/80 rounded-2xl px-3 py-2.5 focus-within:border-emerald-500 transition-all">
                             <svg class="w-4 h-4 text-slate-500 dark:text-slate-400 mr-2 shrink-0" xmlns="http://www.w3.org/2000/svg"
                                 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                                 stroke-linecap="round" stroke-linejoin="round">
@@ -415,7 +383,7 @@
                                 <path d="M7 7h.01" />
                             </svg>
                             <select id="form-category" aria-label="Category" required
-                                class="w-full bg-[#0d1627] text-xs sm:text-sm font-semibold text-slate-100 focus:outline-none cursor-pointer appearance-none pr-5 [color-scheme:dark]"
+                                class="w-full bg-surface-inset text-sm sm:text-sm font-semibold text-slate-100 focus:outline-none cursor-pointer appearance-none pr-5 [color-scheme:dark]"
                                 style="color-scheme: dark; background-color: #0d1627; color: #ffffff;">
                                 <!-- Populated dynamically based on type -->
                             </select>
@@ -428,9 +396,9 @@
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-300 mb-1.5">Account</label>
+                        <label class="block text-sm font-bold text-slate-300 mb-1.5">Account</label>
                         <div
-                            class="relative flex items-center bg-[#0d1627] border border-slate-700/80 rounded-2xl px-3 py-2.5 focus-within:border-emerald-500 transition-all">
+                            class="relative flex items-center bg-surface-inset border border-slate-700/80 rounded-2xl px-3 py-2.5 focus-within:border-emerald-500 transition-all">
                             <svg class="w-4 h-4 text-slate-500 dark:text-slate-400 mr-2 shrink-0" xmlns="http://www.w3.org/2000/svg"
                                 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                                 stroke-linecap="round" stroke-linejoin="round">
@@ -442,7 +410,7 @@
                                 <polygon points="12 2 20 7 4 7" />
                             </svg>
                             <select id="form-account" aria-label="Wallet" required
-                                class="w-full bg-[#0d1627] text-xs sm:text-sm font-semibold text-slate-100 focus:outline-none cursor-pointer appearance-none pr-5 [color-scheme:dark]"
+                                class="w-full bg-surface-inset text-sm sm:text-sm font-semibold text-slate-100 focus:outline-none cursor-pointer appearance-none pr-5 [color-scheme:dark]"
                                 style="color-scheme: dark; background-color: #0d1627; color: #ffffff;">
                                 <!-- Populated from accounts API -->
                             </select>
@@ -457,9 +425,9 @@
 
                 <!-- Merchant / Note (optional) -->
                 <div>
-                    <label class="block text-xs font-bold text-slate-300 mb-1.5">Merchant / Note (optional)</label>
+                    <label class="block text-sm font-bold text-slate-300 mb-1.5">Merchant / Note (optional)</label>
                     <div
-                        class="relative flex items-center bg-[#0d1627] border border-slate-700/80 rounded-2xl px-3.5 py-2.5 focus-within:border-emerald-500 focus-within:ring-1 focus-within:ring-emerald-500 transition-all">
+                        class="relative flex items-center bg-surface-inset border border-slate-700/80 rounded-2xl px-3.5 py-2.5 focus-within:border-emerald-500 focus-within:ring-1 focus-within:ring-emerald-500 transition-all">
                         <svg class="w-4 h-4 text-slate-500 dark:text-slate-400 mr-2.5 shrink-0" xmlns="http://www.w3.org/2000/svg"
                             viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                             stroke-linecap="round" stroke-linejoin="round">
@@ -470,18 +438,18 @@
                             <polyline points="10 9 9 9 8 9" />
                         </svg>
                         <input type="text" id="form-note" placeholder="e.g. Lunch at KFC"
-                            class="w-full bg-transparent text-xs sm:text-sm font-medium text-slate-100 placeholder:text-slate-500 focus:outline-none">
+                            class="w-full bg-transparent text-sm sm:text-sm font-medium text-slate-100 placeholder:text-slate-500 focus:outline-none">
                     </div>
                 </div>
 
                 <!-- Action Buttons: Cancel & Save Transaction -->
                 <div class="pt-2 flex items-center gap-3">
                     <button type="button" id="btn-cancel-tx" onclick="closeTxModal()"
-                        class="flex-1 py-3 px-4 rounded-2xl border border-slate-700/80 bg-[#0d1627] hover:bg-slate-800 text-white font-bold text-xs sm:text-sm transition-colors cursor-pointer text-center">
+                        class="flex-1 py-3 px-4 rounded-2xl border border-slate-700/80 bg-surface-inset hover:bg-slate-800 text-white font-bold text-xs sm:text-sm transition-colors cursor-pointer text-center">
                         Cancel
                     </button>
                     <button type="submit" id="btn-submit-tx"
-                        class="flex-[1.8] py-3 px-4 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-xs sm:text-sm transition-all shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]">
+                        class="flex-[1.8] py-3 px-4 rounded-2xl btn-accent font-extrabold text-xs sm:text-sm transition-all shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]">
                         <span>Save Transaction</span>
                     </button>
                 </div>
@@ -496,7 +464,7 @@
             class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-sm p-6 shadow-2xl space-y-4 text-center">
             <div
                 class="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 flex items-center justify-center mx-auto text-xl font-bold">
-                🗑️
+
             </div>
             <div>
                 <h3 class="font-heading font-extrabold text-base text-slate-900 dark:text-white">Delete Transaction?
@@ -545,40 +513,25 @@
         let pendingDeleteId = null;
 
         const CATEGORIES = {
-            food: { label: 'Food & Groceries', icon: '🍔', type: 'expense' },
-            transport: { label: 'Transportation', icon: '🚗', type: 'expense' },
-            housing: { label: 'Housing & Utilities', icon: '🏠', type: 'expense' },
-            entertainment: { label: 'Entertainment', icon: '🎬', type: 'expense' },
-            shopping: { label: 'Shopping', icon: '🛍️', type: 'expense' },
-            healthcare: { label: 'Healthcare', icon: '💊', type: 'expense' },
-            education: { label: 'Education', icon: '📚', type: 'expense' },
-            bills: { label: 'Bills & Subscriptions', icon: '💡', type: 'expense' },
-            personal: { label: 'Personal Care', icon: '✨', type: 'expense' },
-            other: { label: 'Other Expense', icon: '📦', type: 'expense' },
-            salary: { label: 'Salary & Wages', icon: '💼', type: 'income' },
-            freelance: { label: 'Freelance & Side Hustles', icon: '💻', type: 'income' },
-            investments: { label: 'Investments & Dividends', icon: '📈', type: 'income' },
-            business: { label: 'Business & Sales', icon: '🏢', type: 'income' },
-            gifts: { label: 'Grants & Gifts', icon: '🎁', type: 'income' },
-            refunds: { label: 'Refunds & Returns', icon: '🔄', type: 'income' }
+            food: { label: 'Food & Groceries', icon: '', type: 'expense' },
+            transport: { label: 'Transportation', icon: '', type: 'expense' },
+            housing: { label: 'Housing & Utilities', icon: '', type: 'expense' },
+            entertainment: { label: 'Entertainment', icon: '', type: 'expense' },
+            shopping: { label: 'Shopping', icon: '', type: 'expense' },
+            healthcare: { label: 'Healthcare', icon: '', type: 'expense' },
+            education: { label: 'Education', icon: '', type: 'expense' },
+            bills: { label: 'Bills & Subscriptions', icon: '', type: 'expense' },
+            personal: { label: 'Personal Care', icon: '', type: 'expense' },
+            other: { label: 'Other Expense', icon: '', type: 'expense' },
+            salary: { label: 'Salary & Wages', icon: '', type: 'income' },
+            freelance: { label: 'Freelance & Side Hustles', icon: '', type: 'income' },
+            investments: { label: 'Investments & Dividends', icon: '', type: 'income' },
+            business: { label: 'Business & Sales', icon: '', type: 'income' },
+            gifts: { label: 'Grants & Gifts', icon: '', type: 'income' },
+            refunds: { label: 'Refunds & Returns', icon: '', type: 'income' }
         };
 
-        function showToast(msg, type = 'info') {
-            const container = document.getElementById('toast-container');
-            if (!container) return;
-            const el = document.createElement('div');
-            el.className = `px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold text-white transition-all transform translate-y-2 opacity-0 flex items-center gap-2 ${type === 'error' ? 'bg-rose-600' : 'bg-slate-900 dark:bg-emerald-400 dark:text-slate-950'
-                }`;
-            el.innerHTML = `<span>${esc(msg)}</span>`;
-            container.appendChild(el);
-            setTimeout(() => {
-                el.classList.remove('translate-y-2', 'opacity-0');
-            }, 10);
-            setTimeout(() => {
-                el.classList.add('opacity-0');
-                setTimeout(() => el.remove(), 300);
-            }, 3000);
-        }
+        // Toast: shared showToast(msg, type) from js/layout.js
 
         function fmtMoney(amount) {
             if (amount === null || amount === undefined || isNaN(Number(amount))) return currentCurrency + '0.00';
@@ -628,7 +581,7 @@
                 if (labelEl) labelEl.textContent = 'All Time';
                 if (periodLabel) periodLabel.textContent = 'All Recorded History';
                 if (allBtn) {
-                    allBtn.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-xl bg-emerald-700 dark:bg-emerald-400 dark:hover:bg-emerald-300 text-white dark:text-slate-950 transition-colors cursor-pointer ml-1';
+                    allBtn.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-xl btn-primary transition-colors cursor-pointer ml-1';
                 }
                 if (dateRangeEl) dateRangeEl.textContent = 'All dates included';
                 return;
@@ -672,7 +625,7 @@
 
             if (filterAcc) {
                 const curVal = filterAcc.value;
-                filterAcc.innerHTML = '<option value="all">💳 All Wallets</option>';
+                filterAcc.innerHTML = '<option value="all">All Wallets</option>';
                 accounts.forEach(a => {
                     const opt = document.createElement('option');
                     opt.value = a.id;
@@ -690,7 +643,7 @@
                     opt.textContent = `${a.name} (${fmtMoney(a.balance)})`;
                     opt.style.backgroundColor = '#0d1627';
                     opt.style.color = '#ffffff';
-                    opt.className = 'bg-[#0d1627] text-white';
+                    opt.className = 'bg-surface-inset text-white';
                     formAcc.appendChild(opt);
                 });
             }
@@ -710,10 +663,10 @@
             for (const [key, meta] of Object.entries(CATEGORIES)) {
                 const opt = document.createElement('option');
                 opt.value = key;
-                opt.textContent = `${meta.icon} ${meta.label}`;
+                opt.textContent = meta.label;
                 opt.style.backgroundColor = '#0d1627';
                 opt.style.color = '#ffffff';
-                opt.className = 'bg-[#0d1627] text-white';
+                opt.className = 'bg-surface-inset text-white';
                 if (meta.type === 'income') {
                     incGroup.appendChild(opt);
                 } else {
@@ -858,16 +811,16 @@
 
             list.innerHTML = filteredTransactions.map(tx => {
                 const isIncome = tx.type === 'income';
-                const meta = CATEGORIES[tx.category] || { label: tx.category || 'Transaction', icon: isIncome ? '💰' : '📦' };
+                const meta = CATEGORIES[tx.category] || { label: tx.category || 'Transaction', icon: isIncome ? '' : '' };
                 const acc = accounts.find(a => String(a.id) === String(tx.account_id));
                 const accName = acc ? acc.name : (tx.account_name || 'Main Wallet');
 
                 return `
                     <div class="px-3.5 sm:px-5 py-2.5 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors flex items-center gap-2.5 sm:gap-3 group cursor-pointer" onclick="if (!event.target.closest('button')) editTransaction('${tx.id}')">
                         
-                        <div class="w-8.5 h-8.5 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shrink-0 text-base ${isIncome ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                        <div class="w-8.5 h-8.5 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shrink-0 text-sm font-bold ${isIncome ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
                     }">
-                            ${meta.icon}
+                            ${(SpendlyIcons.strip(tx.note || meta.label).charAt(0) || '•').toUpperCase()}
                         </div>
 
                         <div class="min-w-0 flex-1 py-0.5">
@@ -880,7 +833,7 @@
                                 </span>
                                 <span class="whitespace-nowrap">${fmtDate(tx.date)}</span>
                                 <span class="text-slate-300 dark:text-slate-400">•</span>
-                                <span class="whitespace-nowrap text-slate-500 dark:text-slate-400 font-medium">💳 ${esc(accName)}</span>
+                                <span class="whitespace-nowrap text-slate-500 dark:text-slate-400 font-medium"> ${esc(accName)}</span>
                             </div>
                         </div>
 
@@ -1194,6 +1147,7 @@
 
         });
     </script>
+    <script src="{{asset "/static/js/icons.js"}}"></script>
     <script src="{{asset "/static/js/layout.js"}}"></script>
     <script src="{{asset "/static/js/export.js"}}"></script>
     <script src="{{asset "/static/js/assistant.js"}}" defer></script>

@@ -1,41 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Financial Reports & Analytics — Spendly</title>
+    {{template "head-common"}}
     
-    <link rel="icon" type="image/svg+xml" href="{{asset "/static/assets/imgs/favicon.svg"}}">
-    <link rel="alternate icon" href="/favicon.ico">
 
     <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{asset "/static/css/globals.css"}}">
 
-    <!-- Tailwind CSS -->
-    <script>
-        // Anti-flash theme script
-        (function() {
-            try {
-                const savedTheme = localStorage.getItem('spendly-theme');
-                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-                if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
-                    document.documentElement.classList.add('dark');
-                } else {
-                    document.documentElement.classList.remove('dark');
-                }
-            } catch (e) {}
-            // Security: strip session token from URL bar immediately to prevent history/referer leakage
-            if (window.location.search.includes('session=')) {
-                try {
-                    const u = new URL(window.location.href);
-                    u.searchParams.delete('session');
-                    window.history.replaceState({}, document.title, u.pathname + (u.search ? u.search : ''));
-                } catch (e) {}
-            }
-        })();</script>
+    
     <style>
         @media print {
             header, #timeframe-toolbar, #export-dropdown-wrapper, .no-print {
@@ -71,7 +43,6 @@
             }
         }
     </style>
-    <link rel="stylesheet" href="{{asset "/static/css/tailwind.css"}}">
 </head>
 <body class="bg-offwhite dark:bg-slate-950 min-h-screen text-slate-800 dark:text-slate-100 antialiased selection:bg-slate-200 dark:selection:bg-slate-800 transition-colors duration-200">
 
@@ -109,7 +80,7 @@
                 
                 <!-- Timeframe Quick Pills (Horizontal Touch Carousel) -->
                 <div class="flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar pb-1 md:pb-0" id="timeframe-pills">
-                    <button type="button" class="timeframe-btn shrink-0 px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-xl transition-all cursor-pointer bg-slate-900 text-white dark:text-slate-950 dark:bg-emerald-400 shadow-xs" data-tf="this_month">This Month</button>
+                    <button type="button" class="timeframe-btn shrink-0 px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-xl transition-all cursor-pointer btn-primary shadow-xs" data-tf="this_month">This Month</button>
                     <button type="button" class="timeframe-btn shrink-0 px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-xl transition-all cursor-pointer bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300" data-tf="3m">3 Months</button>
                     <button type="button" class="timeframe-btn shrink-0 px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-xl transition-all cursor-pointer bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300" data-tf="6m">6 Months</button>
                     <button type="button" class="timeframe-btn shrink-0 px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-xl transition-all cursor-pointer bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300" data-tf="ytd">YTD</button>
@@ -121,8 +92,8 @@
                 <div class="flex flex-wrap items-center gap-2">
                     <!-- Account Filter -->
                     <div class="flex items-center gap-1.5 text-xs font-semibold">
-                        <select id="filter-account" aria-label="Filter by wallet" class="px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 rounded-xl focus:outline-none cursor-pointer">
-                            <option value="all">💳 All Wallets</option>
+                        <select id="filter-account" aria-label="Filter by wallet" class="px-2.5 py-1.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 rounded-xl focus:outline-none cursor-pointer">
+                            <option value="all">All Wallets</option>
                         </select>
                     </div>
 
@@ -134,8 +105,8 @@
 
                     <!-- Category Filter -->
                     <div class="flex items-center gap-1.5 text-xs font-semibold">
-                        <select id="filter-category" aria-label="Filter by category" class="px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 rounded-xl focus:outline-none cursor-pointer">
-                            <option value="all">📦 All Categories</option>
+                        <select id="filter-category" aria-label="Filter by category" class="px-2.5 py-1.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 rounded-xl focus:outline-none cursor-pointer">
+                            <option value="all">All Categories</option>
                         </select>
                     </div>
                 </div>
@@ -145,13 +116,13 @@
             <div id="custom-date-container" class="hidden pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-3">
                 <div class="flex items-center gap-2">
                     <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">From:</span>
-                    <input type="date" id="custom-start-date" class="px-2.5 py-1 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl">
+                    <input type="date" id="custom-start-date" class="px-2.5 py-1 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl">
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">To:</span>
-                    <input type="date" id="custom-end-date" class="px-2.5 py-1 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl">
+                    <input type="date" id="custom-end-date" class="px-2.5 py-1 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl">
                 </div>
-                <button type="button" id="btn-apply-custom-dates" class="px-3 py-1 text-xs font-semibold text-white dark:text-slate-950 bg-slate-900 dark:bg-emerald-400 rounded-xl hover:opacity-90 cursor-pointer">
+                <button type="button" id="btn-apply-custom-dates" class="px-3 py-1 text-xs font-semibold btn-primary rounded-xl hover:opacity-90 cursor-pointer">
                     Apply Filter
                 </button>
             </div>
@@ -164,7 +135,7 @@
                 <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1">
                     <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider">Net Cash Flow</span>
                     <span class="w-6 h-6 sm:w-7 sm:h-7 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold text-xs">
-                        ⚖️
+
                     </span>
                 </div>
                 <div class="flex items-baseline gap-2 mt-1">
@@ -181,7 +152,7 @@
                 <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1">
                     <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider">Total Income</span>
                     <span class="w-6 h-6 sm:w-7 sm:h-7 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-bold text-xs">
-                        ↓
+
                     </span>
                 </div>
                 <div class="flex items-baseline gap-2 mt-1">
@@ -197,7 +168,7 @@
                 <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1">
                     <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider">Total Expenses</span>
                     <span class="w-6 h-6 sm:w-7 sm:h-7 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 flex items-center justify-center font-bold text-xs">
-                        ↑
+
                     </span>
                 </div>
                 <div class="flex items-baseline gap-2 mt-1">
@@ -213,7 +184,7 @@
                 <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1">
                     <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider">Emergency Runway</span>
                     <span class="w-6 h-6 sm:w-7 sm:h-7 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold text-xs">
-                        🛡️
+
                     </span>
                 </div>
                 <div class="flex items-baseline gap-2 mt-1">
@@ -264,7 +235,9 @@
 
                 <!-- Ranked Category List -->
                 <div id="category-report-list" tabindex="0" role="region" aria-label="Spending by category" class="space-y-3 max-h-72 overflow-y-auto pr-1">
-                    <div class="p-4 text-center text-xs text-slate-500 dark:text-slate-400">Loading categories...</div>
+                    <div class="flex items-center gap-3"><div class="skeleton w-9 h-9 rounded-xl shrink-0"></div><div class="flex-1 space-y-1.5"><div class="skeleton h-3 w-1/3"></div><div class="skeleton h-2 w-3/4"></div></div><div class="skeleton h-3 w-16"></div></div>
+                    <div class="flex items-center gap-3"><div class="skeleton w-9 h-9 rounded-xl shrink-0"></div><div class="flex-1 space-y-1.5"><div class="skeleton h-3 w-1/4"></div><div class="skeleton h-2 w-1/2"></div></div><div class="skeleton h-3 w-20"></div></div>
+                    <div class="flex items-center gap-3"><div class="skeleton w-9 h-9 rounded-xl shrink-0"></div><div class="flex-1 space-y-1.5"><div class="skeleton h-3 w-2/5"></div><div class="skeleton h-2 w-2/3"></div></div><div class="skeleton h-3 w-14"></div></div>
                 </div>
             </div>
         </section>
@@ -279,10 +252,12 @@
                         <h3 class="font-heading text-sm font-bold text-slate-900 dark:text-white">Spending by Wallet</h3>
                         <p class="text-xs text-slate-500 dark:text-slate-400">Which account funds were drawn from</p>
                     </div>
-                    <span class="text-base">💳</span>
+                    <span class="text-base"></span>
                 </div>
                 <div id="account-report-list" class="space-y-2.5 pt-1">
-                    <p class="text-xs text-slate-500 dark:text-slate-400">Loading wallet distribution...</p>
+                    <div class="flex items-center gap-3"><div class="skeleton w-8 h-8 rounded-full shrink-0"></div><div class="skeleton h-3 w-1/3"></div><div class="skeleton h-3 w-16 ml-auto"></div></div>
+                    <div class="flex items-center gap-3"><div class="skeleton w-8 h-8 rounded-full shrink-0"></div><div class="skeleton h-3 w-1/4"></div><div class="skeleton h-3 w-20 ml-auto"></div></div>
+                    <div class="flex items-center gap-3"><div class="skeleton w-8 h-8 rounded-full shrink-0"></div><div class="skeleton h-3 w-2/5"></div><div class="skeleton h-3 w-14 ml-auto"></div></div>
                 </div>
             </div>
 
@@ -293,10 +268,13 @@
                         <h3 class="font-heading text-sm font-bold text-slate-900 dark:text-white">Spending by Tag</h3>
                         <p class="text-xs text-slate-500 dark:text-slate-400">Expense distribution across #tags</p>
                     </div>
-                    <span class="text-base">🏷️</span>
+                    <span class="text-base"></span>
                 </div>
                 <div id="tags-report-cloud" class="flex flex-wrap gap-2 pt-1">
-                    <p class="text-xs text-slate-500 dark:text-slate-400">Loading tag analytics...</p>
+                    <div class="skeleton h-7 w-24 rounded-full"></div>
+                    <div class="skeleton h-7 w-16 rounded-full"></div>
+                    <div class="skeleton h-7 w-20 rounded-full"></div>
+                    <div class="skeleton h-7 w-14 rounded-full"></div>
                 </div>
             </div>
         </section>
@@ -327,14 +305,18 @@
                         </tr>
                     </thead>
                     <tbody id="ledger-table-body" class="divide-y divide-slate-100 dark:divide-slate-800">
-                        <tr><td colspan="6" class="py-6 text-center text-slate-500 dark:text-slate-400">Loading transactions...</td></tr>
+                        <tr><td colspan="6" class="py-3 space-y-2">
+                            <div class="skeleton h-4 w-full"></div><div class="skeleton h-4 w-full"></div><div class="skeleton h-4 w-full"></div><div class="skeleton h-4 w-full"></div>
+                        </td></tr>
                     </tbody>
                 </table>
             </div>
 
             <!-- Card View for Mobile -->
             <div id="ledger-mobile-cards" class="md:hidden divide-y divide-slate-100 dark:divide-slate-800">
-                <div class="p-4 text-center text-xs text-slate-500 dark:text-slate-400">Loading transactions...</div>
+                <div class="p-4 flex items-center gap-3"><div class="flex-1 space-y-2"><div class="skeleton h-3 w-1/3"></div><div class="skeleton h-2.5 w-1/2"></div></div><div class="skeleton h-3 w-16"></div></div>
+                <div class="p-4 flex items-center gap-3"><div class="flex-1 space-y-2"><div class="skeleton h-3 w-1/4"></div><div class="skeleton h-2.5 w-2/5"></div></div><div class="skeleton h-3 w-20"></div></div>
+                <div class="p-4 flex items-center gap-3"><div class="flex-1 space-y-2"><div class="skeleton h-3 w-2/5"></div><div class="skeleton h-2.5 w-1/3"></div></div><div class="skeleton h-3 w-14"></div></div>
             </div>
         </section>
     </main>
@@ -463,16 +445,16 @@
                     const accData = await accRes.json();
                     const accSelect = document.getElementById('filter-account');
                     const accounts = accData.accounts || [];
-                    accSelect.innerHTML = '<option value="all">💳 All Wallets</option>' + accounts.map(a => `
-                        <option value="${a.id}">${a.icon || '🏦'} ${esc(a.name)}</option>
+                    accSelect.innerHTML = '<option value="all">All Wallets</option>' + accounts.map(a => `
+                        <option value="${a.id}">${esc(a.name)}</option>
                     `).join('');
                 }
                 if (catRes.ok) {
                     const catData = await catRes.json();
                     const catSelect = document.getElementById('filter-category');
                     const cats = Array.isArray(catData) ? catData : (catData.categories || []);
-                    catSelect.innerHTML = '<option value="all">📦 All Categories</option>' + cats.map(c => `
-                        <option value="${c.slug || c.key}">${c.icon || c.emoji || '📦'} ${esc(c.name || c.label)}</option>
+                    catSelect.innerHTML = '<option value="all">All Categories</option>' + cats.map(c => `
+                        <option value="${c.slug || c.key}">${esc(c.name || c.label)}</option>
                     `).join('');
                 }
             } catch (err) {
@@ -490,7 +472,7 @@
             document.querySelectorAll('.timeframe-btn').forEach(b => {
                 b.className = 'timeframe-btn shrink-0 px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-xl transition-all cursor-pointer bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300';
             });
-            btn.className = 'timeframe-btn shrink-0 px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-xl transition-all cursor-pointer bg-slate-900 text-white dark:text-slate-950 dark:bg-emerald-400 shadow-xs';
+            btn.className = 'timeframe-btn shrink-0 px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-xl transition-all cursor-pointer btn-primary shadow-xs';
 
             const customContainer = document.getElementById('custom-date-container');
             if (tf === 'custom') {
@@ -740,8 +722,8 @@
                 <div class="space-y-1.5 p-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
                     <div class="flex items-center justify-between text-xs">
                         <div class="flex items-center gap-2 min-w-0">
-                            <span class="w-6 h-6 rounded-xl flex items-center justify-center text-xs shrink-0 font-bold" style="background-color: ${c.color}20; color: ${c.color}; border: 1px solid ${c.color}40;">
-                                ${c.icon || '📦'}
+                            <span class="w-6 h-6 rounded-xl flex items-center justify-center text-[10px] shrink-0 font-bold" style="background-color: ${c.color}20; color: ${c.color}; border: 1px solid ${c.color}40;">
+                                ${(SpendlyIcons.strip(c.name).charAt(0) || '•').toUpperCase()}
                             </span>
                             <span class="font-bold text-slate-800 dark:text-slate-200 truncate">${esc(c.name)}</span>
                             <span class="text-[10px] text-slate-500 dark:text-slate-400">(${c.count} txs)</span>
@@ -772,7 +754,7 @@
                 <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800/80 space-y-1.5">
                     <div class="flex items-center justify-between text-xs">
                         <div class="flex items-center gap-2 min-w-0">
-                            <span class="text-sm shrink-0">${a.icon || '🏦'}</span>
+                            ${SpendlyIcons.chip(a.account_name, '', 'w-6 h-6 text-[10px]')}
                             <span class="font-bold text-slate-800 dark:text-slate-200 truncate">${esc(a.account_name)}</span>
                         </div>
                         <div class="flex items-center gap-2 shrink-0">
@@ -836,7 +818,7 @@
                         <td class="py-3 px-4 whitespace-nowrap text-slate-600 dark:text-slate-400">${esc(t.category)}</td>
                         <td class="py-3 px-4 whitespace-nowrap">
                             <span class="inline-flex items-center gap-1 font-semibold text-[11px] bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-xl text-slate-700 dark:text-slate-300">
-                                <span>${t.account_icon || '🏦'}</span> ${esc(t.account_name || 'Main Wallet')}
+                                <span>${esc(t.account_name || 'Main Wallet')}</span>
                             </span>
                         </td>
                         <td class="py-3 px-4">${tagsHtml}</td>
@@ -857,7 +839,7 @@
                             <p class="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">${esc(t.note || t.category)}</p>
                             <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                                 ${esc(fmtDate(t.date))} · <span class="font-medium">${esc(t.category)}</span> · 
-                                <span class="font-semibold text-slate-600 dark:text-slate-300">${t.account_icon || '🏦'} ${esc(t.account_name || 'Wallet')}</span>
+                                <span class="font-semibold text-slate-600 dark:text-slate-300">${esc(t.account_name || 'Wallet')}</span>
                             </p>
                             ${t.tag_list && t.tag_list.length > 0 ? `
                                 <div class="flex flex-wrap gap-1 mt-1">
@@ -888,6 +870,7 @@
     <!-- ─── Mobile More Navigation Drawer / Sheet ───────────────────────────── -->
     {{template "more-sheet" (layout "reports" .)}}
 
+    <script src="{{asset "/static/js/icons.js"}}"></script>
     <script src="{{asset "/static/js/layout.js"}}"></script>
     <script src="{{asset "/static/js/export.js"}}"></script>
     <script src="{{asset "/static/js/assistant.js"}}" defer></script>

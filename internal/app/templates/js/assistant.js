@@ -289,7 +289,7 @@
     }
 
     function setMicState(listening) {
-        micBtn.textContent = listening ? '■' : '🎤';
+        micBtn.innerHTML = listening ? '■' : '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg>';
         micBtn.setAttribute('aria-pressed', listening ? 'true' : 'false');
         micBtn.setAttribute('aria-label', listening ? 'Stop listening' : 'Speak your question');
         micBtn.classList.toggle('sa-mic-on', listening);
@@ -325,8 +325,8 @@
             const msgs = {
                 'not-allowed': 'Microphone access is blocked. Allow it in your browser settings, or keep typing.',
                 'service-not-allowed': 'Voice input is turned off in this browser. You can keep typing.',
-                'language-not-supported': "Voice input doesn't support " + langName() + ' in this browser. You can type instead, or choose another language in 🧠.',
-                'no-speech': "I didn't hear anything. Tap 🎤 to try again, or type your question.",
+                'language-not-supported': "Voice input doesn't support " + langName() + ' in this browser. You can type instead, or choose another language in the assistant settings.',
+                'no-speech': "I didn't hear anything. Tap to try again, or type your question.",
                 'audio-capture': 'No microphone was found. You can keep typing.',
                 'network': "Voice input couldn't reach the browser's speech service. You can keep typing.",
             };
@@ -357,10 +357,10 @@
     function renderVoiceSettings(container) {
         container.appendChild(el('div', 'sa-section', 'Voice'));
         container.appendChild(el('div', 'sa-sub', SR
-            ? "🎤 Voice input: available. It uses your browser's speech service (in Chrome, audio is processed by Google)."
-            : "🎤 Voice input isn't available in this browser (try Chrome, Edge or Safari). Typing always works."));
+            ? "Voice input: available. It uses your browser's speech service (in Chrome, audio is processed by Google)."
+            : "Voice input isn't available in this browser (try Chrome, Edge or Safari). Typing always works."));
         if (!TTS) {
-            container.appendChild(el('div', 'sa-sub', "🔊 Spoken replies aren't supported in this browser."));
+            container.appendChild(el('div', 'sa-sub', "Spoken replies aren't supported in this browser."));
             return;
         }
         const prefs = voicePrefs();
@@ -516,8 +516,10 @@
         const text = el('div', 'sa-mem-text', m.content);
         const meta = el('div', 'sa-sub', m.kind + ' · ' + m.updated_at);
         const btns = el('div', 'sa-mem-btns');
-        const edit = el('button', 'sa-icon-btn', '✎');
-        const del = el('button', 'sa-icon-btn', '🗑');
+        const edit = el('button', 'sa-icon-btn', '');
+        const del = el('button', 'sa-icon-btn', '');
+        edit.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>';
+        del.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
         edit.type = del.type = 'button';
         edit.setAttribute('aria-label', 'Edit memory');
         del.setAttribute('aria-label', 'Delete memory');
@@ -569,7 +571,8 @@
     .sa-mic-on{background:#e11d48;border-color:#e11d48;color:#fff}
     html.dark .sa-mem{border-color:#334155}`));
 
-        fab = el('button', 'sa-fab', '✨');
+        fab = el('button', 'sa-fab', '');
+        fab.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4Z"/></svg>';
         fab.type = 'button';
         fab.title = 'Ask Spendly Assistant';
         fab.setAttribute('aria-label', 'Open Spendly Assistant');
@@ -581,7 +584,7 @@
 
         const head = el('div', 'sa-head');
         const titles = el('div');
-        titles.append(el('div', 'sa-title', '✨ Spendly Assistant'), el('div', 'sa-sub', 'Answers from your own data'));
+        titles.append(el('div', 'sa-title', 'Spendly Assistant'), el('div', 'sa-sub', 'Answers from your own data'));
         const actions = el('div');
         const clearBtn = el('button', 'sa-icon-btn', '⟲');
         clearBtn.type = 'button';
@@ -592,7 +595,8 @@
         closeBtn.type = 'button';
         closeBtn.setAttribute('aria-label', 'Close assistant');
         closeBtn.addEventListener('click', close);
-        const memBtn = el('button', 'sa-icon-btn', '🧠');
+        const memBtn = el('button', 'sa-icon-btn', '');
+        memBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>';
         memBtn.type = 'button';
         memBtn.title = 'Memory, language & voice';
         memBtn.setAttribute('aria-label', 'Memory, language and voice settings');
@@ -615,7 +619,7 @@
         sendBtn = el('button', 'sa-btn sa-btn-primary', 'Send');
         sendBtn.type = 'submit';
         foot.addEventListener('submit', e => { e.preventDefault(); send(input.value); });
-        micBtn = el('button', 'sa-btn sa-btn-ghost sa-mic', '🎤');
+        micBtn = el('button', 'sa-btn sa-btn-ghost sa-mic', '');
         micBtn.type = 'button';
         micBtn.title = SR ? 'Speak your question' : "Voice input isn't available in this browser";
         micBtn.setAttribute('aria-label', 'Speak your question');

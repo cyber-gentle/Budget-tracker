@@ -12,7 +12,7 @@ async function fillExportWallets(select, selected) {
             for (const a of (data.accounts || [])) {
                 const opt = document.createElement('option');
                 opt.value = a.id;
-                opt.textContent = `${a.icon || '🏦'} ${a.name}`;
+                opt.textContent = a.name;
                 select.appendChild(opt);
             }
         }

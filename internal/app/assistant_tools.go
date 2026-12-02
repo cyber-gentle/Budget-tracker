@@ -671,7 +671,7 @@ func (app *App) normalizeAssistantAction(username string, a *AssistantAction) (*
 		}
 		out.Note, out.Category = content, kind
 		out.Summary = "Remember: " + content
-		out.Details = []string{"Type: " + kind, "You can view, edit or delete memories anytime from 🧠 in the assistant."}
+		out.Details = []string{"Type: " + kind, "You can view, edit or delete memories anytime from the Manage button in the assistant panel."}
 
 	case "delete_memory":
 		mems, _ := app.DB.GetAssistantMemories(username)
