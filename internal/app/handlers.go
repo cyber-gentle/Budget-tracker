@@ -221,7 +221,9 @@ func (app *App) routes() {
 	app.Mux.Handle("/static/", app.assets)
 
 	// Uploaded receipts & documents storage
-	_ = os.MkdirAll("uploads/receipts", 0755)
+	// 0700: only the app user reads/writes; files are served through the
+	// authenticated HandleReceiptFile handler, not directly from disk.
+	_ = os.MkdirAll("uploads/receipts", 0700)
 	app.Mux.HandleFunc("/uploads/", app.HandleReceiptFile)
 
 	// Favicon
@@ -3198,7 +3200,7 @@ func (app *App) HandleReceiptScanAPI(w http.ResponseWriter, r *http.Request) {
 			safeName := fmt.Sprintf("receipt_%s_%d%s", cleanUser, time.Now().UnixNano(), ext)
 			diskPath := filepath.Join("uploads", "receipts", safeName)
 
-			out, err := os.Create(diskPath)
+			out, err := os.OpenFile(diskPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
 			if err != nil {
 				jsonError(w, "failed to save receipt file", http.StatusInternalServerError)
 				return
@@ -3278,7 +3280,7 @@ func (app *App) HandleReceiptScanAPI(w http.ResponseWriter, r *http.Request) {
 			safeName := fmt.Sprintf("receipt_%s_%d%s", cleanUser, time.Now().UnixNano(), ext)
 			diskPath := filepath.Join("uploads", "receipts", safeName)
 			savedFilePath = "/uploads/receipts/" + safeName
-			if err := os.WriteFile(diskPath, decoded, 0644); err != nil {
+			if err := os.WriteFile(diskPath, decoded, 0600); err != nil {
 				jsonError(w, "failed to save receipt file", http.StatusInternalServerError)
 				return
 			}
