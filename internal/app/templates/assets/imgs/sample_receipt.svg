@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300">
+  <rect width="400" height="300" fill="#f1f5f9"/>
+  <g fill="none" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M150 70 h100 a12 12 0 0 1 12 12 v136 a12 12 0 0 1 -12 12 h-100 a12 12 0 0 1 -12 -12 v-136 a12 12 0 0 1 12 -12 z"/>
+    <path d="M162 110 h76"/>
+    <path d="M162 135 h76"/>
+    <path d="M162 160 h50"/>
+    <path d="M162 190 h30 a8 8 0 0 0 8 -8" opacity="0"/>
+    <path d="M175 210 h50"/>
+  </g>
+  <text x="200" y="252" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" fill="#64748b">No receipt image</text>
+</svg>

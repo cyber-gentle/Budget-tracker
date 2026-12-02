@@ -487,6 +487,17 @@ func (s *DBStore) Logout(token string) {
 	_, _ = s.db.Exec("DELETE FROM sessions WHERE token = ?", token)
 }
 
+// CleanupExpiredSessions deletes every session past its expiry. Sessions
+// previously only expired lazily — when their owner happened to make a
+// request — so abandoned sessions grew the table unboundedly.
+func (s *DBStore) CleanupExpiredSessions() (int64, error) {
+	res, err := s.db.Exec("DELETE FROM sessions WHERE expires_at < ?", time.Now())
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected()
+}
+
 func (s *DBStore) GetCurrency(username string) string {
 
 	var curr string

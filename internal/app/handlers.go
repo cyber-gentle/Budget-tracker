@@ -165,6 +165,21 @@ func NewApp(db *DBStore) *App {
 	}
 	app.handler = withGzip(app.Mux)
 
+	// Hourly janitor: expired sessions are otherwise only removed lazily when
+	// their owner happens to request something, so the sessions table grows
+	// unboundedly. Lives for the process lifetime, like the limiters.
+	go func() {
+		ticker := time.NewTicker(time.Hour)
+		defer ticker.Stop()
+		for range ticker.C {
+			if n, err := db.CleanupExpiredSessions(); err != nil {
+				log.Printf("session cleanup failed: %v", err)
+			} else if n > 0 {
+				log.Printf("session cleanup: removed %d expired sessions", n)
+			}
+		}
+	}()
+
 	app.routes()
 	return app
 }
@@ -3288,7 +3303,7 @@ func (app *App) HandleReceiptScanAPI(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if savedFilePath == "" {
-		savedFilePath = "/static/assets/imgs/sample_receipt.png"
+		savedFilePath = "/static/assets/imgs/sample_receipt.svg"
 		if originalFilename == "" {
 			originalFilename = "receipt.jpg"
 		}

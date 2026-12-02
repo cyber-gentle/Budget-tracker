@@ -435,6 +435,41 @@ func TestSignupUsernameCharset(t *testing.T) {
 	}
 }
 
+func TestExpiredSessionsCleanup(t *testing.T) {
+	db := testStore(t)
+	if err := db.Signup("alice", "alice@example.com", "secret1"); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Signup("bob", "bob@example.com", "secret1"); err != nil {
+		t.Fatal(err)
+	}
+	// One live session, two expired ones.
+	if _, err := db.db.Exec("INSERT INTO sessions(token,username,expires_at) VALUES ('live','alice',?)", time.Now().Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.db.Exec("INSERT INTO sessions(token,username,expires_at) VALUES ('dead1','alice',?)", time.Now().Add(-time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.db.Exec("INSERT INTO sessions(token,username,expires_at) VALUES ('dead2','bob',?)", time.Now().Add(-time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+
+	n, err := db.CleanupExpiredSessions()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n != 2 {
+		t.Fatalf("removed %d sessions, want 2", n)
+	}
+	var count int
+	if err := db.db.QueryRow("SELECT COUNT(1) FROM sessions").Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	if count != 1 {
+		t.Fatalf("sessions remaining=%d, want 1 (the live one)", count)
+	}
+}
+
 func TestDateValidation(t *testing.T) {
 	app := receiptTestApp(t)
 	form := "application/x-www-form-urlencoded"
