@@ -549,7 +549,8 @@ func (app *App) HandleSignupAPI(w http.ResponseWriter, r *http.Request) {
 	token, err := app.DB.Login(username, password)
 	if err != nil {
 		if strings.Contains(r.Header.Get("Accept"), "application/json") || r.Header.Get("X-Requested-With") == "XMLHttpRequest" {
-			jsonError(w, err.Error(), http.StatusInternalServerError)
+			log.Printf("request failed: %v", err)
+			jsonError(w, "internal error", http.StatusInternalServerError)
 			return
 		}
 		http.Redirect(w, r, "/login?error="+url.QueryEscape(err.Error()), http.StatusSeeOther)
@@ -827,7 +828,8 @@ func (app *App) HandleSmartBudgetsAPI(w http.ResponseWriter, r *http.Request) {
 
 	report, err := app.DB.GetSmartBudgetReport(username)
 	if err != nil {
-		jsonError(w, "failed to compute smart budget report: "+err.Error(), http.StatusInternalServerError)
+		log.Printf("compute smart budget report failed: %v", err)
+		jsonError(w, "internal error", http.StatusInternalServerError)
 		return
 	}
 
@@ -855,7 +857,8 @@ func (app *App) HandleAuto503020API(w http.ResponseWriter, r *http.Request) {
 
 	budgets, err := app.DB.Apply503020AutoBudget(username, baseIncome)
 	if err != nil {
-		jsonError(w, "failed to apply auto 50/30/20 budget: "+err.Error(), http.StatusInternalServerError)
+		log.Printf("apply auto 50/30/20 budget failed: %v", err)
+		jsonError(w, "internal error", http.StatusInternalServerError)
 		return
 	}
 
@@ -1071,7 +1074,8 @@ func (app *App) HandleReportsAPI(w http.ResponseWriter, r *http.Request) {
 
 	report, err := app.DB.GetDetailedFinancialReport(username, timeframe, startDateStr, endDateStr, accID, categoryFilter)
 	if err != nil {
-		jsonError(w, err.Error(), http.StatusInternalServerError)
+		log.Printf("request failed: %v", err)
+		jsonError(w, "internal error", http.StatusInternalServerError)
 		return
 	}
 
@@ -2759,7 +2763,8 @@ func (app *App) HandleSettlementOverviewAPI(w http.ResponseWriter, r *http.Reque
 
 	overview, err := app.DB.GetSettlementOverview(username)
 	if err != nil {
-		jsonError(w, "failed to calculate settlements: "+err.Error(), http.StatusInternalServerError)
+		log.Printf("calculate settlements failed: %v", err)
+		jsonError(w, "internal error", http.StatusInternalServerError)
 		return
 	}
 
@@ -2872,7 +2877,8 @@ func (app *App) HandleNetWorthAPI(w http.ResponseWriter, r *http.Request) {
 
 	overview, err := app.DB.GetNetWorthOverview(username)
 	if err != nil {
-		jsonError(w, err.Error(), http.StatusInternalServerError)
+		log.Printf("request failed: %v", err)
+		jsonError(w, "internal error", http.StatusInternalServerError)
 		return
 	}
 
@@ -2890,7 +2896,8 @@ func (app *App) HandleCustomAssetLiabilityAPI(w http.ResponseWriter, r *http.Req
 	case http.MethodGet:
 		items, err := app.DB.GetCustomAssetLiabilities(username)
 		if err != nil {
-			jsonError(w, err.Error(), http.StatusInternalServerError)
+			log.Printf("request failed: %v", err)
+			jsonError(w, "internal error", http.StatusInternalServerError)
 			return
 		}
 		jsonOK(w, map[string]any{"items": items})
@@ -2985,7 +2992,8 @@ func (app *App) HandleCustomAssetLiabilityByIDAPI(w http.ResponseWriter, r *http
 	case http.MethodDelete:
 		ok, err := app.DB.DeleteCustomAssetLiability(username, id)
 		if err != nil {
-			jsonError(w, err.Error(), http.StatusInternalServerError)
+			log.Printf("request failed: %v", err)
+			jsonError(w, "internal error", http.StatusInternalServerError)
 			return
 		}
 		if !ok {
@@ -3050,7 +3058,8 @@ func (app *App) HandleReceiptsAPI(w http.ResponseWriter, r *http.Request) {
 	case http.MethodGet:
 		receipts, summary, err := app.DB.GetReceipts(username)
 		if err != nil {
-			jsonError(w, err.Error(), http.StatusInternalServerError)
+			log.Printf("request failed: %v", err)
+			jsonError(w, "internal error", http.StatusInternalServerError)
 			return
 		}
 		jsonOK(w, map[string]any{
@@ -3314,7 +3323,8 @@ func (app *App) HandleReceiptScanAPI(w http.ResponseWriter, r *http.Request) {
 		rawOCRText,
 	)
 	if err != nil {
-		jsonError(w, err.Error(), http.StatusInternalServerError)
+		log.Printf("request failed: %v", err)
+		jsonError(w, "internal error", http.StatusInternalServerError)
 		return
 	}
 
@@ -3458,7 +3468,8 @@ func (app *App) HandleReceiptByIDAPI(w http.ResponseWriter, r *http.Request) {
 			txDate,
 		)
 		if err != nil {
-			jsonError(w, err.Error(), http.StatusInternalServerError)
+			log.Printf("request failed: %v", err)
+			jsonError(w, "internal error", http.StatusInternalServerError)
 			return
 		}
 
@@ -3483,7 +3494,8 @@ func (app *App) HandleReceiptByIDAPI(w http.ResponseWriter, r *http.Request) {
 
 	case http.MethodDelete:
 		if err := app.DB.DeleteReceipt(id, username); err != nil {
-			jsonError(w, err.Error(), http.StatusInternalServerError)
+			log.Printf("request failed: %v", err)
+			jsonError(w, "internal error", http.StatusInternalServerError)
 			return
 		}
 		jsonOK(w, map[string]any{"success": true})
@@ -3600,7 +3612,8 @@ func (app *App) HandleForecastAPI(w http.ResponseWriter, r *http.Request) {
 
 	forecast, err := app.DB.GenerateCashFlowForecast(username, params)
 	if err != nil {
-		jsonError(w, err.Error(), http.StatusInternalServerError)
+		log.Printf("request failed: %v", err)
+		jsonError(w, "internal error", http.StatusInternalServerError)
 		return
 	}
 
@@ -3627,7 +3640,8 @@ func (app *App) HandleForecastSimulateAPI(w http.ResponseWriter, r *http.Request
 
 	forecast, err := app.DB.GenerateCashFlowForecast(username, params)
 	if err != nil {
-		jsonError(w, err.Error(), http.StatusInternalServerError)
+		log.Printf("request failed: %v", err)
+		jsonError(w, "internal error", http.StatusInternalServerError)
 		return
 	}
 
@@ -3645,7 +3659,8 @@ func (app *App) HandleForecastSettingsAPI(w http.ResponseWriter, r *http.Request
 	case http.MethodGet:
 		settings, err := app.DB.GetCashFlowSettings(username)
 		if err != nil {
-			jsonError(w, err.Error(), http.StatusInternalServerError)
+			log.Printf("request failed: %v", err)
+			jsonError(w, "internal error", http.StatusInternalServerError)
 			return
 		}
 		jsonOK(w, settings)
@@ -3661,7 +3676,8 @@ func (app *App) HandleForecastSettingsAPI(w http.ResponseWriter, r *http.Request
 		}
 
 		if err := app.DB.SaveCashFlowSettings(username, req.SafetyBuffer, req.DiscretionaryDailyBurn); err != nil {
-			jsonError(w, err.Error(), http.StatusInternalServerError)
+			log.Printf("request failed: %v", err)
+			jsonError(w, "internal error", http.StatusInternalServerError)
 			return
 		}
 		jsonOK(w, map[string]any{"success": true, "safety_buffer": req.SafetyBuffer, "discretionary_daily_burn": req.DiscretionaryDailyBurn})
@@ -3682,7 +3698,8 @@ func (app *App) HandleForecastIncomesAPI(w http.ResponseWriter, r *http.Request)
 	case http.MethodGet:
 		incomes, err := app.DB.GetRecurringIncomes(username)
 		if err != nil {
-			jsonError(w, err.Error(), http.StatusInternalServerError)
+			log.Printf("request failed: %v", err)
+			jsonError(w, "internal error", http.StatusInternalServerError)
 			return
 		}
 		jsonOK(w, incomes)
@@ -3724,7 +3741,8 @@ func (app *App) HandleForecastIncomesAPI(w http.ResponseWriter, r *http.Request)
 
 		income, err := app.DB.CreateRecurringIncome(username, req.Name, req.Frequency, req.Category, req.Amount, payDate)
 		if err != nil {
-			jsonError(w, err.Error(), http.StatusInternalServerError)
+			log.Printf("request failed: %v", err)
+			jsonError(w, "internal error", http.StatusInternalServerError)
 			return
 		}
 
@@ -3782,14 +3800,16 @@ func (app *App) HandleForecastIncomeByIDAPI(w http.ResponseWriter, r *http.Reque
 		}
 
 		if err := app.DB.UpdateRecurringIncome(id, username, req.Name, req.Frequency, req.Category, req.Status, req.Amount, payDate); err != nil {
-			jsonError(w, err.Error(), http.StatusInternalServerError)
+			log.Printf("request failed: %v", err)
+			jsonError(w, "internal error", http.StatusInternalServerError)
 			return
 		}
 		jsonOK(w, map[string]any{"success": true})
 
 	case http.MethodDelete:
 		if err := app.DB.DeleteRecurringIncome(id, username); err != nil {
-			jsonError(w, err.Error(), http.StatusInternalServerError)
+			log.Printf("request failed: %v", err)
+			jsonError(w, "internal error", http.StatusInternalServerError)
 			return
 		}
 		jsonOK(w, map[string]any{"success": true})
