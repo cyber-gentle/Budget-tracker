@@ -8,6 +8,18 @@ Date: 2026-12-01 · Scope: security, correctness, code health, tests, dependenci
 > (`319c9fd` CORS, `0789939` DeleteSplit, `1e56a86` atomic money mutations,
 > `516f446` body cap, `39153d7` server timeouts), each with regression tests.
 > Full suite passes with `-race`.
+>
+> **Update (2026-12-02, phase 2):** Medium findings fixed: logout CSRF
+> (`9a39eaf`), AI endpoint rate limits + body caps (`be1d455`), Gemini key in
+> header + provider error body caps (`e6eb7bf`), account ownership on
+> transaction writes (`aaee6b5`), NaN/Inf money guard (`33e3f14`), CSV formula
+> injection + username charset (`86c7cf0`), CSP directives (`a05da2b`).
+> Remaining open: CSRF tokens for other state-changing endpoints (SameSite=Lax
+> is the only protection), per-process rate limiter on serverless, GetAccounts
+> error swallowing, non-atomic multi-step deletes/default-account swap, case-
+> insensitive username uniqueness, migration error handling, mixed timestamp
+> comparisons, silent date errors, buffered template rendering, rows.Err()
+> checks, N+1 performance, and the Low items.
 
 The codebase is in good overall shape: the full test suite passes, `go build`/`go vet`/`gofmt` are clean, no secrets are committed, SQL is fully parameterized (zero injection found), auth uses bcrypt with timing-safe compares, and the AI assistant's propose/confirm design is genuinely safe (tools never write; every tool call is username-scoped; the confirm endpoint re-validates server-side).
 
