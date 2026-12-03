@@ -2351,6 +2351,9 @@ func (s *DBStore) GetGoalByID(id int, username string) (*Goal, []GoalContributio
 				contributions = append(contributions, c)
 			}
 		}
+		if err := cRows.Err(); err != nil {
+			return nil, nil, fmt.Errorf("failed to read goal contributions: %w", err)
+		}
 	}
 	if contributions == nil {
 		contributions = []GoalContribution{}
@@ -2759,6 +2762,9 @@ func (s *DBStore) GetCategories(username string) ([]Category, error) {
 				txCounts[strings.ToLower(cat)] = c
 			}
 		}
+		if err := countRows.Err(); err != nil {
+			return nil, err
+		}
 	}
 
 	rows, err := s.db.Query(
@@ -3003,6 +3009,9 @@ func (s *DBStore) GetAccounts(username string) ([]Account, error) {
 		}
 		a.CurrentBalance = a.InitialBalance
 		accounts = append(accounts, a)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
 	}
 
 	if len(accounts) == 0 {
