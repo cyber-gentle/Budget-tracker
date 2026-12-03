@@ -100,7 +100,7 @@ func parseWithLocalNLP(text string, accounts []Account) ParsedAITransaction {
 	}
 
 	// 7. Clean Note / Description Extraction
-	note := extractCleanNote(text, amountRawStr, rawLower, category)
+	note := extractCleanNote(text, amountRawStr, category)
 
 	confidence := 0.85
 	if amount > 0 && note != "" && catConfidence > 0.7 {
@@ -216,9 +216,10 @@ func extractAmount(text string) (float64, string) {
 		val, err := strconv.ParseFloat(m[1], 64)
 		if err == nil {
 			unit := strings.ToLower(m[2])
-			if unit == "k" {
+			switch unit {
+			case "k":
 				return val * 1000, m[0]
-			} else if unit == "m" {
+			case "m":
 				return val * 1000000, m[0]
 			}
 		}
@@ -384,7 +385,7 @@ func extractExplicitDate(text string, now time.Time) (string, bool) {
 	return "", false
 }
 
-func extractCleanNote(text, amountRaw, lower, category string) string {
+func extractCleanNote(text, amountRaw, category string) string {
 	clean := text
 
 	// Remove amount string
@@ -437,6 +438,9 @@ func extractCleanNote(text, amountRaw, lower, category string) string {
 }
 
 func capitalizeTitle(s string) string {
+	smallWords := map[string]bool{
+		"at": true, "in": true, "on": true, "of": true, "for": true, "and": true, "to": true, "the": true, "a": true,
+	}
 	words := strings.Fields(s)
 	for i, w := range words {
 		if len(w) == 0 {
@@ -447,7 +451,7 @@ func capitalizeTitle(s string) string {
 			continue
 		}
 		lower := strings.ToLower(w)
-		if i > 0 && (lower == "at" || lower == "in" || lower == "on" || lower == "of" || lower == "for" || lower == "and" || lower == "to" || lower == "the" || lower == "a") {
+		if i > 0 && smallWords[lower] {
 			words[i] = lower
 		} else {
 			words[i] = strings.ToUpper(lower[:1]) + lower[1:]

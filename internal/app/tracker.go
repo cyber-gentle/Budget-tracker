@@ -74,9 +74,10 @@ func CalculateTrends(txs []Transaction, timeframe, startDateStr, endDateStr stri
 			}
 			k := monthKey{year: t.Date.Year(), month: t.Date.Month()}
 			if s, ok := sums[k]; ok {
-				if t.Type == "income" {
+				switch t.Type {
+				case "income":
 					s.Income += t.Amount
-				} else if t.Type == "expense" {
+				case "expense":
 					s.Expense += t.Amount
 				}
 			}
@@ -144,9 +145,10 @@ func CalculateTrends(txs []Transaction, timeframe, startDateStr, endDateStr stri
 					}
 					k := dayKey{year: t.Date.Year(), month: t.Date.Month(), day: t.Date.Day()}
 					if s, ok := sums[k]; ok {
-						if t.Type == "income" {
+						switch t.Type {
+						case "income":
 							s.Income += t.Amount
-						} else if t.Type == "expense" {
+						case "expense":
 							s.Expense += t.Amount
 						}
 					}

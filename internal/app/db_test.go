@@ -793,11 +793,12 @@ func TestAccountsAndTransfersFlow(t *testing.T) {
 	}
 	var curBank, curMoMo, curSavings *Account
 	for i := range accountsAfterTx {
-		if accountsAfterTx[i].ID == bankID {
+		switch accountsAfterTx[i].ID {
+		case bankID:
 			curBank = &accountsAfterTx[i]
-		} else if accountsAfterTx[i].ID == momoID {
+		case momoID:
 			curMoMo = &accountsAfterTx[i]
-		} else if accountsAfterTx[i].ID == savingsAcc.ID {
+		case savingsAcc.ID:
 			curSavings = &accountsAfterTx[i]
 		}
 	}
@@ -826,11 +827,12 @@ func TestAccountsAndTransfersFlow(t *testing.T) {
 	// Check balances after transfer
 	accountsAfterTr, _ := store.GetAccounts(username)
 	for i := range accountsAfterTr {
-		if accountsAfterTr[i].ID == bankID {
+		switch accountsAfterTr[i].ID {
+		case bankID:
 			if accountsAfterTr[i].CurrentBalance != 65000 {
 				t.Fatalf("expected bank balance after transfer 65000, got %v", accountsAfterTr[i].CurrentBalance)
 			}
-		} else if accountsAfterTr[i].ID == savingsAcc.ID {
+		case savingsAcc.ID:
 			if accountsAfterTr[i].CurrentBalance != 80000 {
 				t.Fatalf("expected savings balance after transfer 80000, got %v", accountsAfterTr[i].CurrentBalance)
 			}
@@ -1624,13 +1626,13 @@ func TestNetWorthAndWealthFlow(t *testing.T) {
 	createdLiab := createdLiabRes.Item
 
 	// 8. Test PUT /api/net-worth/items/{id} (Update asset)
-	updateAssetJSON := fmt.Sprintf(`{
+	updateAssetJSON := `{
 		"category": "asset",
 		"asset_type": "investment",
 		"name": "Index Fund ETF",
 		"amount": 18000,
 		"notes": "S&P 500 Index + Dividends"
-	}`)
+	}`
 	reqPut := httptest.NewRequest(http.MethodPut, fmt.Sprintf("/api/net-worth/items/%d", createdAsset.ID), strings.NewReader(updateAssetJSON))
 	reqPut.Header.Set("Content-Type", "application/json")
 	reqPut.AddCookie(&http.Cookie{Name: "session", Value: sessionID})

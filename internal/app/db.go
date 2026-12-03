@@ -970,9 +970,10 @@ func (s *DBStore) CalculateTotals(username string) (income, expense, balance flo
 		var t string
 		var total float64
 		if err := rows.Scan(&t, &total); err == nil {
-			if t == "income" {
+			switch t {
+			case "income":
 				income = total
-			} else if t == "expense" {
+			case "expense":
 				expense = total
 			}
 		}
@@ -3048,9 +3049,10 @@ func (s *DBStore) GetAccounts(username string) ([]Account, error) {
 			accID = defaultAccID
 		}
 		txCountByAcc[accID] += cnt
-		if txnType == "income" {
+		switch txnType {
+		case "income":
 			incomeByAcc[accID] += sumAmt
-		} else if txnType == "expense" {
+		case "expense":
 			expenseByAcc[accID] += sumAmt
 		}
 	}
@@ -3873,7 +3875,8 @@ func (s *DBStore) GetSmartBudgetReport(username string) (*SmartBudgetReport, err
 	var alerts []SpendingAlert
 
 	for _, env := range envelopes {
-		if env.PaceStatus == "exceeded" {
+		switch env.PaceStatus {
+		case "exceeded":
 			alerts = append(alerts, SpendingAlert{
 				Type:     "danger",
 				Title:    fmt.Sprintf("%s Envelope Exceeded!", env.CategoryLabel),
@@ -3881,7 +3884,7 @@ func (s *DBStore) GetSmartBudgetReport(username string) (*SmartBudgetReport, err
 				Category: env.Category,
 				Pace:     env.PacePercent,
 			})
-		} else if env.PaceStatus == "warning" {
+		case "warning":
 			alerts = append(alerts, SpendingAlert{
 				Type:     "warning",
 				Title:    fmt.Sprintf("%s Burning Faster Than Normal", env.CategoryLabel),
@@ -4902,7 +4905,8 @@ func (s *DBStore) GetNetWorthOverview(username string) (*NetWorthOverview, error
 			dueStr = "Due " + d.DueDateFmt
 		}
 
-		if d.Type == "owing_me" || d.Type == "lent" {
+		switch d.Type {
+		case "owing_me", "lent":
 			overview.ReceivablesAssets += rem
 			overview.AssetsList = append(overview.AssetsList, NetWorthItem{
 				ID:       d.ID,
@@ -4914,7 +4918,7 @@ func (s *DBStore) GetNetWorthOverview(username string) (*NetWorthOverview, error
 				Subtitle: fmt.Sprintf("Total: %s | %s", formatMoney(d.Amount, currency), dueStr),
 				Color:    "#10B981",
 			})
-		} else if d.Type == "i_owe" || d.Type == "borrowed" {
+		case "i_owe", "borrowed":
 			overview.BorrowedLiabilities += rem
 			overview.LiabilitiesList = append(overview.LiabilitiesList, NetWorthItem{
 				ID:       d.ID,
