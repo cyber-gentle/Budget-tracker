@@ -2460,10 +2460,21 @@ func (s *DBStore) UpdateGoal(id int, username, name string, targetAmount float64
 }
 
 func (s *DBStore) DeleteGoal(id int, username string) (bool, error) {
-	// Parent delete first; contributions only removed if it succeeded,
-	// transactionally — the reverse order could orphan a failed delete's
-	// cleanup (contributions gone, goal alive).
-	res, err := s.db.Exec("DELETE FROM goals WHERE id = ? AND username = ?", id, username)
+	// Everything happens in one transaction: children first, then the parent.
+	// The previous order committed the parent delete before the cleanup
+	// transaction began, so a failure in between orphaned goal_contributions
+	// referencing a deleted goal. If the parent delete affects no rows the
+	// deferred rollback discards the child deletes, leaving nothing behind.
+	tx, err := s.db.Begin()
+	if err != nil {
+		return false, err
+	}
+	defer tx.Rollback()
+
+	if _, err := tx.Exec("DELETE FROM goal_contributions WHERE goal_id = ? AND username = ?", id, username); err != nil {
+		return false, err
+	}
+	res, err := tx.Exec("DELETE FROM goals WHERE id = ? AND username = ?", id, username)
 	if err != nil {
 		return false, err
 	}
@@ -2473,15 +2484,6 @@ func (s *DBStore) DeleteGoal(id int, username string) (bool, error) {
 	}
 	if affected == 0 {
 		return false, nil
-	}
-
-	tx, err := s.db.Begin()
-	if err != nil {
-		return false, err
-	}
-	defer tx.Rollback()
-	if _, err := tx.Exec("DELETE FROM goal_contributions WHERE goal_id = ? AND username = ?", id, username); err != nil {
-		return false, err
 	}
 	return true, tx.Commit()
 }
@@ -4351,21 +4353,12 @@ func (s *DBStore) getSplitParticipantsLocked(splitID int) ([]SplitParticipant, e
 }
 
 func (s *DBStore) DeleteSplit(id int, username string) (bool, error) {
-	// Only delete children if the split actually belongs to this user: a bare
-	// child delete would let any caller wipe another user's participant rows
-	// by guessing their split ID (the debts delete below is username-scoped too).
-	res, err := s.db.Exec("DELETE FROM splits WHERE id = ? AND username = ?", id, username)
-	if err != nil {
-		return false, err
-	}
-	affected, err := res.RowsAffected()
-	if err != nil {
-		return false, err
-	}
-	if affected == 0 {
-		return false, nil
-	}
-
+	// One transaction, children first, parent last: committing the parent
+	// delete outside the tx previously risked orphaned debts and
+	// split_participants if the cleanup failed. Child deletes are
+	// username-scoped so a guessed split ID cannot wipe another user's rows,
+	// and when the parent delete affects no rows the rollback discards the
+	// child deletes (IDOR regression test relies on this).
 	tx, err := s.db.Begin()
 	if err != nil {
 		return false, err
@@ -4377,6 +4370,17 @@ func (s *DBStore) DeleteSplit(id int, username string) (bool, error) {
 	}
 	if _, err := tx.Exec("DELETE FROM split_participants WHERE split_id = ?", id); err != nil {
 		return false, err
+	}
+	res, err := tx.Exec("DELETE FROM splits WHERE id = ? AND username = ?", id, username)
+	if err != nil {
+		return false, err
+	}
+	affected, err := res.RowsAffected()
+	if err != nil {
+		return false, err
+	}
+	if affected == 0 {
+		return false, nil
 	}
 	return true, tx.Commit()
 }
