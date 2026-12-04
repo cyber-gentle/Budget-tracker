@@ -358,6 +358,13 @@ func TestNonFiniteMoneyRejected(t *testing.T) {
 		if _, err := db.CreateAccountTransfer("alice", 1, 2, v, "x"); err == nil {
 			t.Fatalf("CreateAccountTransfer accepted %v", v)
 		}
+		splitParts := []SplitParticipantInput{
+			{Name: "You", IsUser: true, ShareAmount: 50},
+			{Name: "Bob", ShareAmount: 50},
+		}
+		if _, err := db.CreateSplitExpense("alice", "NaN split", "food", "", v, time.Now(), "You", true, "equal", splitParts, false, 0); err == nil {
+			t.Fatalf("CreateSplitExpense accepted %v", v)
+		}
 	}
 
 	// The surviving goal row must still hold a clean number.
