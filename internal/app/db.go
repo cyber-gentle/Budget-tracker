@@ -1742,26 +1742,37 @@ func (s *DBStore) UpdateDebt(id int, username, personName, debtType string, amou
 	if !validPositiveMoney(amount) {
 		return fmt.Errorf("amount must be greater than zero")
 	}
+	// Normalize like CreateDebt does: a stray value such as "lent" would
+	// otherwise bypass the owing_me/i_owe classification and silently
+	// inflate TotalUserOwes.
+	debtType = strings.ToLower(strings.TrimSpace(debtType))
+	if debtType != "i_owe" && debtType != "owing_me" {
+		debtType = "owing_me"
+	}
 
-	// Fetch current amount_paid to adjust status
-	var amountPaid float64
-	err := s.db.QueryRow("SELECT amount_paid FROM debts WHERE id = ? AND username = ?", id, username).Scan(&amountPaid)
+	// Derive the status inside the UPDATE: recomputing it from a separate
+	// read raced with RecordDebtPayment — a concurrent payment that just
+	// settled the debt had its status clobbered back to partial/unpaid,
+	// leaving a fully-paid debt treated as active by GetDebts and
+	// SettleContactDebts.
+	_, err := s.db.Exec(
+		`UPDATE debts SET person_name = ?, type = ?, amount = ?, due_date = ?, note = ?,
+		status = CASE
+			WHEN amount_paid >= amount - 0.005 THEN 'settled'
+			WHEN amount_paid > 0 THEN 'partial'
+			ELSE 'unpaid'
+		END
+		WHERE id = ? AND username = ?`,
+		personName, debtType, amount, dueDate, note, id, username,
+	)
 	if err != nil {
 		return err
 	}
-
-	newStatus := "unpaid"
-	if amountPaid >= amount {
-		newStatus = "settled"
-	} else if amountPaid > 0 {
-		newStatus = "partial"
+	var n int
+	if scanErr := s.db.QueryRow("SELECT COUNT(1) FROM debts WHERE id = ? AND username = ?", id, username).Scan(&n); scanErr == nil && n == 0 {
+		return fmt.Errorf("debt not found")
 	}
-
-	_, err = s.db.Exec(
-		"UPDATE debts SET person_name = ?, type = ?, amount = ?, due_date = ?, note = ?, status = ? WHERE id = ? AND username = ?",
-		personName, debtType, amount, dueDate, note, newStatus, id, username,
-	)
-	return err
+	return nil
 }
 
 func (s *DBStore) DeleteDebt(id int, username string) (bool, error) {
