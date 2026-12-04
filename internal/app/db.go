@@ -993,10 +993,10 @@ func (s *DBStore) GetCurrentMonthSpending(username string) (map[string]float64, 
 
 	rows, err := s.db.Query(`
 		SELECT category, SUM(amount)
-		FROM transactions 
+		FROM transactions
 		WHERE username = ? AND type = 'expense' AND date >= ? AND date < ?
 		GROUP BY category`,
-		username, startOfMonth.Format(time.RFC3339), startOfNextMonth.Format(time.RFC3339))
+		username, startOfMonth, startOfNextMonth)
 	if err != nil {
 		return nil, err
 	}

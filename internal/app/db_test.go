@@ -12,6 +12,43 @@ import (
 	"time"
 )
 
+// A transaction on the 1st of the month must be counted in the current
+// month's budgets: this used to bind RFC3339-formatted strings ("…T00:00")
+// against driver-stored DATETIMEs ("… 09:30"), and since ' ' < 'T'
+// lexicographically, every first-of-month expense was silently excluded.
+func TestGetCurrentMonthSpendingIncludesMonthStart(t *testing.T) {
+	store, err := NewDBStore("file:"+filepath.Join(t.TempDir(), "mcm.db"), "")
+	if err != nil {
+		t.Fatalf("failed to init db: %v", err)
+	}
+	username := "mcm_user"
+	_ = store.Signup(username, "mcm@example.com", "pass12345")
+
+	now := time.Now()
+	firstOfMonth := time.Date(now.Year(), now.Month(), 1, 9, 30, 0, 0, now.Location())
+	if err := store.AddTransaction(username, 5000, "food", "Month-start groceries", "expense", firstOfMonth); err != nil {
+		t.Fatalf("failed to add month-start expense: %v", err)
+	}
+	midMonth := now
+	if now.Day() == 1 {
+		midMonth = now.AddDate(0, 0, 0)
+	}
+	if err := store.AddTransaction(username, 2000, "transport", "Mid-month fuel", "expense", midMonth); err != nil {
+		t.Fatalf("failed to add mid-month expense: %v", err)
+	}
+
+	spend, err := store.GetCurrentMonthSpending(username)
+	if err != nil {
+		t.Fatalf("GetCurrentMonthSpending failed: %v", err)
+	}
+	if spend["food"] != 5000 {
+		t.Fatalf("food spend = %v, want 5000 (month-start expense dropped)", spend["food"])
+	}
+	if spend["transport"] != 2000 {
+		t.Fatalf("transport spend = %v, want 2000", spend["transport"])
+	}
+}
+
 func TestDBFlow(t *testing.T) {
 	tmpDir := t.TempDir()
 	dbPath := "file:" + filepath.Join(tmpDir, "test.db")
