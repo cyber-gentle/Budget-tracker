@@ -5724,10 +5724,10 @@ func (s *DBStore) GetCashFlowSettings(username string) (*CashFlowSettings, error
 
 func (s *DBStore) SaveCashFlowSettings(username string, safetyBuffer, dailyBurn float64) error {
 
-	if safetyBuffer <= 0 {
+	if !validMoney(safetyBuffer) || safetyBuffer <= 0 {
 		safetyBuffer = 1000.0
 	}
-	if dailyBurn < 0 {
+	if !validMoney(dailyBurn) || dailyBurn < 0 {
 		dailyBurn = 0.0
 	}
 
