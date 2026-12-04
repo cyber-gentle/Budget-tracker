@@ -752,10 +752,14 @@ func (app *App) HandleTransactionByID(w http.ResponseWriter, r *http.Request) {
 
 		var optDate []time.Time
 		if dateStr != "" {
-			if parsed, err := time.Parse("2006-01-02", dateStr); err == nil {
-				now := time.Now()
-				optDate = append(optDate, time.Date(parsed.Year(), parsed.Month(), parsed.Day(), now.Hour(), now.Minute(), now.Second(), 0, time.Local))
+			// Fail loudly like POST does: silently keeping the old date while
+			// the client believes the date changed corrupts the record.
+			parsedDate, dateOK := parseFormDate(dateStr)
+			if !dateOK {
+				jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
+				return
 			}
+			optDate = append(optDate, parsedDate)
 		}
 
 		tags := strings.TrimSpace(r.FormValue("tags"))

@@ -139,6 +139,25 @@ func TestSignupCaseVariantRejected(t *testing.T) {
 	}
 }
 
+// PUT /api/transactions/{id} must reject an invalid date with 400 like POST
+// does: the old code ignored the parse error and silently kept the old date
+// while the client believed the date had changed.
+func TestTransactionPutRejectsInvalidDate(t *testing.T) {
+	app := receiptTestApp(t)
+	if err := app.DB.AddTransactionFull("alice", 100, "food", "Lunch", "expense", "", 0); err != nil {
+		t.Fatal(err)
+	}
+	txs, err := app.DB.GetTransactions("alice")
+	if err != nil || len(txs) != 1 {
+		t.Fatalf("setup: %v (%d)", err, len(txs))
+	}
+	w := receiptRequest(app, "PUT", fmt.Sprintf("/api/transactions/%d", txs[0].ID), "alice",
+		"application/x-www-form-urlencoded", []byte("amount=100&type=expense&date=not-a-date"))
+	if w.Code != http.StatusBadRequest {
+		t.Fatalf("invalid date status=%d want=400", w.Code)
+	}
+}
+
 func TestDBFlow(t *testing.T) {
 	tmpDir := t.TempDir()
 	dbPath := "file:" + filepath.Join(tmpDir, "test.db")
