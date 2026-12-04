@@ -4370,7 +4370,7 @@ func (s *DBStore) CreateSplitExpense(
 	if username == "" || title == "" {
 		return nil, fmt.Errorf("title is required")
 	}
-	if totalAmount <= 0 {
+	if !validPositiveMoney(totalAmount) {
 		return nil, fmt.Errorf("total amount must be greater than zero")
 	}
 	if len(participants) < 2 {
@@ -4384,7 +4384,7 @@ func (s *DBStore) CreateSplitExpense(
 		if p.Name == "" {
 			return nil, fmt.Errorf("all participants must have a name")
 		}
-		if p.ShareAmount < 0 {
+		if !validMoney(p.ShareAmount) || p.ShareAmount < 0 {
 			return nil, fmt.Errorf("participant share cannot be negative")
 		}
 		sumShares += p.ShareAmount
