@@ -91,6 +91,33 @@ func TestUpdatesOfMissingRowsFail(t *testing.T) {
 	}
 }
 
+// Two snapshots on the same day must collapse to one row: the previous
+// check-then-insert raced between concurrent dashboard reads and
+// accumulated duplicate same-day rows that skewed the trend query.
+func TestNetWorthSnapshotUpsertsPerDay(t *testing.T) {
+	store, err := NewDBStore("file:"+filepath.Join(t.TempDir(), "snap.db"), "")
+	if err != nil {
+		t.Fatalf("failed to init db: %v", err)
+	}
+	username := "snap_user"
+	_ = store.Signup(username, "snap@example.com", "pass12345")
+
+	if err := store.RecordNetWorthSnapshot(username, 1000, 100, 900); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.RecordNetWorthSnapshot(username, 2000, 200, 1800); err != nil {
+		t.Fatal(err)
+	}
+
+	var count, netWorth int
+	if err := store.db.QueryRow("SELECT COUNT(*), MAX(net_worth) FROM net_worth_snapshots WHERE username = ?", username).Scan(&count, &netWorth); err != nil {
+		t.Fatal(err)
+	}
+	if count != 1 || netWorth != 1800 {
+		t.Fatalf("snapshots=%d net_worth=%v, want 1 row holding the upserted 1800", count, netWorth)
+	}
+}
+
 func TestDBFlow(t *testing.T) {
 	tmpDir := t.TempDir()
 	dbPath := "file:" + filepath.Join(tmpDir, "test.db")

@@ -272,6 +272,12 @@ func (s *DBStore) migrate() error {
 		created_at DATETIME
 	);
 	CREATE INDEX IF NOT EXISTS idx_snapshots_user ON net_worth_snapshots(username);
+	-- Collapse duplicates the pre-upsert check-then-insert race created,
+	-- keeping the latest snapshot per user/day, then enforce uniqueness.
+	DELETE FROM net_worth_snapshots WHERE id NOT IN (
+		SELECT MAX(id) FROM net_worth_snapshots GROUP BY username, date
+	);
+	CREATE UNIQUE INDEX IF NOT EXISTS idx_snapshots_user_date ON net_worth_snapshots(username, date);
 
 	CREATE TABLE IF NOT EXISTS receipts (
 		id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -4901,19 +4907,20 @@ func (s *DBStore) GetCustomAssetLiabilities(username string) ([]CustomAssetLiabi
 }
 
 func (s *DBStore) RecordNetWorthSnapshot(username string, totalAssets, totalLiabilities, netWorth float64) error {
-	today := time.Now().Format("2006-01-02")
-	var existingID int
-	err := s.db.QueryRow("SELECT id FROM net_worth_snapshots WHERE username = ? AND date = ?", username, today).Scan(&existingID)
-	if err == nil && existingID > 0 {
-		_, err = s.db.Exec(
-			"UPDATE net_worth_snapshots SET total_assets = ?, total_liabilities = ?, net_worth = ?, created_at = ? WHERE id = ?",
-			totalAssets, totalLiabilities, netWorth, time.Now(), existingID,
-		)
-		return err
-	}
-	_, err = s.db.Exec(
-		"INSERT INTO net_worth_snapshots (username, date, total_assets, total_liabilities, net_worth, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-		username, today, totalAssets, totalLiabilities, netWorth, time.Now(),
+	// Upsert on (username, date): the previous check-then-insert raced
+	// between concurrent dashboard reads — GetNetWorthOverview records a
+	// snapshot on every read — and without a unique constraint duplicate
+	// same-day rows accumulated, skewing the monthly trend query depending
+	// on which duplicate it picked.
+	_, err := s.db.Exec(`
+		INSERT INTO net_worth_snapshots (username, date, total_assets, total_liabilities, net_worth, created_at)
+		VALUES (?, ?, ?, ?, ?, ?)
+		ON CONFLICT(username, date) DO UPDATE SET
+			total_assets = excluded.total_assets,
+			total_liabilities = excluded.total_liabilities,
+			net_worth = excluded.net_worth,
+			created_at = excluded.created_at`,
+		username, time.Now().Format("2006-01-02"), totalAssets, totalLiabilities, netWorth, time.Now(),
 	)
 	return err
 }
