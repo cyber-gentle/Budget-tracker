@@ -376,6 +376,15 @@
             return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
         }
 
+        // Safe way to pass a string into an inline onclick JS context:
+        // JSON.stringify quotes and escapes it for JS, esc then escapes the
+        // double quotes for the surrounding HTML attribute. esc alone is not
+        // enough — entities decode before JS runs, so a single quote would
+        // break the string and allow injection.
+        function jsArg(s) {
+            return esc(JSON.stringify(String(s ?? '')));
+        }
+
         // Toast: shared showToast(msg, type) from js/layout.js
 
         // Category options by type
@@ -622,7 +631,7 @@
                                     <button type="button" onclick="editCustomItem(${it.id})" class="p-1 text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer" title="Edit">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
                                     </button>
-                                    <button type="button" onclick="confirmDelete(${it.id}, '${esc(it.name)}')" class="p-1 text-rose-400 hover:text-rose-700 cursor-pointer" title="Delete">
+                                    <button type="button" onclick="confirmDelete(${it.id}, ${jsArg(it.name)})" class="p-1 text-rose-400 hover:text-rose-700 cursor-pointer" title="Delete">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18m-2 0v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6m3 0V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
                                     </button>
                                 </div>
@@ -655,7 +664,7 @@
                                     <button type="button" onclick="editCustomItem(${it.id})" class="p-1 text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer" title="Edit">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
                                     </button>
-                                    <button type="button" onclick="confirmDelete(${it.id}, '${esc(it.name)}')" class="p-1 text-rose-400 hover:text-rose-700 cursor-pointer" title="Delete">
+                                    <button type="button" onclick="confirmDelete(${it.id}, ${jsArg(it.name)})" class="p-1 text-rose-400 hover:text-rose-700 cursor-pointer" title="Delete">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18m-2 0v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6m3 0V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
                                     </button>
                                 </div>
