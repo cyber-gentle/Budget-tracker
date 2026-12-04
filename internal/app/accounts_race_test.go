@@ -20,6 +20,36 @@ func countWallets(t *testing.T, db *DBStore, username string) (total, defaults i
 	return len(accounts), defaults
 }
 
+// Concurrent first loads must not duplicate the default categories: the
+// seeding used a check-then-insert that two racing requests both passed,
+// permanently duplicating all presets for the user.
+func TestDefaultCategoriesUnderConcurrentFirstLoad(t *testing.T) {
+	db := testStore(t)
+	if _, err := db.db.Exec("INSERT INTO users (username, email, password, currency, created_at) VALUES ('old', 'old@example.com', 'x', '₦', ?)", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	var wg sync.WaitGroup
+	for i := 0; i < 20; i++ {
+		wg.Add(1)
+		go func() { defer wg.Done(); _, _ = db.GetCategories("old") }()
+	}
+	wg.Wait()
+
+	cats, err := db.GetCategories("old")
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := make(map[string]int)
+	for _, c := range cats {
+		seen[c.Slug]++
+	}
+	for slug, n := range seen {
+		if n > 1 {
+			t.Fatalf("default category %q duplicated %d times", slug, n)
+		}
+	}
+}
+
 func TestSignupCreatesStarterWallets(t *testing.T) {
 	db := testStore(t)
 	if err := db.Signup("ada", "ada@example.com", "secret1"); err != nil {

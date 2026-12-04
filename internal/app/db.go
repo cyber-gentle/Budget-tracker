@@ -2760,17 +2760,29 @@ var defaultCategoryPresets = []struct {
 }
 
 func (s *DBStore) EnsureDefaultCategories(username string) error {
+	// Fast path: nothing to do if the user already has categories.
 	var count int
 	err := s.db.QueryRow("SELECT COUNT(1) FROM categories WHERE username = ?", username).Scan(&count)
-	if err == nil && count > 0 {
+	if err != nil {
+		return err
+	}
+	if count > 0 {
 		return nil
 	}
 
+	// Insert each preset with an atomic check-and-insert (the pattern
+	// ensureDefaultAccounts uses): two concurrent first requests both used
+	// to pass the count check and each insert the full set, permanently
+	// duplicating every default category for the user.
 	for _, d := range defaultCategoryPresets {
-		_, _ = s.db.Exec(
-			"INSERT INTO categories (username, name, slug, type, color, emoji, is_default, created_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?)",
-			username, d.Name, d.Slug, d.Type, d.Color, d.Emoji, time.Now(),
-		)
+		if _, err := s.db.Exec(
+			`INSERT INTO categories (username, name, slug, type, color, emoji, is_default, created_at)
+			SELECT ?, ?, ?, ?, ?, ?, 1, ?
+			WHERE NOT EXISTS (SELECT 1 FROM categories WHERE username = ? AND slug = ?)`,
+			username, d.Name, d.Slug, d.Type, d.Color, d.Emoji, time.Now(), username, d.Slug,
+		); err != nil {
+			return err
+		}
 	}
 	return nil
 }
