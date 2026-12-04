@@ -9,6 +9,38 @@ import (
 	"unicode/utf8"
 )
 
+// Regexes below are compiled once at package init rather than on every
+// parsed message — regexp.MustCompile is expensive and these run on every
+// assistant/parse call.
+var (
+	// parseBankSMS
+	reSMSAmount = regexp.MustCompile(`(?i)(?:amt|amount|ngn|usd|eur|gbp|[₦$€£])\s*:?\s*([0-9,]+(?:\.[0-9]{1,2})?)`)
+	reSMSDesc   = regexp.MustCompile(`(?i)(?:desc|details|narr|narration|merchant)\s*:?\s*([^;|\n\r]+)`)
+	reSMSPrefix = regexp.MustCompile(`(?i)^(pos|web|atm|nip|trf|ft)\s*[/_-]?\s*`)
+
+	// extractAmount
+	reKmMultiplier  = regexp.MustCompile(`(?i)(?:[₦$€£]|NGN|USD|EUR|GBP)?\s*([0-9]+(?:\.[0-9]+)?)\s*([km])\b`)
+	reCurrencyFirst = regexp.MustCompile(`(?i)(?:[₦$€£]|NGN|USD|EUR|GBP)\s*([0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]{1,2})?|[0-9]+(?:\.[0-9]{1,2})?)`)
+	reStandaloneNum = regexp.MustCompile(`\b([0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]{1,2})?|[0-9]+(?:\.[0-9]{1,2})?)\b`)
+
+	// extractExplicitDate
+	reISODate  = regexp.MustCompile(`\b(20[2-3][0-9]-[0-1][0-9]-[0-3][0-9])\b`)
+	reSlash    = regexp.MustCompile(`\b([0-3]?[0-9])[-/.]([0-1]?[0-9])[-/.](20[2-3][0-9])\b`)
+	reTextMon  = regexp.MustCompile(`(?i)\b([0-3]?[0-9])[-/ ]?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[-/ ]?(20[2-3][0-9])?\b`)
+	monthIndex = map[string]int{
+		"jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,
+		"jul": 7, "aug": 8, "sep": 9, "oct": 10, "nov": 11, "dec": 12,
+	}
+
+	// extractCleanNote
+	reCurrencyWord  = regexp.MustCompile(`(?i)\b(ngn|usd|eur|gbp)\b|[₦$€£]`)
+	reRelativeDate  = regexp.MustCompile(`(?i)\b(yesterday|today|tomorrow|last\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday))\b`)
+	reFillerPrefix  = regexp.MustCompile(`(?i)^\s*(i\s+)?(spent|paid\s+for|paid|bought|got|received|transferred|ordered|withdrew|deposited)\s+`)
+	reTrailingPrep  = regexp.MustCompile(`(?i)\s+(with|via|using|from|through)\s+(my\s+)?[a-z0-9\s_-]+$`)
+	reLeadingPrep   = regexp.MustCompile(`(?i)^\s*(on|for|at|to)\s+`)
+	reCollapseSpace = regexp.MustCompile(`\s+`)
+)
+
 // ParsedAITransaction represents the extracted financial transaction details.
 type ParsedAITransaction struct {
 	Note           string   `json:"note"`
@@ -152,9 +184,8 @@ func parseBankSMS(text, lower string, now time.Time, accounts []Account) ParsedA
 	}
 
 	// Amount extraction from SMS: "Amt: NGN 15,000.00" or "Amt: 15,000.00"
-	amtRe := regexp.MustCompile(`(?i)(?:amt|amount|ngn|usd|eur|gbp|[₦$€£])\s*:?\s*([0-9,]+(?:\.[0-9]{1,2})?)`)
 	var amount float64
-	if m := amtRe.FindStringSubmatch(text); len(m) > 1 {
+	if m := reSMSAmount.FindStringSubmatch(text); len(m) > 1 {
 		cleaned := strings.ReplaceAll(m[1], ",", "")
 		amount, _ = strconv.ParseFloat(cleaned, 64)
 	}
@@ -163,11 +194,10 @@ func parseBankSMS(text, lower string, now time.Time, accounts []Account) ParsedA
 	}
 
 	// Note / Description: "Desc: POS/CHICKEN REPUBLIC" or "Desc: CHICKEN REPUBLIC"
-	descRe := regexp.MustCompile(`(?i)(?:desc|details|narr|narration|merchant)\s*:?\s*([^;|\n\r]+)`)
 	note := ""
-	if m := descRe.FindStringSubmatch(text); len(m) > 1 {
+	if m := reSMSDesc.FindStringSubmatch(text); len(m) > 1 {
 		clean := strings.TrimSpace(m[1])
-		clean = regexp.MustCompile(`(?i)^(pos|web|atm|nip|trf|ft)\s*[/_-]?\s*`).ReplaceAllString(clean, "")
+		clean = reSMSPrefix.ReplaceAllString(clean, "")
 		note = clean
 	}
 	if note == "" {
@@ -212,8 +242,7 @@ func parseBankSMS(text, lower string, now time.Time, accounts []Account) ParsedA
 
 func extractAmount(text string) (float64, string) {
 	// Look for multipliers like 50k, 1.5m
-	kmRe := regexp.MustCompile(`(?i)(?:[₦$€£]|NGN|USD|EUR|GBP)?\s*([0-9]+(?:\.[0-9]+)?)\s*([km])\b`)
-	if m := kmRe.FindStringSubmatch(text); len(m) > 2 {
+	if m := reKmMultiplier.FindStringSubmatch(text); len(m) > 2 {
 		val, err := strconv.ParseFloat(m[1], 64)
 		if err == nil {
 			unit := strings.ToLower(m[2])
@@ -228,8 +257,7 @@ func extractAmount(text string) (float64, string) {
 
 	// Look for standard numbers with currency prefix or standalone formatted numbers
 	// Example: ₦4,500.50, $250, 15,000, 3200
-	currAmtRe := regexp.MustCompile(`(?i)(?:[₦$€£]|NGN|USD|EUR|GBP)\s*([0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]{1,2})?|[0-9]+(?:\.[0-9]{1,2})?)`)
-	if m := currAmtRe.FindStringSubmatch(text); len(m) > 1 {
+	if m := reCurrencyFirst.FindStringSubmatch(text); len(m) > 1 {
 		cleaned := strings.ReplaceAll(m[1], ",", "")
 		if val, err := strconv.ParseFloat(cleaned, 64); err == nil && val > 0 {
 			return val, m[0]
@@ -237,8 +265,7 @@ func extractAmount(text string) (float64, string) {
 	}
 
 	// Fallback to standalone numbers, avoiding 4-digit years like 2024, 2025, 2026
-	numRe := regexp.MustCompile(`\b([0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]{1,2})?|[0-9]+(?:\.[0-9]{1,2})?)\b`)
-	matches := numRe.FindAllStringSubmatch(text, -1)
+	matches := reStandaloneNum.FindAllStringSubmatch(text, -1)
 	for _, match := range matches {
 		if len(match) > 1 {
 			cleaned := strings.ReplaceAll(match[1], ",", "")
@@ -348,14 +375,12 @@ func detectCategory(lower string) (string, float64) {
 
 func extractExplicitDate(text string, now time.Time) (string, bool) {
 	// ISO format: 2026-10-20
-	isoRe := regexp.MustCompile(`\b(20[2-3][0-9]-[0-1][0-9]-[0-3][0-9])\b`)
-	if m := isoRe.FindStringSubmatch(text); len(m) > 1 {
+	if m := reISODate.FindStringSubmatch(text); len(m) > 1 {
 		return m[1], true
 	}
 
 	// 20/10/2026 or 20-10-2026
-	slashRe := regexp.MustCompile(`\b([0-3]?[0-9])[-/.]([0-1]?[0-9])[-/.](20[2-3][0-9])\b`)
-	if m := slashRe.FindStringSubmatch(text); len(m) > 3 {
+	if m := reSlash.FindStringSubmatch(text); len(m) > 3 {
 		d, _ := strconv.Atoi(m[1])
 		mon, _ := strconv.Atoi(m[2])
 		y, _ := strconv.Atoi(m[3])
@@ -365,15 +390,10 @@ func extractExplicitDate(text string, now time.Time) (string, bool) {
 	}
 
 	// 20-Oct-2026 or 20 Oct 2026
-	textMonRe := regexp.MustCompile(`(?i)\b([0-3]?[0-9])[-/ ]?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[-/ ]?(20[2-3][0-9])?\b`)
-	if m := textMonRe.FindStringSubmatch(text); len(m) > 2 {
+	if m := reTextMon.FindStringSubmatch(text); len(m) > 2 {
 		d, _ := strconv.Atoi(m[1])
 		monStr := strings.ToLower(m[2])
-		months := map[string]int{
-			"jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,
-			"jul": 7, "aug": 8, "sep": 9, "oct": 10, "nov": 11, "dec": 12,
-		}
-		mon := months[monStr]
+		mon := monthIndex[monStr]
 		y := now.Year()
 		if len(m) > 3 && m[3] != "" {
 			y, _ = strconv.Atoi(m[3])
@@ -395,20 +415,20 @@ func extractCleanNote(text, amountRaw, category string) string {
 	}
 
 	// Remove common currency symbols
-	clean = regexp.MustCompile(`(?i)\b(ngn|usd|eur|gbp)\b|[₦$€£]`).ReplaceAllString(clean, " ")
+	clean = reCurrencyWord.ReplaceAllString(clean, " ")
 
 	// Remove relative date terms
-	clean = regexp.MustCompile(`(?i)\b(yesterday|today|tomorrow|last\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday))\b`).ReplaceAllString(clean, " ")
+	clean = reRelativeDate.ReplaceAllString(clean, " ")
 
 	// Remove filler prefixes
-	clean = regexp.MustCompile(`(?i)^\s*(i\s+)?(spent|paid\s+for|paid|bought|got|received|transferred|ordered|withdrew|deposited)\s+`).ReplaceAllString(clean, "")
+	clean = reFillerPrefix.ReplaceAllString(clean, "")
 
 	// Remove trailing/leading prepositions
-	clean = regexp.MustCompile(`(?i)\s+(with|via|using|from|through)\s+(my\s+)?[a-z0-9\s_-]+$`).ReplaceAllString(clean, "")
-	clean = regexp.MustCompile(`(?i)^\s*(on|for|at|to)\s+`).ReplaceAllString(clean, "")
+	clean = reTrailingPrep.ReplaceAllString(clean, "")
+	clean = reLeadingPrep.ReplaceAllString(clean, "")
 
 	clean = strings.TrimSpace(clean)
-	clean = regexp.MustCompile(`\s+`).ReplaceAllString(clean, " ")
+	clean = reCollapseSpace.ReplaceAllString(clean, " ")
 
 	if clean == "" {
 		switch category {
