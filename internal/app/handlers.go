@@ -3505,7 +3505,15 @@ func (app *App) HandleReceiptByIDAPI(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		_ = app.DB.LinkReceiptToTransaction(id, txID, username)
+		// The link is what sets receipt.transaction_id, which the
+		// already-converted guard relies on: if it fails silently the
+		// receipt stays unlinkable-free and the same receipt can be
+		// converted again, double-booking the expense.
+		if err := app.DB.LinkReceiptToTransaction(id, txID, username); err != nil {
+			log.Printf("request failed: %v", err)
+			jsonError(w, "transaction created but the receipt could not be linked", http.StatusInternalServerError)
+			return
+		}
 
 		jsonOK(w, map[string]any{
 			"success":        true,
