@@ -5772,12 +5772,18 @@ func (s *DBStore) GetCashFlowSettings(username string) (*CashFlowSettings, error
 		username,
 	).Scan(&safetyBuffer, &dailyBurn)
 
-	if err != nil {
+	// Only a missing row means "no settings yet": any other error (lock
+	// timeout, disk failure) must propagate instead of silently resetting
+	// the user's saved defaults, which feed the runway math downstream.
+	if err == sql.ErrNoRows {
 		return &CashFlowSettings{
 			Username:               username,
 			SafetyBuffer:           1000.0,
 			DiscretionaryDailyBurn: 0.0,
 		}, nil
+	}
+	if err != nil {
+		return nil, err
 	}
 
 	return &CashFlowSettings{
@@ -6344,13 +6350,18 @@ func (s *DBStore) GetAISettings(username string) (*AISettings, error) {
 		username,
 	).Scan(&provider, &apiKey, &model)
 
-	if err != nil {
+	// Only a missing row means "no settings yet"; propagate real DB errors
+	// instead of silently falling back to defaults.
+	if err == sql.ErrNoRows {
 		return &AISettings{
 			Username: username,
 			Provider: "hybrid",
 			APIKey:   "",
 			Model:    "",
 		}, nil
+	}
+	if err != nil {
+		return nil, err
 	}
 
 	return &AISettings{
