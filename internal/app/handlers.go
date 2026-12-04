@@ -36,8 +36,10 @@ type App struct {
 	signupLimiter *IPRateLimiter
 	// assistantLimiter is keyed by username, not IP: it meters the shared free AI key per account.
 	assistantLimiter *IPRateLimiter
-	assets           *assetStore
-	handler          http.Handler // Mux wrapped with response compression
+	// receiptScanLimiter meters disk-heavy receipt scans per account.
+	receiptScanLimiter *IPRateLimiter
+	assets             *assetStore
+	handler            http.Handler // Mux wrapped with response compression
 }
 
 // allowedExtensionOrigins returns the explicitly allowlisted browser-extension
@@ -155,13 +157,14 @@ func NewApp(db *DBStore) *App {
 	tmpl := template.Must(template.New("").Funcs(funcMap).ParseFS(embeddedFS, "templates/html/*.html"))
 
 	app := &App{
-		DB:               db,
-		Tmpl:             tmpl,
-		Mux:              http.NewServeMux(),
-		loginLimiter:     NewIPRateLimiter(20, time.Minute),    // max 20 login attempts per minute per IP
-		signupLimiter:    NewIPRateLimiter(10, 10*time.Minute), // max 10 signups per 10 minutes per IP
-		assistantLimiter: NewIPRateLimiter(30, 10*time.Minute), // max 30 assistant messages per 10 minutes per user
-		assets:           assets,
+		DB:                 db,
+		Tmpl:               tmpl,
+		Mux:                http.NewServeMux(),
+		loginLimiter:       NewIPRateLimiter(20, time.Minute),    // max 20 login attempts per minute per IP
+		signupLimiter:      NewIPRateLimiter(10, 10*time.Minute), // max 10 signups per 10 minutes per IP
+		assistantLimiter:   NewIPRateLimiter(30, 10*time.Minute), // max 30 assistant messages per 10 minutes per user
+		receiptScanLimiter: NewIPRateLimiter(10, time.Minute),    // max 10 receipt scans per minute per user (each writes up to ~10 MiB)
+		assets:             assets,
 	}
 	app.handler = withGzip(app.Mux)
 
@@ -3158,6 +3161,14 @@ func (app *App) HandleReceiptScanAPI(w http.ResponseWriter, r *http.Request) {
 	username, ok := app.getSessionUser(r)
 	if !ok {
 		jsonError(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	// Each accepted scan writes up to ~10 MiB with a unique filename, only
+	// removed when the receipt is deleted: meter per account so a loop of
+	// requests cannot fill the disk.
+	if !app.receiptScanLimiter.Allow(username) {
+		jsonError(w, "you're uploading receipts too quickly, please wait a few minutes", http.StatusTooManyRequests)
 		return
 	}
 
