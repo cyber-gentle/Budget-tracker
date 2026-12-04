@@ -2083,6 +2083,11 @@ func (s *DBStore) PaySubscription(id int, username string) (*Subscription, error
 	if err != nil {
 		return nil, fmt.Errorf("subscription not found: %w", err)
 	}
+	// Only active subscriptions can be paid: charging a cancelled or paused
+	// subscription records a phantom expense and resurrects its due date.
+	if sub.Status != "active" {
+		return nil, fmt.Errorf("subscription is %s and cannot be paid", sub.Status)
+	}
 
 	// 1. Record expense transaction
 	txNote := fmt.Sprintf("%s (%s bill)", sub.Name, sub.BillingCycle)
