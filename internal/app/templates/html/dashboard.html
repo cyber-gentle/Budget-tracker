@@ -3601,7 +3601,7 @@
             if (mobSavVal) mobSavVal.textContent = fmtCompact(s.this_month_savings || 0);
             const mobSavBadge = document.getElementById('mob-savings-badge');
             if (mobSavBadge) {
-                const dir = s.savings_mom_dir === 'up' ? '' : '';
+                const dir = s.savings_mom_dir === 'up' ? '↑' : '↓';
                 const color = s.savings_mom_dir === 'up' ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400';
                 mobSavBadge.className = `mt-1 flex items-center gap-1 text-[11px] font-semibold truncate ${color}`;
                 mobSavBadge.innerHTML = `<span>${dir} ${(s.savings_mom_pct || 0).toFixed(1)}% vs ${s.prev_month_name || 'last mo'}</span>`;
@@ -3612,7 +3612,7 @@
             if (mobDailyVal) mobDailyVal.textContent = fmtCompact(s.daily_average || 0);
             const mobDailyBadge = document.getElementById('mob-daily-badge');
             if (mobDailyBadge) {
-                const dir = s.daily_avg_mom_dir === 'up' ? '' : '';
+                const dir = s.daily_avg_mom_dir === 'up' ? '↑' : '↓';
                 const color = s.daily_avg_mom_dir === 'down' ? 'text-rose-700 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400';
                 mobDailyBadge.className = `mt-1 flex items-center gap-1 text-[11px] font-semibold truncate ${color}`;
                 mobDailyBadge.innerHTML = `<span>${dir} ${(s.daily_avg_mom_pct || 0).toFixed(1)}% vs ${s.prev_month_name || 'last mo'}</span>`;
