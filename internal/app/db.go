@@ -848,8 +848,7 @@ func (s *DBStore) GetTransactions(username string) ([]Transaction, error) {
 		var t Transaction
 		var rawTags string
 		if err := rows.Scan(&t.ID, &t.Amount, &t.Category, &t.Note, &t.Date, &t.Type, &rawTags, &t.AccountID, &t.AccountName, &t.AccountIcon, &t.ReceiptURL); err != nil {
-			log.Printf("scan error: %v", err)
-			continue
+			return nil, fmt.Errorf("scan transaction: %w", err)
 		}
 		t.Tags = rawTags
 		if rawTags != "" {
@@ -880,11 +879,12 @@ func (s *DBStore) GetPopularTags(username string) ([]string, error) {
 	counts := make(map[string]int)
 	for rows.Next() {
 		var raw string
-		if err := rows.Scan(&raw); err == nil {
-			_, list := parseTags(raw)
-			for _, tag := range list {
-				counts[tag]++
-			}
+		if err := rows.Scan(&raw); err != nil {
+			return nil, err
+		}
+		_, list := parseTags(raw)
+		for _, tag := range list {
+			counts[tag]++
 		}
 	}
 	if err := rows.Err(); err != nil {
@@ -928,9 +928,10 @@ func (s *DBStore) GetBudgets(username string) (map[string]float64, error) {
 	for rows.Next() {
 		var cat string
 		var limit float64
-		if err := rows.Scan(&cat, &limit); err == nil {
-			budgets[cat] = limit
+		if err := rows.Scan(&cat, &limit); err != nil {
+			return nil, err
 		}
+		budgets[cat] = limit
 	}
 	if err := rows.Err(); err != nil {
 		rows.Close()
@@ -969,13 +970,14 @@ func (s *DBStore) CalculateTotals(username string) (income, expense, balance flo
 	for rows.Next() {
 		var t string
 		var total float64
-		if err := rows.Scan(&t, &total); err == nil {
-			switch t {
-			case "income":
-				income = total
-			case "expense":
-				expense = total
-			}
+		if err := rows.Scan(&t, &total); err != nil {
+			return 0, 0, 0, err
+		}
+		switch t {
+		case "income":
+			income = total
+		case "expense":
+			expense = total
 		}
 	}
 	if err := rows.Err(); err != nil {
@@ -1006,9 +1008,10 @@ func (s *DBStore) GetCurrentMonthSpending(username string) (map[string]float64, 
 	for rows.Next() {
 		var cat string
 		var amt float64
-		if err := rows.Scan(&cat, &amt); err == nil {
-			res[cat] = amt
+		if err := rows.Scan(&cat, &amt); err != nil {
+			return nil, err
 		}
+		res[cat] = amt
 	}
 	if err := rows.Err(); err != nil {
 		rows.Close()
@@ -1670,8 +1673,7 @@ func (s *DBStore) GetDebts(username string) ([]Debt, *DebtSummary, error) {
 		var d Debt
 		var dueDate sql.NullTime
 		if err := rows.Scan(&d.ID, &d.Username, &d.PersonName, &d.Amount, &d.AmountPaid, &d.Type, &dueDate, &d.Note, &d.Status, &d.CreatedAt); err != nil {
-			log.Printf("scan debt error: %v", err)
-			continue
+			return nil, nil, fmt.Errorf("scan debt: %w", err)
 		}
 		if dueDate.Valid {
 			t := dueDate.Time
@@ -2805,7 +2807,7 @@ func (s *DBStore) GetCategories(username string) ([]Category, error) {
 	for rows.Next() {
 		var cat Category
 		if err := rows.Scan(&cat.ID, &cat.Username, &cat.Name, &cat.Slug, &cat.Type, &cat.Color, &cat.Emoji, &cat.IsDefault, &cat.CreatedAt); err != nil {
-			continue
+			return nil, err
 		}
 		cat.Label = cat.Name
 		cat.Key = cat.Slug
@@ -3027,7 +3029,7 @@ func (s *DBStore) GetAccounts(username string) ([]Account, error) {
 	for rows.Next() {
 		var a Account
 		if err := rows.Scan(&a.ID, &a.Username, &a.Name, &a.Type, &a.Currency, &a.InitialBalance, &a.Color, &a.Icon, &a.IsDefault, &a.CreatedAt); err != nil {
-			continue
+			return nil, err
 		}
 		if a.IsDefault && defaultAccID == 0 {
 			defaultAccID = a.ID
@@ -3463,7 +3465,7 @@ func (s *DBStore) GetAccountTransfers(username string, limit int) ([]AccountTran
 		var tr AccountTransfer
 		if err := rows.Scan(&tr.ID, &tr.Username, &tr.FromAccountID, &tr.FromAccountName, &tr.FromAccountIcon,
 			&tr.ToAccountID, &tr.ToAccountName, &tr.ToAccountIcon, &tr.Amount, &tr.Note, &tr.Date, &tr.CreatedAt); err != nil {
-			continue
+			return []AccountTransfer{}, err
 		}
 		transfers = append(transfers, tr)
 	}
@@ -4275,8 +4277,7 @@ func (s *DBStore) GetSplits(username string) ([]SplitExpense, error) {
 		var sp SplitExpense
 		var payerIsUserInt int
 		if err := rows.Scan(&sp.ID, &sp.Username, &sp.Title, &sp.TotalAmount, &sp.PayerName, &payerIsUserInt, &sp.Category, &sp.Date, &sp.SplitType, &sp.Note, &sp.CreatedAt); err != nil {
-			log.Printf("scan split error: %v", err)
-			continue
+			return nil, err
 		}
 		sp.PayerIsUser = (payerIsUserInt == 1)
 		sp.DateFmt = sp.Date.Format("2006-01-02")
@@ -4361,7 +4362,7 @@ func (s *DBStore) getSplitParticipantsLocked(splitID int) ([]SplitParticipant, e
 		var isUserInt int
 		var debtID sql.NullInt64
 		if err := rows.Scan(&p.ID, &p.SplitID, &p.Username, &p.Name, &p.ShareAmount, &isUserInt, &debtID, &p.Status); err != nil {
-			continue
+			return nil, err
 		}
 		p.IsUser = (isUserInt == 1)
 		if debtID.Valid {
@@ -4436,7 +4437,7 @@ func (s *DBStore) GetSettlementOverview(username string) (*SettlementOverview, e
 		var d Debt
 		var dueDate sql.NullTime
 		if err := rows.Scan(&d.ID, &d.Username, &d.PersonName, &d.Amount, &d.AmountPaid, &d.Type, &dueDate, &d.Note, &d.Status, &d.CreatedAt); err != nil {
-			continue
+			return nil, err
 		}
 		if dueDate.Valid {
 			t := dueDate.Time
@@ -4873,7 +4874,7 @@ func (s *DBStore) GetCustomAssetLiabilities(username string) ([]CustomAssetLiabi
 	for rows.Next() {
 		var it CustomAssetLiability
 		if err := rows.Scan(&it.ID, &it.Username, &it.Name, &it.Type, &it.Category, &it.Amount, &it.Institution, &it.Notes, &it.UpdatedAt, &it.CreatedAt); err != nil {
-			continue
+			return nil, err
 		}
 		list = append(list, it)
 	}
@@ -5593,8 +5594,7 @@ func (s *DBStore) GetReceipts(username string) ([]Receipt, ReceiptSummary, error
 			&r.TotalAmount, &r.TaxAmount, &r.TipAmount, &rDate,
 			&r.SuggestedCategory, &r.RawOCRText, &r.Status, &r.TransactionID, &r.CreatedAt,
 		); err != nil {
-			log.Printf("receipt scan error: %v", err)
-			continue
+			return nil, ReceiptSummary{}, fmt.Errorf("scan receipt: %w", err)
 		}
 		r.ReceiptDate = &rDate
 		r.ReceiptDateStr = rDate.Format("2006-01-02")
