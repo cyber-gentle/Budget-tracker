@@ -365,6 +365,9 @@ func TestNonFiniteMoneyRejected(t *testing.T) {
 		if _, err := db.CreateSplitExpense("alice", "NaN split", "food", "", v, time.Now(), "You", true, "equal", splitParts, false, 0); err == nil {
 			t.Fatalf("CreateSplitExpense accepted %v", v)
 		}
+		if _, err := db.AddCustomAssetLiability("alice", CustomAssetLiability{Name: "NaN item", Category: "asset", Amount: v}); err == nil {
+			t.Fatalf("AddCustomAssetLiability accepted %v", v)
+		}
 	}
 
 	// The surviving goal row must still hold a clean number.

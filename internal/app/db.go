@@ -4714,6 +4714,9 @@ func (s *DBStore) AddCustomAssetLiability(username string, item CustomAssetLiabi
 			item.Category = "loan"
 		}
 	}
+	if !validMoney(item.Amount) {
+		return nil, fmt.Errorf("invalid amount")
+	}
 	if item.Amount < 0 {
 		item.Amount = math.Abs(item.Amount)
 	}
@@ -4753,6 +4756,9 @@ func (s *DBStore) UpdateCustomAssetLiability(username string, id int, item Custo
 		} else {
 			item.Category = "loan"
 		}
+	}
+	if !validMoney(item.Amount) {
+		return nil, fmt.Errorf("invalid amount")
 	}
 	if item.Amount < 0 {
 		item.Amount = math.Abs(item.Amount)
