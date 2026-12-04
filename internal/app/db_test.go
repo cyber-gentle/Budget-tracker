@@ -118,6 +118,27 @@ func TestNetWorthSnapshotUpsertsPerDay(t *testing.T) {
 	}
 }
 
+// A case-variant of an existing username must be rejected with the
+// friendly message, not a raw UNIQUE constraint error: the primary key is
+// case-sensitive but login matches case-insensitively, so "Bob" and "bob"
+// collide semantically and the insert is where the duplicate surfaces.
+func TestSignupCaseVariantRejected(t *testing.T) {
+	store, err := NewDBStore("file:"+filepath.Join(t.TempDir(), "case.db"), "")
+	if err != nil {
+		t.Fatalf("failed to init db: %v", err)
+	}
+	if err := store.Signup("TestUser", "test@example.com", "securepass123"); err != nil {
+		t.Fatal(err)
+	}
+	err = store.Signup("testuser", "other@example.com", "anotherpass")
+	if err == nil {
+		t.Fatal("case-variant username accepted")
+	}
+	if err.Error() != "username already taken" {
+		t.Fatalf("got %q, want the friendly message", err)
+	}
+}
+
 func TestDBFlow(t *testing.T) {
 	tmpDir := t.TempDir()
 	dbPath := "file:" + filepath.Join(tmpDir, "test.db")

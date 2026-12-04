@@ -424,6 +424,17 @@ func (s *DBStore) Signup(username, email, password string, optFullName ...string
 	_, err = s.db.Exec("INSERT INTO users (username, full_name, email, password, currency, created_at) VALUES (?, ?, ?, ?, '₦', ?)",
 		username, fullName, email, hash, time.Now())
 	if err != nil {
+		// The pre-checks above are advisory: a concurrent signup, or a
+		// case-variant username (the PK is case-sensitive but login matches
+		// case-insensitively, so "Bob" and "bob" collide), loses the race
+		// and surfaces as a raw constraint error. Map it to the same
+		// friendly messages.
+		if strings.Contains(err.Error(), "users.username") {
+			return fmt.Errorf("username already taken")
+		}
+		if strings.Contains(err.Error(), "users.email") {
+			return fmt.Errorf("email address already in use")
+		}
 		return err
 	}
 	// Create the starter wallets now rather than racing to create them on first page load.
