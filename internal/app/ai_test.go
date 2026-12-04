@@ -2,6 +2,21 @@ package app
 
 import "testing"
 
+// Title-casing must not split multi-byte characters: the old code sliced the
+// first byte of the word, producing invalid UTF-8 for descriptions containing
+// accented or CJK characters.
+func TestCapitalizeTitleKeepsRunesIntact(t *testing.T) {
+	got := capitalizeTitle("café latte run")
+	if want := "Café Latte Run"; got != want {
+		t.Fatalf("capitalizeTitle = %q, want %q", got, want)
+	}
+	for _, r := range got {
+		if r == 0xFFFD {
+			t.Fatalf("capitalizeTitle produced a replacement rune: %q", got)
+		}
+	}
+}
+
 func TestCurrencyAmountParsing(t *testing.T) {
 	for _, tc := range []struct {
 		text   string

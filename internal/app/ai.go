@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 // ParsedAITransaction represents the extracted financial transaction details.
@@ -454,7 +455,11 @@ func capitalizeTitle(s string) string {
 		if i > 0 && smallWords[lower] {
 			words[i] = lower
 		} else {
-			words[i] = strings.ToUpper(lower[:1]) + lower[1:]
+			// Decode the first rune instead of slicing one byte: a
+			// multi-byte character (e.g. "émoji café") would otherwise be
+			// split mid-rune, corrupting the description with invalid UTF-8.
+			r, size := utf8.DecodeRuneInString(lower)
+			words[i] = strings.ToUpper(string(r)) + lower[size:]
 		}
 	}
 	return strings.Join(words, " ")
