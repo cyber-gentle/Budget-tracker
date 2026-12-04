@@ -49,6 +49,48 @@ func TestGetCurrentMonthSpendingIncludesMonthStart(t *testing.T) {
 	}
 }
 
+// Updating a nonexistent or foreign row must fail: the three Update*
+// functions previously reported success (returning a fabricated entity)
+// because RowsAffected was never checked.
+func TestUpdatesOfMissingRowsFail(t *testing.T) {
+	store, err := NewDBStore("file:"+filepath.Join(t.TempDir(), "missing.db"), "")
+	if err != nil {
+		t.Fatalf("failed to init db: %v", err)
+	}
+	username := "missing_user"
+	_ = store.Signup(username, "missing@example.com", "pass12345")
+	if err := store.Signup("other_user", "other@example.com", "pass12345"); err != nil {
+		t.Fatal(err)
+	}
+
+	due := time.Now().AddDate(0, 0, 5)
+	if _, err := store.UpdateSubscription(9999, username, "X", 100, "", "monthly", due, ""); err == nil {
+		t.Fatal("UpdateSubscription reported success for a missing subscription")
+	}
+	if _, err := store.UpdateGoal(9999, username, "X", 100, nil, "", "", "", ""); err == nil {
+		t.Fatal("UpdateGoal reported success for a missing goal")
+	}
+	if err := store.UpdateRecurringIncome(9999, username, "X", "monthly", "", "", 100, due); err == nil {
+		t.Fatal("UpdateRecurringIncome reported success for a missing income")
+	}
+
+	// Updating another user's row must fail the same way.
+	sub, err := store.AddSubscription(username, "Netflix", 100, "bills", "monthly", due)
+	if err != nil {
+		t.Fatal(err)
+	}
+	goal, err := store.CreateGoal(username, "Trip", 1000, nil, "", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.UpdateSubscription(sub.ID, "other_user", "Hacked", 100, "", "monthly", due, ""); err == nil {
+		t.Fatal("UpdateSubscription allowed updating another user's subscription")
+	}
+	if _, err := store.UpdateGoal(goal.ID, "other_user", "Hacked", 100, nil, "", "", "", ""); err == nil {
+		t.Fatal("UpdateGoal allowed updating another user's goal")
+	}
+}
+
 func TestDBFlow(t *testing.T) {
 	tmpDir := t.TempDir()
 	dbPath := "file:" + filepath.Join(tmpDir, "test.db")
