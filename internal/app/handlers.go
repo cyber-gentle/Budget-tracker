@@ -1342,6 +1342,15 @@ func jsonOK(w http.ResponseWriter, data any) {
 	json.NewEncoder(w).Encode(data)
 }
 
+// jsonCreated is jsonOK for 201 responses: the status must be sent together
+// with the headers — setting Content-Type after WriteHeader is a no-op and
+// net/http sniffs the JSON body as text/plain.
+func jsonCreated(w http.ResponseWriter, data any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	json.NewEncoder(w).Encode(data)
+}
+
 func jsonError(w http.ResponseWriter, msg string, code int) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)
@@ -1486,8 +1495,7 @@ func (app *App) HandleDebtsAPI(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		w.WriteHeader(http.StatusCreated)
-		jsonOK(w, debt)
+		jsonCreated(w, debt)
 
 	default:
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -1717,8 +1725,7 @@ func (app *App) HandleSubscriptionsAPI(w http.ResponseWriter, r *http.Request) {
 		}
 		sub.AmountFmt = formatMoney(sub.Amount, curr)
 
-		w.WriteHeader(http.StatusCreated)
-		jsonOK(w, sub)
+		jsonCreated(w, sub)
 
 	default:
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -1930,8 +1937,7 @@ func (app *App) HandleGoalsAPI(w http.ResponseWriter, r *http.Request) {
 		goal.SavedFmt = formatMoney(goal.SavedAmount, curr)
 		goal.RemainingFmt = formatMoney(goal.Remaining, curr)
 
-		w.WriteHeader(http.StatusCreated)
-		jsonOK(w, goal)
+		jsonCreated(w, goal)
 
 	default:
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -2180,8 +2186,7 @@ func (app *App) HandleCategoriesAPI(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		w.WriteHeader(http.StatusCreated)
-		jsonOK(w, cat)
+		jsonCreated(w, cat)
 
 	default:
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -2394,8 +2399,7 @@ func (app *App) HandleAccountsAPI(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		w.WriteHeader(http.StatusCreated)
-		jsonOK(w, acc)
+		jsonCreated(w, acc)
 
 	default:
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -2612,8 +2616,7 @@ func (app *App) HandleAccountTransferAPI(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	w.WriteHeader(http.StatusCreated)
-	jsonOK(w, tr)
+	jsonCreated(w, tr)
 }
 
 func (app *App) HandleAccountTransfersListAPI(w http.ResponseWriter, r *http.Request) {
@@ -2724,8 +2727,7 @@ func (app *App) HandleSplitsAPI(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		w.WriteHeader(http.StatusCreated)
-		jsonOK(w, split)
+		jsonCreated(w, split)
 
 	default:
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -2954,9 +2956,7 @@ func (app *App) HandleCustomAssetLiabilityAPI(w http.ResponseWriter, r *http.Req
 			return
 		}
 
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusCreated)
-		_ = json.NewEncoder(w).Encode(map[string]any{"success": true, "item": saved})
+		jsonCreated(w, map[string]any{"success": true, "item": saved})
 
 	default:
 		jsonError(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -3357,9 +3357,7 @@ func (app *App) HandleReceiptScanAPI(w http.ResponseWriter, r *http.Request) {
 	}
 
 	saved = true
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusCreated)
-	_ = json.NewEncoder(w).Encode(map[string]any{
+	jsonCreated(w, map[string]any{
 		"success": true,
 		"receipt": receipt,
 		"parsed":  parsed,
@@ -3796,8 +3794,7 @@ func (app *App) HandleForecastIncomesAPI(w http.ResponseWriter, r *http.Request)
 			return
 		}
 
-		w.WriteHeader(http.StatusCreated)
-		jsonOK(w, income)
+		jsonCreated(w, income)
 
 	default:
 		jsonError(w, "method not allowed", http.StatusMethodNotAllowed)
