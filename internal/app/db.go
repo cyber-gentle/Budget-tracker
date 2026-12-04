@@ -4162,6 +4162,16 @@ func (s *DBStore) CreateSplitExpense(
 		}
 	}
 
+	// The user's share transaction is inserted directly with the caller's
+	// account_id, so validate ownership here like every other money writer
+	// does — otherwise a split could be attributed to another user's account
+	// and skew its balance and account-filtered reports.
+	if logTx && payerIsUser && userShare > 0 && accountID != 0 {
+		if err := s.checkAccountOwnership(username, accountID); err != nil {
+			return nil, err
+		}
+	}
+
 	// Insert participants and corresponding IOUs/Debts
 	for _, p := range participants {
 		isUserInt := 0
@@ -4475,6 +4485,16 @@ func (s *DBStore) GetSettlementOverview(username string) (*SettlementOverview, e
 
 // SettleContactDebts simplifies or completes settlement with a contact.
 func (s *DBStore) SettleContactDebts(username, contactName, mode string, accountID int, logTx bool) (*SettlementResult, error) {
+
+	// The settlement transaction is inserted directly with the caller's
+	// account_id, so validate ownership up front like every other money
+	// writer does — otherwise a settlement could be attributed to another
+	// user's account.
+	if logTx && accountID != 0 {
+		if err := s.checkAccountOwnership(username, accountID); err != nil {
+			return nil, err
+		}
+	}
 
 	tx, err := s.db.Begin()
 	if err != nil {
