@@ -1316,6 +1316,10 @@
     <!-- ─── Mobile More Navigation Drawer / Sheet ───────────────────────────── -->
     {{template "more-sheet" (layout "forecast" .)}}
 
+    <!-- icons.js must load before the inline script above: the server-rendered
+         forecast path calls updateUI synchronously, which renders the events
+         feed with SpendlyIcons — loading icons.js after the inline script
+         crashed that path with a ReferenceError. -->
     <script src="{{asset "/static/js/icons.js"}}"></script>
     <script src="{{asset "/static/js/layout.js"}}"></script>
     <script src="{{asset "/static/js/export.js"}}"></script>
