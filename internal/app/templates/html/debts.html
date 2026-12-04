@@ -849,6 +849,15 @@
             return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         }
 
+        // Safe way to pass a string into an inline onclick JS context:
+        // JSON.stringify quotes and escapes it for JS, escapeHtml then
+        // escapes the double quotes for the surrounding HTML attribute.
+        // escapeHtml alone is not enough — entities decode before JS runs,
+        // so a single quote would break the string and allow injection.
+        function jsArg(s) {
+            return escapeHtml(JSON.stringify(String(s ?? '')));
+        }
+
         // ─── Add / Edit Modal Logic ──────────────────────────────────────────
         const debtModal = document.getElementById('debt-modal');
         const debtForm = document.getElementById('debt-form');
@@ -1618,13 +1627,13 @@
                     <!-- Action Controls -->
                     <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
                         ${hasMutual ? `
-                            <button type="button" onclick="simplifyOffset('${escapeHtml(c.contact_name)}')" class="w-full py-2.5 px-3 text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5">
+                            <button type="button" onclick="simplifyOffset(${jsArg(c.contact_name)})" class="w-full py-2.5 px-3 text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5-5"/></svg>
                                 <span>Simplify & Offset (${fmtMoney(offsetAmt)})</span>
                             </button>
                         ` : ''}
 
-                        <button type="button" onclick="openSettleModal('${escapeHtml(c.contact_name)}', ${net}, ${hasMutual})" class="w-full py-2.5 px-3 text-xs font-semibold btn-primary rounded-xl transition-all shadow-sm cursor-pointer flex items-center justify-center gap-1.5">
+                        <button type="button" onclick="openSettleModal(${jsArg(c.contact_name)}, ${net}, ${hasMutual})" class="w-full py-2.5 px-3 text-xs font-semibold btn-primary rounded-xl transition-all shadow-sm cursor-pointer flex items-center justify-center gap-1.5">
                             <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
                             <span>Settle Up (${fmtMoney(Math.abs(net))})</span>
                         </button>
