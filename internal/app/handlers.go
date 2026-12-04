@@ -692,14 +692,10 @@ func (app *App) HandleTransactions(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		txDate := time.Now()
-		if dateStr != "" {
-			parsedDate, dateOK := parseFormDate(dateStr)
-			if !dateOK {
-				jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
-				return
-			}
-			txDate = parsedDate
+		txDate, dateOK := formDateOrNow(dateStr)
+		if !dateOK {
+			jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
+			return
 		}
 
 		tags := strings.TrimSpace(r.FormValue("tags"))
@@ -1123,6 +1119,30 @@ func parseFormDate(s string) (time.Time, bool) {
 	return time.Date(parsed.Year(), parsed.Month(), parsed.Day(), now.Hour(), now.Minute(), now.Second(), 0, time.Local), true
 }
 
+// optFormDate parses an optional YYYY-MM-DD value into a pointer date: nil
+// when the value is empty, ok=false when it is invalid. It replaces the
+// declare-pointer / parse / assign dance repeated at every optional-date
+// handler.
+func optFormDate(s string) (*time.Time, bool) {
+	if strings.TrimSpace(s) == "" {
+		return nil, true
+	}
+	t, ok := parseFormDate(s)
+	if !ok {
+		return nil, false
+	}
+	return &t, true
+}
+
+// formDateOrNow parses an optional YYYY-MM-DD value, defaulting to the
+// current time when empty; ok is false when the value is invalid.
+func formDateOrNow(s string) (time.Time, bool) {
+	if strings.TrimSpace(s) == "" {
+		return time.Now(), true
+	}
+	return parseFormDate(s)
+}
+
 // csvSafeCell neutralizes spreadsheet formula injection: a CSV cell starting
 // with =, +, -, @ or tab executes as a formula when the export is opened in
 // Excel or Sheets (e.g. =HYPERLINK(...) exfiltrates data, =cmd|... runs
@@ -1482,14 +1502,10 @@ func (app *App) HandleDebtsAPI(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		var dueDate *time.Time
-		if dueDateStr != "" {
-			parsedDate, dateOK := parseFormDate(dueDateStr)
-			if !dateOK {
-				jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
-				return
-			}
-			dueDate = &parsedDate
+		dueDate, dateOK := optFormDate(dueDateStr)
+		if !dateOK {
+			jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
+			return
 		}
 
 		debt, err := app.DB.CreateDebt(username, personName, debtType, amount, dueDate, note)
@@ -1543,14 +1559,10 @@ func (app *App) HandleDebtByID(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		paymentDate := time.Now()
-		if paymentDateStr != "" {
-			parsedDate, dateOK := parseFormDate(paymentDateStr)
-			if !dateOK {
-				jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
-				return
-			}
-			paymentDate = parsedDate
+		paymentDate, dateOK := formDateOrNow(paymentDateStr)
+		if !dateOK {
+			jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
+			return
 		}
 
 		logTxn := true
@@ -1599,14 +1611,10 @@ func (app *App) HandleDebtByID(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		var dueDate *time.Time
-		if dueDateStr != "" {
-			parsedDate, dateOK := parseFormDate(dueDateStr)
-			if !dateOK {
-				jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
-				return
-			}
-			dueDate = &parsedDate
+		dueDate, dateOK := optFormDate(dueDateStr)
+		if !dateOK {
+			jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
+			return
 		}
 
 		if err := app.DB.UpdateDebt(id, username, personName, debtType, amount, dueDate, note); err != nil {
@@ -1711,14 +1719,10 @@ func (app *App) HandleSubscriptionsAPI(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		nextDueDate := time.Now()
-		if nextDueDateStr != "" {
-			parsedDate, dateOK := parseFormDate(nextDueDateStr)
-			if !dateOK {
-				jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
-				return
-			}
-			nextDueDate = parsedDate
+		nextDueDate, dateOK := formDateOrNow(nextDueDateStr)
+		if !dateOK {
+			jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
+			return
 		}
 
 		sub, err := app.DB.AddSubscription(username, name, amount, category, billingCycle, nextDueDate)
@@ -1806,14 +1810,10 @@ func (app *App) HandleSubscriptionByID(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		nextDueDate := time.Now()
-		if nextDueDateStr != "" {
-			parsedDate, dateOK := parseFormDate(nextDueDateStr)
-			if !dateOK {
-				jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
-				return
-			}
-			nextDueDate = parsedDate
+		nextDueDate, dateOK := formDateOrNow(nextDueDateStr)
+		if !dateOK {
+			jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
+			return
 		}
 
 		sub, err := app.DB.UpdateSubscription(id, username, name, amount, category, billingCycle, nextDueDate, status)
@@ -1921,14 +1921,10 @@ func (app *App) HandleGoalsAPI(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		var targetDate *time.Time
-		if targetDateStr != "" {
-			parsedDate, dateOK := parseFormDate(targetDateStr)
-			if !dateOK {
-				jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
-				return
-			}
-			targetDate = &parsedDate
+		targetDate, dateOK := optFormDate(targetDateStr)
+		if !dateOK {
+			jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
+			return
 		}
 
 		goal, err := app.DB.CreateGoal(username, name, targetAmount, targetDate, emoji, color, category)
@@ -2085,14 +2081,10 @@ func (app *App) HandleGoalByID(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		var targetDate *time.Time
-		if targetDateStr != "" {
-			parsedDate, dateOK := parseFormDate(targetDateStr)
-			if !dateOK {
-				jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
-				return
-			}
-			targetDate = &parsedDate
+		targetDate, dateOK := optFormDate(targetDateStr)
+		if !dateOK {
+			jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
+			return
 		}
 
 		goal, err := app.DB.UpdateGoal(id, username, name, targetAmount, targetDate, emoji, color, category, status)
@@ -2603,14 +2595,10 @@ func (app *App) HandleAccountTransferAPI(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	txDate := time.Now()
-	if dateStr != "" {
-		parsedDate, dateOK := parseFormDate(dateStr)
-		if !dateOK {
-			jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
-			return
-		}
-		txDate = parsedDate
+	txDate, dateOK := formDateOrNow(dateStr)
+	if !dateOK {
+		jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
+		return
 	}
 
 	tr, err := app.DB.CreateAccountTransfer(username, fromID, toID, amount, note, txDate)
@@ -2707,17 +2695,10 @@ func (app *App) HandleSplitsAPI(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		var dt time.Time
-		if req.Date != "" {
-			parsedDate, dateOK := parseFormDate(req.Date)
-			if !dateOK {
-				jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
-				return
-			}
-			dt = parsedDate
-		}
-		if dt.IsZero() {
-			dt = time.Now()
+		dt, dateOK := formDateOrNow(req.Date)
+		if !dateOK {
+			jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
+			return
 		}
 
 		split, err := app.DB.CreateSplitExpense(
@@ -3788,14 +3769,10 @@ func (app *App) HandleForecastIncomesAPI(w http.ResponseWriter, r *http.Request)
 			return
 		}
 
-		payDate := time.Now()
-		if req.NextPayDate != "" {
-			parsedDate, dateOK := parseFormDate(req.NextPayDate)
-			if !dateOK {
-				jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
-				return
-			}
-			payDate = parsedDate
+		payDate, dateOK := formDateOrNow(req.NextPayDate)
+		if !dateOK {
+			jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
+			return
 		}
 
 		income, err := app.DB.CreateRecurringIncome(username, req.Name, req.Frequency, req.Category, req.Amount, payDate)
@@ -3852,14 +3829,10 @@ func (app *App) HandleForecastIncomeByIDAPI(w http.ResponseWriter, r *http.Reque
 			return
 		}
 
-		payDate := time.Now()
-		if req.NextPayDate != "" {
-			parsedDate, dateOK := parseFormDate(req.NextPayDate)
-			if !dateOK {
-				jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
-				return
-			}
-			payDate = parsedDate
+		payDate, dateOK := formDateOrNow(req.NextPayDate)
+		if !dateOK {
+			jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
+			return
 		}
 
 		if err := app.DB.UpdateRecurringIncome(id, username, req.Name, req.Frequency, req.Category, req.Status, req.Amount, payDate); err != nil {
