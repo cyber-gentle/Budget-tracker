@@ -2688,7 +2688,7 @@ func (app *App) HandleSplitsAPI(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 
-		if req.Title == "" || req.TotalAmount <= 0 {
+		if req.Title == "" || !validMoney(req.TotalAmount) || req.TotalAmount <= 0 {
 			jsonError(w, "title and total amount must be specified", http.StatusBadRequest)
 			return
 		}
@@ -2939,8 +2939,8 @@ func (app *App) HandleCustomAssetLiabilityAPI(w http.ResponseWriter, r *http.Req
 			jsonError(w, "name is required", http.StatusBadRequest)
 			return
 		}
-		if item.Amount < 0 {
-			jsonError(w, "amount cannot be negative", http.StatusBadRequest)
+		if !validMoney(item.Amount) || item.Amount < 0 {
+			jsonError(w, "amount must be a finite, non-negative number", http.StatusBadRequest)
 			return
 		}
 
@@ -2994,6 +2994,11 @@ func (app *App) HandleCustomAssetLiabilityByIDAPI(w http.ResponseWriter, r *http
 			item.Institution = r.FormValue("institution")
 			item.Notes = r.FormValue("notes")
 			item.Amount, _ = parseMoney(r.FormValue("amount"))
+		}
+
+		if !validMoney(item.Amount) || item.Amount < 0 {
+			jsonError(w, "amount must be a finite, non-negative number", http.StatusBadRequest)
+			return
 		}
 
 		saved, err := app.DB.UpdateCustomAssetLiability(username, id, item)
@@ -3254,6 +3259,10 @@ func (app *App) HandleReceiptScanAPI(w http.ResponseWriter, r *http.Request) {
 		manualMerchant = req.Merchant
 		manualAmount = req.Amount
 		manualCategory = req.Category
+		if manualAmount != 0 && !validMoney(manualAmount) {
+			jsonError(w, "invalid amount", http.StatusBadRequest)
+			return
+		}
 		originalFilename = filepath.Base(req.Filename)
 		if originalFilename == "" || originalFilename == "." {
 			originalFilename = "scanned_receipt.jpg"
@@ -3422,6 +3431,10 @@ func (app *App) HandleReceiptByIDAPI(w http.ResponseWriter, r *http.Request) {
 		}
 
 		amount := req.Amount
+		if !validMoney(amount) {
+			jsonError(w, "invalid amount", http.StatusBadRequest)
+			return
+		}
 		if amount <= 0 {
 			amount = receipt.TotalAmount
 		}
@@ -3652,6 +3665,12 @@ func (app *App) HandleForecastSimulateAPI(w http.ResponseWriter, r *http.Request
 		jsonError(w, "invalid request body", http.StatusBadRequest)
 		return
 	}
+	if !validMoney(params.PlannedExpenseAmount) || params.PlannedExpenseAmount < 0 ||
+		!validMoney(params.IncomeChangeMonthly) ||
+		math.IsNaN(params.DiscretionarySpendPct) {
+		jsonError(w, "invalid simulation parameters", http.StatusBadRequest)
+		return
+	}
 
 	forecast, err := app.DB.GenerateCashFlowForecast(username, params)
 	if err != nil {
@@ -3687,6 +3706,10 @@ func (app *App) HandleForecastSettingsAPI(w http.ResponseWriter, r *http.Request
 		}
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			jsonError(w, "invalid json payload", http.StatusBadRequest)
+			return
+		}
+		if !validMoney(req.SafetyBuffer) || !validMoney(req.DiscretionaryDailyBurn) || req.DiscretionaryDailyBurn < 0 {
+			jsonError(w, "invalid amounts", http.StatusBadRequest)
 			return
 		}
 
@@ -3739,7 +3762,7 @@ func (app *App) HandleForecastIncomesAPI(w http.ResponseWriter, r *http.Request)
 			jsonError(w, "income stream name is required", http.StatusBadRequest)
 			return
 		}
-		if req.Amount <= 0 {
+		if !validMoney(req.Amount) || req.Amount <= 0 {
 			jsonError(w, "amount must be greater than zero", http.StatusBadRequest)
 			return
 		}
@@ -3801,6 +3824,11 @@ func (app *App) HandleForecastIncomeByIDAPI(w http.ResponseWriter, r *http.Reque
 		}
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			jsonError(w, "invalid json payload", http.StatusBadRequest)
+			return
+		}
+
+		if !validMoney(req.Amount) || req.Amount <= 0 {
+			jsonError(w, "amount must be greater than zero", http.StatusBadRequest)
 			return
 		}
 
