@@ -3272,9 +3272,10 @@
             if (!container) return;
             container.innerHTML = '';
 
-            // Use all expense categories from cache or presets
-            const categories = CATEGORIES_CACHE.filter(c => c.type === 'expense').length ?
-                CATEGORIES_CACHE.filter(c => c.type === 'expense') : EXPENSE_CATEGORIES;
+            // Use all expense categories (EXPENSE_CATEGORIES starts as the
+            // built-in presets and is replaced with the user's server-side
+            // categories once loaded).
+            const categories = EXPENSE_CATEGORIES;
 
             for (const item of categories) {
                 const key = item.slug || item.key;
