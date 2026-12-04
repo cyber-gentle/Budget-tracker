@@ -4621,11 +4621,30 @@ func (s *DBStore) SettleContactDebts(username, contactName, mode string, account
 		}
 	}
 
-	if _, err := tx.Exec(
-		"UPDATE split_participants SET status = 'settled' WHERE username = ? AND LOWER(TRIM(name)) = LOWER(?)",
-		username, contactName,
-	); err != nil {
-		return nil, err
+	// Only mark split participants whose IOU was actually settled in this
+	// transaction: the previous update flipped every participant row with
+	// the contact's name across all splits, so splits unrelated to this
+	// settlement were reported as fully settled while money was outstanding.
+	settledDebtIDs := make([]int, 0, len(owingMeList)+len(iOweList))
+	for _, it := range owingMeList {
+		settledDebtIDs = append(settledDebtIDs, it.id)
+	}
+	for _, it := range iOweList {
+		settledDebtIDs = append(settledDebtIDs, it.id)
+	}
+	if len(settledDebtIDs) > 0 {
+		placeholders := strings.TrimSuffix(strings.Repeat("?,", len(settledDebtIDs)), ",")
+		args := make([]any, 0, len(settledDebtIDs)+1)
+		args = append(args, username)
+		for _, id := range settledDebtIDs {
+			args = append(args, id)
+		}
+		if _, err := tx.Exec(
+			"UPDATE split_participants SET status = 'settled' WHERE username = ? AND debt_id IN ("+placeholders+")",
+			args...,
+		); err != nil {
+			return nil, err
+		}
 	}
 
 	if logTx && math.Abs(net) > 0.005 {
