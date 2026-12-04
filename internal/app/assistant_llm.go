@@ -68,7 +68,10 @@ func postJSON(endpoint string, headers map[string]string, payload any, timeout t
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		snippet := string(data)
 		if len(snippet) > 300 {
-			snippet = snippet[:300]
+			// Truncate on a rune boundary: a bare byte slice can split a
+			// multi-byte character, producing invalid UTF-8 in the error
+			// text that is logged and echoed to the client.
+			snippet = strings.ToValidUTF8(snippet[:300], "\uFFFD")
 		}
 		return nil, fmt.Errorf("status %d: %s", resp.StatusCode, snippet)
 	}
