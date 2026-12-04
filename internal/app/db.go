@@ -106,6 +106,13 @@ func (s *DBStore) migrate() error {
 		currency TEXT DEFAULT '₦',
 		created_at DATETIME
 	);
+	-- Collapse any duplicate emails created by the old check-then-insert
+	-- race (keep the earliest account), then enforce uniqueness. NULL
+	-- emails are left alone.
+	DELETE FROM users WHERE email IS NOT NULL AND rowid NOT IN (
+		SELECT MIN(rowid) FROM users WHERE email IS NOT NULL GROUP BY LOWER(email)
+	);
+	CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users(LOWER(email));
 
 	CREATE TABLE IF NOT EXISTS sessions (
 		token TEXT PRIMARY KEY,
