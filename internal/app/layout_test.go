@@ -138,3 +138,27 @@ func TestTemplatesAvoidLowContrastColours(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestDebtsAndDuesCopy(t *testing.T) {
+	app, token := assistantTestApp(t)
+	dashboard := assistantReq(app, token, http.MethodGet, "/dashboard", nil)
+	if dashboard.Code != http.StatusOK || !strings.Contains(dashboard.Body.String(), "Debts &amp; Dues") {
+		t.Fatal("dashboard navigation is missing Debts & Dues")
+	}
+	page := assistantReq(app, token, http.MethodGet, "/debts", nil)
+	if page.Code != http.StatusOK {
+		t.Fatalf("/debts status = %d", page.Code)
+	}
+	for _, text := range []string{
+		"<title>Debts &amp; Dues — Spendly</title>",
+		"Track who owes you, who you owe, and split expenses with others.",
+		"Who You Owe", "Who Owes You", "Exact Amount", "Percentage",
+	} {
+		if !strings.Contains(page.Body.String(), text) {
+			t.Errorf("/debts is missing %q", text)
+		}
+	}
+	if strings.Contains(page.Body.String(), "Exact ($)") {
+		t.Error("split label should be currency-neutral")
+	}
+}
