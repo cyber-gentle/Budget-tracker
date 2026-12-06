@@ -18,13 +18,12 @@ WORKDIR /app
 
 COPY --from=builder /app/spendly .
 
-# The app writes uploads/receipts (and /tmp/spendly.db on serverless) at
-# runtime; pre-create them writable so the container can start as non-root.
+# The app writes SQLite and receipt files locally.
 RUN mkdir -p uploads/receipts && chown -R spendly:spendly /app
 
 USER spendly
 
-ENV PORT=8080
+ENV PORT=8080 SPENDLY_HOST=0.0.0.0
 EXPOSE 8080
 
 CMD ["./spendly"]

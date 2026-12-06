@@ -11,7 +11,7 @@ go build -o spendly .
 ./spendly
 ```
 
-Open [http://localhost:8080](http://localhost:8080). A first build may need internet access to cache Go modules. Copy the built binary to an offline machine of the same OS and architecture to run without downloading anything. `PORT` changes the port. For single-device use, restrict access to the listening port with your firewall; don't expose it directly to the public internet.
+Open [http://localhost:8080](http://localhost:8080). A first build may need internet access to cache Go modules. Copy the built binary to an offline machine of the same OS and architecture to run without downloading anything. `PORT` changes the port. The default bind address is `127.0.0.1`; change `SPENDLY_HOST` only for deliberate LAN or proxy access. For Docker use `-p 127.0.0.1:8080:8080` for local-only access.
 
 ### Data and migration
 
@@ -24,6 +24,26 @@ Open [http://localhost:8080](http://localhost:8080). A first build may need inte
 ## Local assistant
 
 The English rule-based assistant can draft a transaction from a phrase such as “I spent 3500 on lunch today” and answer “How much did I spend this month?” It is not a general-purpose chatbot. Review the draft and tap **Confirm** to post it. Saved notes remain editable but don't personalize local replies.
+
+### Optional offline voice
+
+On the machine running Spendly, install FFmpeg, the `whisper-cli` executable from **whisper.cpp**, and **Piper** (`piper-tts`; the Python CLI may also require `pathvalidate`). Provision a local English whisper.cpp model (for example `ggml-tiny.en.bin`) and an English Piper voice (`.onnx` and its matching `.onnx.json` side by side). Obtain the engines and models once from their official distributions, or transfer them to an offline machine. They are not bundled or fetched by Spendly.
+
+Set absolute paths and restart Spendly:
+
+```sh
+export SPENDLY_FFMPEG_BIN=/usr/bin/ffmpeg
+export SPENDLY_WHISPER_BIN=/opt/voice/whisper-cli
+export SPENDLY_WHISPER_MODEL=/opt/voice/ggml-tiny.en.bin
+export SPENDLY_PIPER_BIN=/opt/voice/.venv/bin/piper
+export SPENDLY_PIPER_MODEL=/opt/voice/en_US-lessac-low.onnx
+./spendly
+```
+
+- Open the assistant. Tap the microphone, speak in English, and tap Stop (recording also stops after 15 seconds). Review or edit the transcript before pressing **Send**. Use digits for any amount the transcript spells out. Then review and confirm any draft separately.
+- Enable **Read replies aloud on this device** from the assistant's settings. If autoplay is blocked, use the Play control. Spoken replies and transcription are configured independently. Typing works with no voice engines.
+- Microphone capture requires a compatible browser on `localhost` or HTTPS and explicit browser permission. The browser sends audio only to the Spendly origin, which is the local machine for a localhost install. Raw recordings and spoken replies aren't stored in the database; per-request temporary files are removed on completion. The app does not use browser speech-recognition or synthesis services.
+- For offline use, run on a workstation or a private LAN host. The hosted read-only demo isn't an offline install and does not process microphone audio.
 
 ## Development
 
