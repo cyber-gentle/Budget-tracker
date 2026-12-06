@@ -8,9 +8,7 @@
     const MAX_HISTORY = 10;
     const SUGGESTIONS = [
         'How much did I spend this month?',
-        'Am I over any budget?',
-        'What are my biggest expenses lately?',
-        'Add 2000 lunch today',
+        'I spent 2000 on lunch today',
     ];
 
     const css = `
@@ -98,7 +96,7 @@
 
     function renderWelcome() {
         body.appendChild(el('div', 'sa-msg sa-bot',
-            "Hi! I can explain your spending, budgets, goals, debts and bills, and help you plan. I'll only change your records after you confirm each change."));
+            "I can draft a transaction or show this month's spending. I run locally and never save a transaction until you confirm it."));
         const chips = el('div', 'sa-chips');
         SUGGESTIONS.forEach(s => {
             const c = el('button', 'sa-chip', s);
@@ -200,7 +198,7 @@
             const res = await fetch('/api/assistant/chat', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                body: JSON.stringify({ messages: history.slice(-MAX_HISTORY) }),
+                body: JSON.stringify({ messages: [userMsg] }),
             });
             const data = await res.json().catch(() => ({}));
             typing.remove();
@@ -208,8 +206,6 @@
             if (!res.ok) throw new Error(data.error || 'The assistant is unavailable right now.');
             const botMsg = { role: 'assistant', content: data.reply || '…' };
             renderMessage(botMsg);
-            speak(data.reply);
-            // Keep the draft in the conversation so follow-ups like "make it 4,500" have context.
             if (data.action && data.action.summary) {
                 botMsg.content += '\n[Draft awaiting the user\'s confirmation: ' + data.action.summary + ']';
                 renderActionCard(data.action);
@@ -228,193 +224,13 @@
         }
     }
 
-    let languageLoaded = false;
     function open() {
         panel.classList.add('sa-open'); fab.style.display = 'none'; input.focus(); scrollDown();
-        if (!languageLoaded) { languageLoaded = true; loadLanguage(); }
     }
     function close() {
         panel.classList.remove('sa-open'); fab.style.display = '';
-        stopSpeaking();
-        if (recognition) recognition.abort();
     }
 
-    // ─── Voice (browser speech APIs) ───────────────────────────────────────
-    // Speech recognition fills and sends the message box; speech synthesis reads
-    // replies aloud. Typing always keeps working, and every limitation is stated.
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const TTS = 'speechSynthesis' in window ? window.speechSynthesis : null;
-    const SPEECH_LANG = {
-        en: 'en-US', fr: 'fr-FR', es: 'es-ES', pt: 'pt-BR', de: 'de-DE', ar: 'ar-SA', sw: 'sw-KE',
-        zh: 'zh-CN', hi: 'hi-IN', ha: 'ha-NG', yo: 'yo-NG', ig: 'ig-NG', pcm: 'en-NG',
-    };
-    const VOICE_KEY = 'spendly_assistant_voice';
-    let assistantLang = 'en';
-    let languageNames = {};
-    let recognition = null;
-    let micBtn;
-
-    function voicePrefs() {
-        try { return Object.assign({ speak: false, voiceURI: '' }, JSON.parse(localStorage.getItem(VOICE_KEY) || '{}')); }
-        catch (e) { return { speak: false, voiceURI: '' }; }
-    }
-    function saveVoicePrefs(p) {
-        try { localStorage.setItem(VOICE_KEY, JSON.stringify(p)); } catch (e) { }
-    }
-    function langName() { return languageNames[assistantLang] || 'this language'; }
-
-    // Voices installed on this device for the reply language (prefix match, e.g. "fr").
-    function voicesForLang() {
-        if (!TTS) return [];
-        const prefix = SPEECH_LANG[assistantLang].split('-')[0].toLowerCase();
-        return TTS.getVoices().filter(v => (v.lang || '').toLowerCase().startsWith(prefix));
-    }
-    // Label a voice's gender only when its name says so; never guess.
-    function voiceLabel(v) {
-        const g = /\bfemale\b/i.test(v.name) ? ' (female)' : /\bmale\b/i.test(v.name) ? ' (male)' : '';
-        return v.name + g + ' · ' + v.lang;
-    }
-
-    function stopSpeaking() { if (TTS) TTS.cancel(); }
-
-    function speak(text) {
-        const prefs = voicePrefs();
-        if (!prefs.speak || !TTS || !text) return;
-        stopSpeaking();
-        const u = new SpeechSynthesisUtterance(text);
-        u.lang = SPEECH_LANG[assistantLang];
-        const chosen = TTS.getVoices().find(v => v.voiceURI === prefs.voiceURI);
-        if (chosen) u.voice = chosen;
-        TTS.speak(u);
-    }
-
-    function setMicState(listening) {
-        micBtn.innerHTML = listening ? '■' : '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg>';
-        micBtn.setAttribute('aria-pressed', listening ? 'true' : 'false');
-        micBtn.setAttribute('aria-label', listening ? 'Stop listening' : 'Speak your question');
-        micBtn.classList.toggle('sa-mic-on', listening);
-    }
-
-    function voiceNotice(text) {
-        body.appendChild(el('div', 'sa-msg sa-err', text));
-        scrollDown();
-    }
-
-    function toggleListening() {
-        if (recognition) { recognition.stop(); return; }
-        if (!SR) {
-            voiceNotice("Voice input isn't available in this browser (try Chrome, Edge or Safari). You can keep typing.");
-            return;
-        }
-        stopSpeaking();
-        const rec = new SR();
-        recognition = rec;
-        rec.lang = SPEECH_LANG[assistantLang];
-        rec.interimResults = true;
-        rec.maxAlternatives = 1;
-        let finalText = '';
-        rec.onresult = e => {
-            let interim = '';
-            for (let i = e.resultIndex; i < e.results.length; i++) {
-                const t = e.results[i][0].transcript;
-                if (e.results[i].isFinal) finalText += t; else interim += t;
-            }
-            input.value = (finalText + interim).trim();
-        };
-        rec.onerror = e => {
-            const msgs = {
-                'not-allowed': 'Microphone access is blocked. Allow it in your browser settings, or keep typing.',
-                'service-not-allowed': 'Voice input is turned off in this browser. You can keep typing.',
-                'language-not-supported': "Voice input doesn't support " + langName() + ' in this browser. You can type instead, or choose another language in the assistant settings.',
-                'no-speech': "I didn't hear anything. Tap to try again, or type your question.",
-                'audio-capture': 'No microphone was found. You can keep typing.',
-                'network': "Voice input couldn't reach the browser's speech service. You can keep typing.",
-            };
-            if (e.error !== 'aborted') voiceNotice(msgs[e.error] || 'Voice input stopped unexpectedly. You can keep typing.');
-        };
-        rec.onend = () => {
-            recognition = null;
-            setMicState(false);
-            if (finalText.trim()) send(finalText.trim());
-        };
-        try {
-            rec.start();
-            setMicState(true);
-        } catch (err) {
-            recognition = null;
-            voiceNotice('Voice input could not start. You can keep typing.');
-        }
-    }
-
-    async function loadLanguage() {
-        try {
-            const s = await api('GET', '/api/assistant/settings');
-            assistantLang = s.language;
-            languageNames = s.languages;
-        } catch (e) { }
-    }
-
-    function renderVoiceSettings(container) {
-        container.appendChild(el('div', 'sa-section', 'Voice'));
-        container.appendChild(el('div', 'sa-sub', SR
-            ? "Voice input: available. It uses your browser's speech service (in Chrome, audio is processed by Google)."
-            : "Voice input isn't available in this browser (try Chrome, Edge or Safari). Typing always works."));
-        if (!TTS) {
-            container.appendChild(el('div', 'sa-sub', "Spoken replies aren't supported in this browser."));
-            return;
-        }
-        const prefs = voicePrefs();
-        const speakRow = el('label', 'sa-check');
-        const speakBox = el('input');
-        speakBox.type = 'checkbox';
-        speakBox.checked = prefs.speak;
-        speakRow.append(speakBox, el('span', null, ' Read replies aloud'));
-        container.appendChild(speakRow);
-
-        const voiceSel = el('select', 'sa-input sa-select');
-        voiceSel.setAttribute('aria-label', 'Voice');
-        const note = el('div', 'sa-sub');
-        const fill = () => {
-            const own = voicesForLang();
-            const list = own.length ? own : TTS.getVoices();
-            voiceSel.replaceChildren();
-            const def = el('option', null, 'Browser default');
-            def.value = '';
-            voiceSel.appendChild(def);
-            list.forEach(v => {
-                const o = el('option', null, voiceLabel(v));
-                o.value = v.voiceURI;
-                voiceSel.appendChild(o);
-            });
-            voiceSel.value = list.some(v => v.voiceURI === prefs.voiceURI) ? prefs.voiceURI : '';
-            if (!TTS.getVoices().length) note.textContent = 'No voices are installed on this device yet.';
-            else if (!own.length) note.textContent = 'This device has no ' + langName() + ' voice, so replies may be read with another voice. Showing all voices.';
-            else note.textContent = own.length + ' ' + langName() + ' voice' + (own.length === 1 ? '' : 's') + ' on this device.';
-        };
-        fill();
-        TTS.addEventListener('voiceschanged', fill, { once: true });
-
-        const sample = el('button', 'sa-btn sa-btn-ghost', 'Play sample');
-        sample.type = 'button';
-        const save = () => {
-            prefs.speak = speakBox.checked;
-            prefs.voiceURI = voiceSel.value;
-            saveVoicePrefs(prefs);
-        };
-        speakBox.addEventListener('change', () => { save(); if (!speakBox.checked) stopSpeaking(); });
-        voiceSel.addEventListener('change', save);
-        sample.addEventListener('click', () => {
-            const was = prefs.speak;
-            prefs.speak = true; saveVoicePrefs(prefs);
-            speak("Hi, I'm your Spendly Assistant.");
-            prefs.speak = was; saveVoicePrefs(prefs);
-        });
-        const row = el('div', 'sa-voice-row');
-        row.append(voiceSel, sample);
-        container.append(row, note);
-    }
-
-    // ─── Memory & language management view ───────────────────────────────
     let manageView, chatFoot;
 
     async function api(method, url, payload) {
@@ -438,45 +254,19 @@
 
     async function renderManage() {
         manageView.replaceChildren(el('div', 'sa-sub', 'Loading…'));
-        let settings, mems;
+        let mems;
         try {
-            [settings, mems] = await Promise.all([api('GET', '/api/assistant/settings'), api('GET', '/api/assistant/memories')]);
+            mems = await api('GET', '/api/assistant/memories');
         } catch (err) {
             manageView.replaceChildren(el('div', 'sa-msg sa-err', err.message));
             return;
         }
-        manageView.replaceChildren();
         const status = el('div', 'sa-sub');
-
-        // Language
-        manageView.appendChild(el('div', 'sa-section', 'Reply language'));
-        const langSel = el('select', 'sa-input sa-select');
-        langSel.setAttribute('aria-label', 'Reply language');
-        Object.entries(settings.languages).sort((a, b) => a[1].localeCompare(b[1])).forEach(([code, name]) => {
-            const o = el('option', null, name);
-            o.value = code;
-            langSel.appendChild(o);
-        });
-        langSel.value = settings.language;
-        assistantLang = settings.language;
-        languageNames = settings.languages;
-        const voiceBox = el('div', 'sa-manage-group');
-        langSel.addEventListener('change', async () => {
-            try {
-                await api('POST', '/api/assistant/settings', { language: langSel.value });
-                assistantLang = langSel.value;
-                status.textContent = '✓ The assistant will now reply in ' + settings.languages[langSel.value] + '.';
-                voiceBox.replaceChildren();
-                renderVoiceSettings(voiceBox); // voices and speech language follow the reply language
-            } catch (err) { status.textContent = err.message; }
-        });
-        manageView.append(langSel, status);
-        renderVoiceSettings(voiceBox);
-        manageView.appendChild(voiceBox);
+        manageView.replaceChildren(el('div', 'sa-sub', 'The local assistant currently replies in English.'), status);
 
         // Memories
-        manageView.appendChild(el('div', 'sa-section', 'What the assistant remembers (' + mems.memories.length + '/' + mems.limit + ')'));
-        manageView.appendChild(el('div', 'sa-sub', "Only things you approved. Edit or delete anything; it never stores PINs, passwords or card numbers."));
+        manageView.appendChild(el('div', 'sa-section', 'Saved notes (' + mems.memories.length + '/' + mems.limit + ')'));
+        manageView.appendChild(el('div', 'sa-sub', "Notes are stored locally and editable. They are not used to personalize replies in local mode."));
         const list = el('div', 'sa-mem-list');
         if (!mems.memories.length) list.appendChild(el('div', 'sa-sub', 'Nothing saved yet.'));
         mems.memories.forEach(m => list.appendChild(memoryRow(m)));
@@ -495,7 +285,7 @@
             try {
                 await api('POST', '/api/assistant/memories', { content: addInput.value, kind: 'preference' });
                 renderManage();
-            } catch (err) { status.textContent = err.message; langSel.scrollIntoView({ block: 'nearest' }); }
+            } catch (err) { status.textContent = err.message; }
         });
         addRow.append(addInput, addBtn);
         manageView.appendChild(addRow);
@@ -598,8 +388,8 @@
         const memBtn = el('button', 'sa-icon-btn', '');
         memBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>';
         memBtn.type = 'button';
-        memBtn.title = 'Memory, language & voice';
-        memBtn.setAttribute('aria-label', 'Memory, language and voice settings');
+        memBtn.title = 'Saved assistant notes';
+        memBtn.setAttribute('aria-label', 'Saved assistant notes');
         memBtn.addEventListener('click', () => showManage(manageView.style.display !== 'flex'));
         actions.append(memBtn, clearBtn, closeBtn);
         head.append(titles, actions);
@@ -619,13 +409,7 @@
         sendBtn = el('button', 'sa-btn sa-btn-primary', 'Send');
         sendBtn.type = 'submit';
         foot.addEventListener('submit', e => { e.preventDefault(); send(input.value); });
-        micBtn = el('button', 'sa-btn sa-btn-ghost sa-mic', '');
-        micBtn.type = 'button';
-        micBtn.title = SR ? 'Speak your question' : "Voice input isn't available in this browser";
-        micBtn.setAttribute('aria-label', 'Speak your question');
-        micBtn.setAttribute('aria-pressed', 'false');
-        micBtn.addEventListener('click', toggleListening);
-        foot.append(input, micBtn, sendBtn);
+        foot.append(input, sendBtn);
         chatFoot = foot;
         manageView = el('div', 'sa-manage');
 

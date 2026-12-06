@@ -87,9 +87,6 @@ func isAllowedOrigin(origin, host string) bool {
 	if isLoopbackHost(hostname) && isLoopbackHost(hostOnly(host)) {
 		return true
 	}
-	if hostname == "spendly.app" || strings.HasSuffix(hostname, ".spendly.app") {
-		return true
-	}
 	// Extra exact origins (e.g. a custom domain), comma-separated: ALLOWED_ORIGINS=https://a.com,https://b.com
 	for _, allowed := range strings.Split(os.Getenv("ALLOWED_ORIGINS"), ",") {
 		if allowed = strings.TrimSpace(allowed); allowed != "" && strings.EqualFold(allowed, origin) {
@@ -212,13 +209,8 @@ func (app *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	for _, o := range allowedExtensionOrigins() {
 		csp += " " + o
 	}
-	// Defense in depth: pages still rely on inline scripts and handlers
-	// ('unsafe-inline'), but scripts may only be fetched from the app itself
-	// and the pinned CDNs (Chart.js, Tesseract), objects and base URIs are
-	// locked down, and forms may only post back to the app.
-	// tessdata.projectnaptha.com serves Tesseract's OCR language data;
-	// blob: is how tesseract.js wraps its cross-origin worker.
-	csp += "; default-src 'self'; script-src 'self' https://cdn.jsdelivr.net blob: 'unsafe-inline'; worker-src 'self' https://cdn.jsdelivr.net blob:; connect-src 'self' https://cdn.jsdelivr.net https://tessdata.projectnaptha.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; form-action 'self'; object-src 'none'; base-uri 'self'"
+	// Runtime resources, including voice, are served by this instance only.
+	csp += "; default-src 'self'; script-src 'self' 'unsafe-inline'; worker-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; form-action 'self'; object-src 'none'; base-uri 'self'"
 	w.Header().Set("Content-Security-Policy", csp+";")
 
 	if r.Method == http.MethodOptions {
@@ -335,10 +327,6 @@ func (app *App) routes() {
 	app.Mux.HandleFunc("/api/forecast/settings", app.HandleForecastSettingsAPI)
 	app.Mux.HandleFunc("/api/forecast/incomes", app.HandleForecastIncomesAPI)
 	app.Mux.HandleFunc("/api/forecast/incomes/", app.HandleForecastIncomeByIDAPI)
-
-	// AI Settings & Key Test (shared by the Spendly Assistant's provider chain)
-	app.Mux.HandleFunc("/api/ai/settings", app.HandleAISettingsAPI)
-	app.Mux.HandleFunc("/api/ai/test-key", app.HandleAITestKeyAPI)
 
 	// Spendly Assistant (chat over the user's own data; changes need explicit confirmation)
 	app.Mux.HandleFunc("/api/assistant/chat", app.HandleAssistantChat)
@@ -3856,139 +3844,3 @@ func (app *App) HandleForecastIncomeByIDAPI(w http.ResponseWriter, r *http.Reque
 }
 
 // ─── Step 12: AI Settings Handlers ───────────────────────────────────────────
-
-func (app *App) HandleAISettingsAPI(w http.ResponseWriter, r *http.Request) {
-	username, ok := app.getSessionUser(r)
-	if !ok {
-		jsonError(w, "unauthorized", http.StatusUnauthorized)
-		return
-	}
-	r.Body = http.MaxBytesReader(w, r.Body, assistantMaxBodyBytes)
-
-	switch r.Method {
-	case http.MethodGet:
-		settings, err := app.DB.GetAISettings(username)
-		if err != nil {
-			jsonError(w, "failed to load AI settings", http.StatusInternalServerError)
-			return
-		}
-		maskedKey := ""
-		if len(settings.APIKey) > 8 {
-			maskedKey = settings.APIKey[:4] + "••••••••" + settings.APIKey[len(settings.APIKey)-4:]
-		} else if settings.APIKey != "" {
-			maskedKey = "••••••••"
-		}
-		jsonOK(w, map[string]any{
-			"provider": settings.Provider,
-			"has_key":  settings.APIKey != "",
-			"api_key":  maskedKey,
-			"model":    settings.Model,
-		})
-
-	case http.MethodPost:
-		var req struct {
-			Provider string `json:"provider"`
-			APIKey   string `json:"api_key"`
-			Model    string `json:"model"`
-		}
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			jsonError(w, "invalid request body", http.StatusBadRequest)
-			return
-		}
-
-		current, _ := app.DB.GetAISettings(username)
-		apiKey := strings.TrimSpace(req.APIKey)
-		if strings.Contains(apiKey, "••") && current != nil {
-			apiKey = current.APIKey
-		}
-
-		if err := app.DB.SaveAISettings(username, req.Provider, apiKey, req.Model); err != nil {
-			jsonError(w, "failed to save AI settings", http.StatusInternalServerError)
-			return
-		}
-		jsonOK(w, map[string]string{"status": "ok"})
-
-	default:
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-	}
-}
-
-func (app *App) HandleAITestKeyAPI(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-	username, ok := app.getSessionUser(r)
-	if !ok {
-		jsonError(w, "unauthorized", http.StatusUnauthorized)
-		return
-	}
-	// The test endpoint triggers real provider round-trips, so meter it per
-	// account to prevent quota abuse via repeated calls.
-	if !app.assistantLimiter.Allow(username) {
-		jsonError(w, "you're sending requests too quickly, please wait a few minutes", http.StatusTooManyRequests)
-		return
-	}
-	r.Body = http.MaxBytesReader(w, r.Body, assistantMaxBodyBytes)
-
-	var req struct {
-		Provider string `json:"provider"`
-		APIKey   string `json:"api_key"`
-		Model    string `json:"model"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		jsonError(w, "invalid request body", http.StatusBadRequest)
-		return
-	}
-
-	apiKey := strings.TrimSpace(req.APIKey)
-	if strings.Contains(apiKey, "••") {
-		current, _ := app.DB.GetAISettings(username)
-		if current != nil {
-			apiKey = current.APIKey
-		}
-	}
-	if apiKey == "" {
-		jsonError(w, "API key is required to test", http.StatusBadRequest)
-		return
-	}
-
-	// Route the test through the assistant's provider classes so the key is
-	// validated against the exact transport the assistant will use.
-	var p llmProvider
-	if strings.ToLower(req.Provider) == "openai" || strings.HasPrefix(apiKey, "sk-") {
-		model := strings.TrimSpace(req.Model)
-		if model == "" {
-			model = "gpt-4o-mini"
-		}
-		p = openAICompatProvider{
-			endpoint: "https://api.openai.com/v1/chat/completions",
-			apiKey:   apiKey,
-			model:    model,
-			label:    "openai",
-		}
-	} else {
-		p = geminiProvider{apiKey: apiKey, model: geminiModelFor(req.Model), label: "gemini"}
-	}
-
-	// A tiny connectivity check: no tools, a single turn.
-	_, err := p.Run(
-		"You are a connectivity check. Reply with exactly: OK",
-		[]assistantMessage{{Role: "user", Content: "ping"}},
-		nil,
-		func(toolCall) any { return nil },
-	)
-
-	if err != nil {
-		jsonOK(w, map[string]any{
-			"success": false,
-			"error":   err.Error(),
-		})
-		return
-	}
-
-	jsonOK(w, map[string]any{
-		"success": true,
-		"message": "Connection verified!",
-	})
-}

@@ -18,7 +18,10 @@ func main() {
 		port = "8080"
 	}
 
-	db, err := app.NewDBStore(os.Getenv("TURSO_DATABASE_URL"), os.Getenv("TURSO_AUTH_TOKEN"))
+	if os.Getenv("TURSO_DATABASE_URL") != "" && os.Getenv("SPENDLY_DB_PATH") == "" {
+		log.Fatal("Cloud databases are no longer supported. Export your database to SQLite and set SPENDLY_DB_PATH, or unset TURSO_DATABASE_URL to start locally.")
+	}
+	db, err := app.NewDBStore(os.Getenv("SPENDLY_DB_PATH"))
 	if err != nil {
 		log.Fatalf("database error: %v", err)
 	}

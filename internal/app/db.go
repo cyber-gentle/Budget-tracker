@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"log"
 	"math"
-	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -16,70 +15,41 @@ import (
 	"strings"
 	"time"
 
-	_ "github.com/tursodatabase/libsql-client-go/libsql"
 	_ "modernc.org/sqlite"
 )
 
-// DBStore wraps the SQL connection to Turso / SQLite.
+// DBStore wraps the local SQLite connection.
 type DBStore struct {
 	db *sql.DB
 }
 
-// resolveDatabase maps the configured database source onto a driver name and
-// DSN. Kept pure so driver selection can be unit tested — a bug here picks
-// the wrong driver for the DSN and the app cannot start at all.
-func resolveDatabase(rawURL, authToken string) (driverName, connStr string) {
-	connStr = rawURL
-	if connStr == "" {
-		connStr = os.Getenv("TURSO_DATABASE_URL")
+// sqliteDSN accepts only local paths and file: SQLite URIs.
+func sqliteDSN(path string) (string, error) {
+	if path == "" {
+		path = "file:spendly.db"
 	}
-	if authToken == "" {
-		authToken = os.Getenv("TURSO_AUTH_TOKEN")
+	if strings.Contains(path, "://") || strings.HasPrefix(path, "//") || strings.HasPrefix(path, `\\`) {
+		return "", fmt.Errorf("SPENDLY_DB_PATH must be a local SQLite path")
 	}
-
-	driverName = "sqlite"
-	switch {
-	case connStr == "":
-		// Use /tmp in serverless/Vercel environments where root is read-only
-		if os.Getenv("VERCEL") != "" || os.Getenv("AWS_LAMBDA_FUNCTION_NAME") != "" {
-			connStr = "file:/tmp/spendly.db"
-		} else {
-			connStr = "file:spendly.db"
-		}
-	case strings.HasPrefix(connStr, "libsql://") || strings.HasPrefix(connStr, "http://") || strings.HasPrefix(connStr, "https://") || strings.HasPrefix(connStr, "ws://") || strings.HasPrefix(connStr, "wss://"):
-		driverName = "libsql"
-		if authToken != "" && !strings.Contains(connStr, "authToken=") {
-			u, err := url.Parse(connStr)
-			if err == nil {
-				q := u.Query()
-				q.Set("authToken", authToken)
-				u.RawQuery = q.Encode()
-				connStr = u.String()
-			} else {
-				connStr = fmt.Sprintf("%s?authToken=%s", connStr, authToken)
-			}
-		}
+	if !strings.HasPrefix(path, "file:") && path != ":memory:" {
+		path = "file:" + filepath.ToSlash(path)
 	}
-
-	if driverName == "sqlite" && !strings.Contains(connStr, "busy_timeout") {
-		// WAL lets readers proceed during writes and busy_timeout makes
-		// competing writers wait instead of failing with SQLITE_BUSY. Apply
-		// to every local file: connection — not just the built-in default —
-		// so an externally supplied file URL gets the same behavior.
-		sep := "?"
-		if strings.Contains(connStr, "?") {
-			sep = "&"
-		}
-		connStr += sep + "_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)"
+	if path == ":memory:" || strings.Contains(path, "busy_timeout") {
+		return path, nil
 	}
-	return driverName, connStr
+	sep := "?"
+	if strings.Contains(path, "?") {
+		sep = "&"
+	}
+	return path + sep + "_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)", nil
 }
 
-// NewDBStore connects to Turso (if URL provided) or falls back to local SQLite.
-func NewDBStore(rawURL, authToken string) (*DBStore, error) {
-	driverName, connStr := resolveDatabase(rawURL, authToken)
-
-	db, err := sql.Open(driverName, connStr)
+func NewDBStore(path string) (*DBStore, error) {
+	dsn, err := sqliteDSN(path)
+	if err != nil {
+		return nil, err
+	}
+	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open database: %w", err)
 	}
@@ -313,14 +283,6 @@ func (s *DBStore) migrate() error {
 		updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 	);
 
-	CREATE TABLE IF NOT EXISTS ai_settings (
-		username TEXT PRIMARY KEY,
-		provider TEXT DEFAULT 'hybrid',
-		api_key TEXT DEFAULT '',
-		model TEXT DEFAULT '',
-		auto_save INTEGER DEFAULT 0,
-		updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
-	);
 	`
 	if _, err := s.db.Exec(schema); err != nil {
 		return err
@@ -6313,50 +6275,4 @@ func (s *DBStore) GenerateCashFlowForecast(username string, params WhatIfSimulat
 	}
 
 	return forecast, nil
-}
-
-// ─── AI Assistant Settings Methods ─────────────────────────────────────────
-
-func (s *DBStore) GetAISettings(username string) (*AISettings, error) {
-	var provider, apiKey, model string
-	err := s.db.QueryRow(
-		"SELECT provider, api_key, model FROM ai_settings WHERE username = ?",
-		username,
-	).Scan(&provider, &apiKey, &model)
-
-	if err != nil {
-		return &AISettings{
-			Username: username,
-			Provider: "hybrid",
-			APIKey:   "",
-			Model:    "",
-		}, nil
-	}
-
-	return &AISettings{
-		Username: username,
-		Provider: provider,
-		APIKey:   apiKey,
-		Model:    model,
-	}, nil
-}
-
-// SaveAISettings stores the shared AI provider configuration. The legacy
-// auto_save column (a quick-save feature that no longer exists) stays in the
-// schema — migrations are additive-only — and is written as 0.
-func (s *DBStore) SaveAISettings(username, provider, apiKey, model string) error {
-	if provider == "" {
-		provider = "hybrid"
-	}
-	_, err := s.db.Exec(`
-		INSERT INTO ai_settings (username, provider, api_key, model, auto_save, updated_at)
-		VALUES (?, ?, ?, ?, 0, CURRENT_TIMESTAMP)
-		ON CONFLICT(username) DO UPDATE SET
-			provider = excluded.provider,
-			api_key = excluded.api_key,
-			model = excluded.model,
-			auto_save = 0,
-			updated_at = CURRENT_TIMESTAMP
-	`, username, provider, apiKey, model)
-	return err
 }
