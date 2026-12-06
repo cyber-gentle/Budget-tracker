@@ -1,6 +1,7 @@
 package app
 
 import (
+	"database/sql"
 	"embed"
 	"encoding/base64"
 	"encoding/csv"
@@ -3400,7 +3401,7 @@ func (app *App) HandleReceiptByIDAPI(w http.ResponseWriter, r *http.Request) {
 	isConvert := len(pathParts) >= 4 && pathParts[3] == "convert"
 
 	if isConvert && r.Method == http.MethodPost {
-		var req struct {
+		var req *struct {
 			Amount    float64 `json:"amount"`
 			Category  string  `json:"category"`
 			Note      string  `json:"note"`
@@ -3409,11 +3410,20 @@ func (app *App) HandleReceiptByIDAPI(w http.ResponseWriter, r *http.Request) {
 			Tags      string  `json:"tags"`
 			Date      string  `json:"date"`
 		}
-		_ = json.NewDecoder(r.Body).Decode(&req)
+		decoder := json.NewDecoder(r.Body)
+		if err := decoder.Decode(&req); err != nil || req == nil || decoder.Decode(new(json.RawMessage)) != io.EOF {
+			jsonError(w, "invalid request body", http.StatusBadRequest)
+			return
+		}
 
 		receipt, err := app.DB.GetReceiptByID(id, username)
-		if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
 			jsonError(w, "receipt not found", http.StatusNotFound)
+			return
+		}
+		if err != nil {
+			log.Printf("load receipt for conversion: %v", err)
+			jsonError(w, "internal error", http.StatusInternalServerError)
 			return
 		}
 		if receipt.TransactionID != 0 {
@@ -3471,7 +3481,9 @@ func (app *App) HandleReceiptByIDAPI(w http.ResponseWriter, r *http.Request) {
 			txDate = time.Now()
 		}
 
-		txID, err := app.DB.AddTransactionWithReceipt(
+		txID, err := app.DB.ConvertReceiptToTransaction(
+			r.Context(),
+			id,
 			username,
 			amount,
 			category,
@@ -3479,16 +3491,26 @@ func (app *App) HandleReceiptByIDAPI(w http.ResponseWriter, r *http.Request) {
 			txnType,
 			tags,
 			req.AccountID,
-			receipt.FilePath,
 			txDate,
 		)
-		if err != nil {
-			log.Printf("request failed: %v", err)
+		switch {
+		case errors.Is(err, errReceiptAlreadyConverted):
+			jsonError(w, errReceiptAlreadyConverted.Error(), http.StatusConflict)
+			return
+		case errors.Is(err, sql.ErrNoRows):
+			jsonError(w, "receipt not found", http.StatusNotFound)
+			return
+		case errors.Is(err, errReceiptAccountNotFound):
+			jsonError(w, errReceiptAccountNotFound.Error(), http.StatusBadRequest)
+			return
+		case errors.Is(err, errInvalidMoney):
+			jsonError(w, "amount must be a finite number greater than zero", http.StatusBadRequest)
+			return
+		case err != nil:
+			log.Printf("convert receipt: %v", err)
 			jsonError(w, "internal error", http.StatusInternalServerError)
 			return
 		}
-
-		_ = app.DB.LinkReceiptToTransaction(id, txID, username)
 
 		jsonOK(w, map[string]any{
 			"success":        true,
