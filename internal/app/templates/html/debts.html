@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <title>Debts & IOUs — Spendly</title>
+    <title>Debts &amp; Dues — Spendly</title>
     {{template "head-common"}}
     
 
@@ -22,8 +22,8 @@
 
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
             <div>
-                <h1 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Debts & IOUs</h1>
-                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 sm:mt-1">Track money people owe you, debts you owe, and split shared group expenses.</p>
+                <h1 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Debts &amp; Dues</h1>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 sm:mt-1">Track who owes you, who you owe, and split expenses with others.</p>
             </div>
             <div class="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
                 <button type="button" id="btn-split-expense" class="inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-2 sm:py-2.5 btn-primary rounded-xl text-xs sm:text-sm font-semibold transition-all shadow-sm cursor-pointer truncate">
@@ -42,7 +42,7 @@
             <!-- Owing You (Receivables) -->
             <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3 sm:p-5 shadow-sm transition-colors">
                 <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1 sm:mb-1.5">
-                    <span class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 truncate pr-1">People Owing You</span>
+                    <span class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 truncate pr-1">Owed to You</span>
                     <span class="w-6 h-6 sm:w-7 sm:h-7 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
                         <svg class="w-3.5 h-3.5 sm:w-[15px] sm:h-[15px]" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>
                     </span>
@@ -54,7 +54,7 @@
             <!-- You Owe (Debts) -->
             <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3 sm:p-5 shadow-sm transition-colors">
                 <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1 sm:mb-1.5">
-                    <span class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-rose-700 dark:text-rose-400 truncate pr-1">You Owe (Debts)</span>
+                    <span class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-rose-700 dark:text-rose-400 truncate pr-1">You Owe</span>
                     <span class="w-6 h-6 sm:w-7 sm:h-7 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 flex items-center justify-center shrink-0">
                         <svg class="w-3.5 h-3.5 sm:w-[15px] sm:h-[15px]" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m19 12-7 7-7-7"/><path d="M12 5v14"/></svg>
                     </span>
@@ -83,12 +83,10 @@
                     All Records
                 </button>
                 <button type="button" data-tab="owing_me" class="tab-btn shrink-0 px-2.5 sm:px-3.5 py-1.5 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-semibold text-xs transition-all cursor-pointer flex items-center gap-1.5">
-                    <span class="sm:hidden">Owing You</span>
-                    <span class="hidden sm:inline">People Owing You</span>
+                    <span>Who Owes You</span>
                 </button>
                 <button type="button" data-tab="i_owe" class="tab-btn shrink-0 px-2.5 sm:px-3.5 py-1.5 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-semibold text-xs transition-all cursor-pointer flex items-center gap-1.5">
-                    <span class="sm:hidden">You Owe</span>
-                    <span class="hidden sm:inline">You Owe (Debts)</span>
+                    <span>Who You Owe</span>
                 </button>
                 <button type="button" data-tab="splits" class="tab-btn shrink-0 px-2.5 sm:px-3.5 py-1.5 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-semibold text-xs transition-all cursor-pointer flex items-center gap-1.5">
                     <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
@@ -440,13 +438,13 @@
                     <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Split Method</label>
                     <div class="grid grid-cols-3 gap-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-semibold text-center">
                         <button type="button" data-mode="equal" class="split-mode-btn py-1.5 px-2 rounded-xl bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs cursor-pointer">
-                            Equal (÷)
+                            Equal
                         </button>
                         <button type="button" data-mode="exact" class="split-mode-btn py-1.5 px-2 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer">
-                            Exact ($)
+                            Exact Amount
                         </button>
                         <button type="button" data-mode="percent" class="split-mode-btn py-1.5 px-2 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer">
-                            Percent (%)
+                            Percentage
                         </button>
                     </div>
                     <input type="hidden" id="split-mode-val" value="equal">

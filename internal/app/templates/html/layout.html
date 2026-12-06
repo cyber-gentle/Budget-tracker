@@ -73,10 +73,10 @@
                     </a>{{end}}<details class="relative">{{if or (eq .Active "dashboard") (eq .Active "transactions") (eq .Active "reports")}}<summary class="cursor-pointer px-3 py-1.5 text-xs font-semibold rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">More</summary>{{else}}<summary class="cursor-pointer px-3 py-1.5 rounded-xl text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>More</span></summary>{{end}}<div class="absolute left-0 top-full mt-2 w-48 p-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg flex flex-col gap-1">{{if eq .Active "debts"}}<a href="/debts"
                         class="px-3 py-1.5 text-xs font-bold rounded-xl text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 transition-all flex items-center gap-1.5">
                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                        <span>Debts</span>
+                        <span>Debts &amp; Dues</span>
                     </a>{{else}}<a href="/debts"
                         class="px-3 py-1.5 text-xs font-semibold rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-                        Debts
+                        Debts &amp; Dues
                     </a>{{end}}{{if eq .Active "subscriptions"}}<a href="/subscriptions"
                         class="px-3 py-1.5 text-xs font-bold rounded-xl text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 transition-all flex items-center gap-1.5">
                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
@@ -257,7 +257,7 @@
                                     <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
                                     <path d="M16 3.13a4 4 0 0 1 0 7.75" />
                                 </svg>
-                                <span>Debts & IOUs</span>
+                                <span>Debts &amp; Dues</span>
                             </a>{{else}}<a href="/debts"
                                 class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
@@ -268,7 +268,7 @@
                                     <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
                                     <path d="M16 3.13a4 4 0 0 1 0 7.75" />
                                 </svg>
-                                <span>Debts & IOUs</span>
+                                <span>Debts &amp; Dues</span>
                             </a>{{end}}
                             <a href="/debts?tab=splits"
                                 class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
@@ -640,7 +640,7 @@
             <div class="grid grid-cols-2 gap-2.5 mb-5">
                 <a href="/debts" class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 hover:border-emerald-500/50 flex flex-col gap-1 transition-all">
                     <span class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></span>
-                    <strong class="text-xs font-bold text-slate-900 dark:text-white">Debts & Loans</strong>
+                    <strong class="text-xs font-bold text-slate-900 dark:text-white">Debts &amp; Dues</strong>
                     <span class="text-[10px] text-slate-500 dark:text-slate-400">Track money owed & loans</span>
                 </a>
                 <a href="/subscriptions" class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 hover:border-emerald-500/50 flex flex-col gap-1 transition-all">
