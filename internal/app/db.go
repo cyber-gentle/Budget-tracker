@@ -1,7 +1,9 @@
 package app
 
 import (
+	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"log"
 	"math"
@@ -742,32 +744,6 @@ func (s *DBStore) AddTransactionWithTags(username string, amount float64, catego
 
 func (s *DBStore) AddTransaction(username string, amount float64, category, note, txnType string, optDate ...time.Time) error {
 	return s.AddTransactionFull(username, amount, category, note, txnType, "", 0, optDate...)
-}
-
-func (s *DBStore) AddTransactionWithReceipt(username string, amount float64, category, note, txnType, tags string, accountID int, receiptURL string, optDate ...time.Time) (int, error) {
-	if err := validateTransaction(amount, txnType); err != nil {
-		return 0, err
-	}
-	if err := s.checkAccountOwnership(username, accountID); err != nil {
-		return 0, err
-	}
-
-	txDate := time.Now()
-	if len(optDate) > 0 && !optDate[0].IsZero() {
-		txDate = optDate[0]
-	}
-
-	cleanTags, _ := parseTags(tags)
-
-	res, err := s.db.Exec(
-		"INSERT INTO transactions (username, amount, category, note, date, type, tags, account_id, receipt_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-		username, amount, category, note, txDate, txnType, cleanTags, accountID, receiptURL,
-	)
-	if err != nil {
-		return 0, err
-	}
-	id, err := res.LastInsertId()
-	return int(id), err
 }
 
 func (s *DBStore) AttachReceiptToTransaction(id int, username string, receiptURL string) error {
@@ -5576,13 +5552,74 @@ func (s *DBStore) GetReceiptByID(id int, username string) (*Receipt, error) {
 	return &r, nil
 }
 
-func (s *DBStore) LinkReceiptToTransaction(receiptID, transactionID int, username string) error {
+var (
+	errReceiptAlreadyConverted = errors.New("receipt already converted to a transaction")
+	errReceiptAccountNotFound  = errors.New("unknown account")
+)
 
-	_, err := s.db.Exec(
-		"UPDATE receipts SET transaction_id = ?, status = 'linked' WHERE id = ? AND username = ?",
-		transactionID, receiptID, username,
-	)
-	return err
+// ConvertReceiptToTransaction posts a receipt exactly once. The first statement
+// is a guarded write so concurrent conversions evaluate the unlinked condition
+// under the database's write lock rather than upgrading a stale read snapshot.
+func (s *DBStore) ConvertReceiptToTransaction(ctx context.Context, receiptID int, username string, amount float64, category, note, txnType, tags string, accountID int, date time.Time) (int, error) {
+	if err := validateTransaction(amount, txnType); err != nil {
+		return 0, err
+	}
+	if accountID < 0 {
+		return 0, errReceiptAccountNotFound
+	}
+	cleanTags, _ := parseTags(tags)
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+
+	res, err := tx.ExecContext(ctx, `
+		INSERT INTO transactions (username, amount, category, note, date, type, tags, account_id, receipt_url)
+		SELECT r.username, ?, ?, ?, ?, ?, ?, ?, r.file_path
+		FROM receipts r
+		WHERE r.id = ? AND r.username = ? AND COALESCE(r.transaction_id, 0) = 0
+		  AND (? = 0 OR EXISTS (SELECT 1 FROM accounts a WHERE a.id = ? AND a.username = r.username))`,
+		amount, category, note, date, txnType, cleanTags, accountID, receiptID, username, accountID, accountID)
+	if err != nil {
+		return 0, err
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return 0, err
+	}
+	if n == 0 {
+		var linkedID int
+		if err := tx.QueryRowContext(ctx, `SELECT COALESCE(transaction_id, 0) FROM receipts WHERE id = ? AND username = ?`, receiptID, username).Scan(&linkedID); err != nil {
+			return 0, err
+		}
+		if linkedID != 0 {
+			return 0, errReceiptAlreadyConverted
+		}
+		if accountID != 0 {
+			return 0, errReceiptAccountNotFound
+		}
+		return 0, fmt.Errorf("receipt conversion did not insert a transaction")
+	}
+	txID, err := res.LastInsertId()
+	if err != nil {
+		return 0, err
+	}
+	res, err = tx.ExecContext(ctx, `UPDATE receipts SET transaction_id = ?, status = 'linked'
+		WHERE id = ? AND username = ? AND COALESCE(transaction_id, 0) = 0`, txID, receiptID, username)
+	if err != nil {
+		return 0, err
+	}
+	if n, err = res.RowsAffected(); err != nil {
+		return 0, err
+	}
+	if n != 1 {
+		return 0, fmt.Errorf("receipt conversion did not link the transaction")
+	}
+	if err := tx.Commit(); err != nil {
+		return 0, err
+	}
+	return int(txID), nil
 }
 
 func (s *DBStore) DeleteReceipt(id int, username string) error {
