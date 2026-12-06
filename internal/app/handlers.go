@@ -2306,19 +2306,20 @@ func (app *App) HandleAccountsAPI(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		curr := app.DB.GetCurrency(username)
+		totals := walletTotalsByCurrency(accounts)
 		totalBalance := 0.0
-		for _, a := range accounts {
-			if a.Type == "credit" {
-				totalBalance -= a.CurrentBalance
-			} else {
-				totalBalance += a.CurrentBalance
+		for _, total := range totals {
+			if total.Currency == walletCurrencyKey(curr) {
+				totalBalance = total.Balance
+				break
 			}
 		}
 		jsonOK(w, map[string]any{
-			"accounts":      accounts,
-			"total_balance": totalBalance,
-			"total_fmt":     formatMoney(totalBalance, curr),
-			"currency":      curr,
+			"accounts":           accounts,
+			"totals_by_currency": totals,
+			"total_balance":      totalBalance, // compatibility: profile currency only
+			"total_fmt":          formatMoney(totalBalance, curr),
+			"currency":           curr,
 		})
 
 	case http.MethodPost:
@@ -3551,13 +3552,9 @@ func (app *App) HandleForecastPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	curr := "₦"
 	fullName := ""
 	email := ""
 	if prof, err := app.DB.GetProfile(username); err == nil && prof != nil {
-		if prof.Currency != "" {
-			curr = prof.Currency
-		}
 		fullName = prof.FullName
 		email = prof.Email
 	}
@@ -3565,6 +3562,8 @@ func (app *App) HandleForecastPage(w http.ResponseWriter, r *http.Request) {
 	forecast, err := app.DB.GenerateCashFlowForecast(username, WhatIfSimulationParams{TimeframeDays: 30})
 	if err != nil {
 		log.Printf("error generating forecast: %v", err)
+		http.Error(w, "failed to generate forecast", http.StatusInternalServerError)
+		return
 	}
 
 	incomes, _ := app.DB.GetRecurringIncomes(username)
@@ -3576,7 +3575,7 @@ func (app *App) HandleForecastPage(w http.ResponseWriter, r *http.Request) {
 		"Username":      username,
 		"FullName":      fullName,
 		"Email":         email,
-		"Currency":      curr,
+		"Currency":      forecast.Currency,
 		"Forecast":      forecast,
 		"Incomes":       incomes,
 		"Subscriptions": subs,

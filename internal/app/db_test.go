@@ -1479,7 +1479,7 @@ func TestNetWorthAndWealthFlow(t *testing.T) {
 
 	// 1. Add baseline assets:
 	// A. Accounts / Wallets
-	_, err = store.CreateAccount(username, "High Yield Savings", "savings", "USD", "#2563eb", "🏦", 20000, false)
+	_, err = store.CreateAccount(username, "High Yield Savings", "savings", "₦", "#2563eb", "🏦", 20000, false)
 	if err != nil {
 		t.Fatalf("failed to add account: %v", err)
 	}

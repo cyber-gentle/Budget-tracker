@@ -340,6 +340,7 @@ func (s *DBStore) migrate() error {
 		"ALTER TABLE transactions ADD COLUMN receipt_url TEXT DEFAULT ''",
 		"ALTER TABLE debts ADD COLUMN split_id INTEGER DEFAULT NULL",
 		"ALTER TABLE receipts ADD COLUMN transaction_id INTEGER DEFAULT 0",
+		"ALTER TABLE net_worth_snapshots ADD COLUMN currency TEXT NOT NULL DEFAULT ''",
 		// transactions is the busiest table and almost every query filters by user and sorts by date.
 		"CREATE INDEX IF NOT EXISTS idx_transactions_user_date ON transactions(username, date)",
 	} {
@@ -3132,7 +3133,7 @@ func (s *DBStore) CreateAccount(username, name, accType, currency, color, icon s
 		color = "#3B82F6"
 	}
 	if currency == "" {
-		currency = "₦"
+		currency = s.GetCurrency(username)
 	}
 
 	// Demote + insert in one transaction so concurrent account creations
@@ -3229,7 +3230,7 @@ func (s *DBStore) UpdateAccount(id int, username, name, accType, currency, color
 	}
 
 	res, err := tx.Exec(
-		"UPDATE accounts SET name = ?, type = ?, currency = ?, initial_balance = ?, color = ?, icon = ?, is_default = ? WHERE id = ? AND username = ?",
+		"UPDATE accounts SET name = ?, type = ?, currency = COALESCE(NULLIF(?, ''), currency), initial_balance = ?, color = ?, icon = ?, is_default = ? WHERE id = ? AND username = ?",
 		name, accType, currency, initialBalance, color, icon, isDefInt, id, username,
 	)
 	if err != nil {
@@ -3344,16 +3345,20 @@ func (s *DBStore) CreateAccountTransfer(username string, fromID, toID int, amoun
 		return nil, fmt.Errorf("transfer amount must be greater than zero")
 	}
 
-	var fromName, fromIcon string
-	err := s.db.QueryRow("SELECT name, icon FROM accounts WHERE id = ? AND username = ?", fromID, username).Scan(&fromName, &fromIcon)
+	var fromName, fromIcon, fromCurrency string
+	err := s.db.QueryRow("SELECT name, icon, currency FROM accounts WHERE id = ? AND username = ?", fromID, username).Scan(&fromName, &fromIcon, &fromCurrency)
 	if err != nil {
 		return nil, fmt.Errorf("source account not found")
 	}
 
-	var toName, toIcon string
-	err = s.db.QueryRow("SELECT name, icon FROM accounts WHERE id = ? AND username = ?", toID, username).Scan(&toName, &toIcon)
+	var toName, toIcon, toCurrency string
+	err = s.db.QueryRow("SELECT name, icon, currency FROM accounts WHERE id = ? AND username = ?", toID, username).Scan(&toName, &toIcon, &toCurrency)
 	if err != nil {
 		return nil, fmt.Errorf("destination account not found")
+	}
+
+	if walletCurrencyKey(fromCurrency) != walletCurrencyKey(toCurrency) {
+		return nil, fmt.Errorf("cross-currency transfers are not supported")
 	}
 
 	txDate := time.Now()
@@ -3363,13 +3368,27 @@ func (s *DBStore) CreateAccountTransfer(username string, fromID, toID int, amoun
 	now := time.Now()
 
 	res, err := s.db.Exec(
-		"INSERT INTO account_transfers (username, from_account_id, to_account_id, amount, note, date, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+		`INSERT INTO account_transfers (username, from_account_id, to_account_id, amount, note, date, created_at)
+		 SELECT ?, ?, ?, ?, ?, ?, ?
+		 WHERE EXISTS (SELECT 1 FROM accounts WHERE id = ? AND username = ? AND currency = ?)
+		   AND EXISTS (SELECT 1 FROM accounts WHERE id = ? AND username = ? AND currency = ?)`,
 		username, fromID, toID, amount, strings.TrimSpace(note), txDate, now,
+		fromID, username, fromCurrency, toID, username, toCurrency,
 	)
 	if err != nil {
 		return nil, err
 	}
-	id, _ := res.LastInsertId()
+	n, err := res.RowsAffected()
+	if err != nil {
+		return nil, err
+	}
+	if n != 1 {
+		return nil, fmt.Errorf("wallets changed during transfer; try again")
+	}
+	id, err := res.LastInsertId()
+	if err != nil {
+		return nil, err
+	}
 
 	return &AccountTransfer{
 		ID:              int(id),
@@ -4654,6 +4673,7 @@ type NetWorthOverview struct {
 	TotalLiabilities    float64                `json:"total_liabilities"`
 	NetWorth            float64                `json:"net_worth"`
 	LiquidAssets        float64                `json:"liquid_assets"`
+	WalletTotals        []walletCurrencyTotal  `json:"wallet_totals_by_currency"`
 	SavingsGoalsAssets  float64                `json:"savings_goals_assets"`
 	ReceivablesAssets   float64                `json:"receivables_assets"`
 	CustomAssets        float64                `json:"custom_assets"`
@@ -4792,10 +4812,10 @@ func (s *DBStore) GetCustomAssetLiabilities(username string) ([]CustomAssetLiabi
 	return list, nil
 }
 
-func (s *DBStore) RecordNetWorthSnapshot(username string, totalAssets, totalLiabilities, netWorth float64) error {
+func (s *DBStore) recordNetWorthSnapshot(username, currency string, totalAssets, totalLiabilities, netWorth float64) error {
 	today := time.Now().Format("2006-01-02")
 	var existingID int
-	err := s.db.QueryRow("SELECT id FROM net_worth_snapshots WHERE username = ? AND date = ?", username, today).Scan(&existingID)
+	err := s.db.QueryRow("SELECT id FROM net_worth_snapshots WHERE username = ? AND currency = ? AND date = ?", username, currency, today).Scan(&existingID)
 	if err == nil && existingID > 0 {
 		_, err = s.db.Exec(
 			"UPDATE net_worth_snapshots SET total_assets = ?, total_liabilities = ?, net_worth = ?, created_at = ? WHERE id = ?",
@@ -4804,18 +4824,18 @@ func (s *DBStore) RecordNetWorthSnapshot(username string, totalAssets, totalLiab
 		return err
 	}
 	_, err = s.db.Exec(
-		"INSERT INTO net_worth_snapshots (username, date, total_assets, total_liabilities, net_worth, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-		username, today, totalAssets, totalLiabilities, netWorth, time.Now(),
+		"INSERT INTO net_worth_snapshots (username, date, total_assets, total_liabilities, net_worth, created_at, currency) VALUES (?, ?, ?, ?, ?, ?, ?)",
+		username, today, totalAssets, totalLiabilities, netWorth, time.Now(), currency,
 	)
 	return err
 }
 
 func (s *DBStore) GetNetWorthOverview(username string) (*NetWorthOverview, error) {
-	currency := "₦"
-	prof, _ := s.GetProfile(username)
-	if prof != nil && prof.Currency != "" {
-		currency = prof.Currency
+	profile, err := s.GetProfile(username)
+	if err != nil {
+		return nil, err
 	}
+	currency := profile.Currency
 
 	overview := &NetWorthOverview{
 		Currency:        currency,
@@ -4826,8 +4846,15 @@ func (s *DBStore) GetNetWorthOverview(username string) (*NetWorthOverview, error
 	}
 
 	// 1. Liquid Accounts / Wallets
-	accounts, _ := s.GetAccounts(username)
+	accounts, err := s.GetAccounts(username)
+	if err != nil {
+		return nil, err
+	}
+	overview.WalletTotals = walletTotalsByCurrency(accounts)
 	for _, acc := range accounts {
+		if walletCurrencyKey(acc.Currency) != walletCurrencyKey(currency) {
+			continue
+		}
 		overview.LiquidAssets += acc.CurrentBalance
 		overview.AssetsList = append(overview.AssetsList, NetWorthItem{
 			ID:       acc.ID,
@@ -4995,13 +5022,12 @@ func (s *DBStore) GetNetWorthOverview(username string) (*NetWorthOverview, error
 
 	// Average Monthly Expense & Runway
 	var avgMonthlyExpense float64
-	var totalExpensesLast3Months float64
 	threeMonthsAgo := time.Now().AddDate(0, -3, 0)
-	err := s.db.QueryRow(
-		"SELECT COALESCE(SUM(amount), 0) FROM transactions WHERE username = ? AND type = 'expense' AND date >= ?",
-		username, threeMonthsAgo,
-	).Scan(&totalExpensesLast3Months)
-	if err == nil && totalExpensesLast3Months > 0 {
+	totalExpensesLast3Months, err := s.walletCurrencyExpenses(username, currency, accounts, threeMonthsAgo)
+	if err != nil {
+		return nil, err
+	}
+	if totalExpensesLast3Months > 0 {
 		avgMonthlyExpense = totalExpensesLast3Months / 3.0
 	} else {
 		avgMonthlyExpense = overview.SubscriptionOblig
@@ -5070,36 +5096,33 @@ func (s *DBStore) GetNetWorthOverview(username string) (*NetWorthOverview, error
 		overview.HealthRating = "Needs Attention"
 	}
 
-	// Record today's snapshot asynchronously/synchronously
-	_ = s.RecordNetWorthSnapshot(username, overview.TotalAssets, overview.TotalLiabilities, overview.NetWorth)
+	// Preserve old snapshots but do not mix untagged or foreign-currency values
+	// into the chart. Months without a matching snapshot have no data.
+	key := walletCurrencyKey(currency)
+	if err := s.recordNetWorthSnapshot(username, key, overview.TotalAssets, overview.TotalLiabilities, overview.NetWorth); err != nil {
+		log.Printf("record net worth snapshot: %v", err)
+	}
 
-	// Build 6-Month Trend Points
 	now := time.Now()
+	monthStart := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())
 	for i := 5; i >= 0; i-- {
-		m := now.AddDate(0, -i, 0)
+		m := monthStart.AddDate(0, -i, 0)
 		monthKey := m.Format("2006-01")
 		label := m.Format("Jan 06")
 
 		var snapAssets, snapLiab, snapNet float64
-		err := s.db.QueryRow(
-			"SELECT total_assets, total_liabilities, net_worth FROM net_worth_snapshots WHERE username = ? AND date LIKE ? ORDER BY date DESC LIMIT 1",
-			username, monthKey+"%",
-		).Scan(&snapAssets, &snapLiab, &snapNet)
-
-		if err != nil || (snapAssets == 0 && snapLiab == 0 && snapNet == 0 && i == 0) {
-			if i == 0 {
-				snapAssets = overview.TotalAssets
-				snapLiab = overview.TotalLiabilities
-				snapNet = overview.NetWorth
-			} else {
-				// Backfill approximation
-				factor := 1.0 - (float64(i) * 0.05)
-				if factor < 0.2 {
-					factor = 0.2
-				}
-				snapAssets = math.Round(overview.TotalAssets*factor*100) / 100
-				snapLiab = math.Round(overview.TotalLiabilities*factor*100) / 100
-				snapNet = snapAssets - snapLiab
+		if i == 0 {
+			snapAssets, snapLiab, snapNet = overview.TotalAssets, overview.TotalLiabilities, overview.NetWorth
+		} else {
+			err := s.db.QueryRow(
+				"SELECT total_assets, total_liabilities, net_worth FROM net_worth_snapshots WHERE username = ? AND currency = ? AND date LIKE ? ORDER BY date DESC LIMIT 1",
+				username, key, monthKey+"%",
+			).Scan(&snapAssets, &snapLiab, &snapNet)
+			if errors.Is(err, sql.ErrNoRows) {
+				continue
+			}
+			if err != nil {
+				return nil, err
 			}
 		}
 
@@ -5895,11 +5918,11 @@ func (s *DBStore) DeleteRecurringIncome(id int, username string) error {
 }
 
 func (s *DBStore) GenerateCashFlowForecast(username string, params WhatIfSimulationParams) (*CashFlowForecast, error) {
-	currency := "₦"
-	prof, _ := s.GetProfile(username)
-	if prof != nil && prof.Currency != "" {
-		currency = prof.Currency
+	profile, err := s.GetProfile(username)
+	if err != nil {
+		return nil, err
 	}
+	currency := profile.Currency
 
 	timeframe := params.TimeframeDays
 	if timeframe != 30 && timeframe != 60 && timeframe != 90 {
@@ -5908,18 +5931,13 @@ func (s *DBStore) GenerateCashFlowForecast(username string, params WhatIfSimulat
 
 	// 1. Current Liquid Cash
 	liquidCash := 0.0
-	accounts, _ := s.GetAccounts(username)
-	for _, acc := range accounts {
-		if strings.ToLower(acc.Type) != "credit" {
-			liquidCash += acc.CurrentBalance
-		}
+	accounts, err := s.GetAccounts(username)
+	if err != nil {
+		return nil, err
 	}
-	if len(accounts) == 0 || liquidCash <= 0 {
-		var inc, exp float64
-		_ = s.db.QueryRow("SELECT COALESCE(SUM(amount), 0) FROM transactions WHERE username = ? AND type = 'income'", username).Scan(&inc)
-		_ = s.db.QueryRow("SELECT COALESCE(SUM(amount), 0) FROM transactions WHERE username = ? AND type = 'expense'", username).Scan(&exp)
-		if (inc - exp) > 0 {
-			liquidCash = inc - exp
+	for _, acc := range accounts {
+		if !strings.EqualFold(acc.Type, "credit") && walletCurrencyKey(acc.Currency) == walletCurrencyKey(currency) {
+			liquidCash += acc.CurrentBalance
 		}
 	}
 
@@ -5940,8 +5958,10 @@ func (s *DBStore) GenerateCashFlowForecast(username string, params WhatIfSimulat
 	} else {
 		now := time.Now()
 		thirtyDaysAgo := now.AddDate(0, 0, -30)
-		var past30Spent float64
-		_ = s.db.QueryRow("SELECT COALESCE(SUM(amount), 0) FROM transactions WHERE username = ? AND type = 'expense' AND date >= ?", username, thirtyDaysAgo).Scan(&past30Spent)
+		past30Spent, err := s.walletCurrencyExpenses(username, currency, accounts, thirtyDaysAgo)
+		if err != nil {
+			return nil, err
+		}
 		baseDailyBurn = past30Spent / 30.0
 	}
 

@@ -15,7 +15,7 @@ Spendly is a fast, responsive, and intuitive personal budget tracking web applic
   - Live client-side search by note, merchant, or category.
   - Instant filters by Type (All / Income / Expense) and Category.
 - **Data Portability**: 1-click CSV export (`/api/export`) for spreadsheets.
-- **Multi-Currency**: Toggle between `₦` (NGN), `$` (USD), `€` (EUR), and `£` (GBP).
+- **Multi-Currency Wallets**: Wallet subtotals are shown separately by currency. Net worth and cash-flow forecasts use the profile currency (`₦`, `$`, `€`, or `£`) and exclude wallets in other currencies. Cross-currency wallet transfers are not supported; changing your profile currency does not convert money.
 - **Turso / libSQL Cloud Database**: Permanent serverless database that never sleeps or wipes data.
 - **Spendly Assistant**: A ✨ chat on every page that explains your spending, budgets, goals, debts and bills, compares periods and runs what-if checks. All figures come from the app's own calculations, not the model's guesses. It can draft changes (add, edit or delete transactions, set budgets, goal deposits/withdrawals, debt payments), but nothing is saved until you tap **Confirm**, and the server re-checks every change. Built to the AI Behaviour Specification. It uses Gemini 3.8 Flash, falls back to Groq's free models and then an offline parser, and is limited to 30 messages per 10 minutes per user.
 - **Assistant memory & language**: The assistant remembers goals and preferences only after you approve them, and never stores PINs, passwords or card numbers. You can view, edit or delete what it remembers from 🧠 in the chat. The same panel sets its reply language (13 languages, including Hausa, Yoruba, Igbo and Nigerian Pidgin).

@@ -82,7 +82,7 @@
                     aria-hidden="true"></div>
                 <div class="relative z-10">
                     <div class="flex items-center justify-between mb-1">
-                        <span class="text-xs font-medium text-slate-300">Total balance</span>
+                        <span class="text-xs font-medium text-slate-300">Balances by currency</span>
                         <button type="button" id="btn-toggle-balance-mobile"
                             class="p-1 rounded-xl text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
                             title="Hide balance" aria-label="Toggle balance visibility">
@@ -299,7 +299,7 @@
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
                 <span class="text-sm text-slate-500 dark:text-slate-400">Total balance</span>
-                <span id="accounts-total-pill" class="text-lg font-bold tabular-nums">₦0.00</span>
+                <span id="accounts-total-pill" class="text-lg font-bold tabular-nums">—</span>
             </div>
             <div id="account-rows" class="divide-y divide-slate-100 dark:divide-slate-800">
                 <div class="py-3 flex items-center gap-3"><div class="skeleton w-9 h-9 rounded-xl shrink-0"></div><div class="flex-1 space-y-1.5"><div class="skeleton h-3 w-1/3"></div><div class="skeleton h-2.5 w-1/2"></div></div><div class="skeleton h-3 w-16"></div></div>
@@ -2021,7 +2021,7 @@
         let currentTotalBalance = null;
         let currentMonthlyIncome = null;
         let currentMonthlyExpense = null;
-        let lastWalletsTotalBal = 0;
+        let walletTotals = [];
 
         function updateBalanceVisibilityUI() {
             const toggleBtns = [
@@ -2115,14 +2115,8 @@
                 }
             }
 
-            const totalPill = document.getElementById('accounts-total-pill');
-            if (totalPill) {
-                totalPill.textContent = isBalanceHidden ? '••••••' : `${fmtMoney(lastWalletsTotalBal)}`;
-            }
-
-            if (typeof renderAccountCards === 'function') {
-                renderAccountCards(lastWalletsTotalBal);
-            }
+            renderWalletTotals();
+            renderAccountCards();
             if (typeof renderAccountsManagerList === 'function') {
                 renderAccountsManagerList();
             }
@@ -4125,13 +4119,9 @@
                 const data = await res.json();
                 userAccounts = data.accounts || [];
 
-                lastWalletsTotalBal = data.total_balance || 0;
-                const totalPill = document.getElementById('accounts-total-pill');
-                if (totalPill) {
-                    totalPill.textContent = isBalanceHidden ? '••••••' : `${data.formatted_total || fmtMoney(data.total_balance || 0)}`;
-                }
-
-                renderAccountCards(data.total_balance || 0);
+                walletTotals = data.totals_by_currency || [];
+                renderWalletTotals();
+                renderAccountCards();
                 populateAccountSelects();
                 renderAccountsManagerList();
             } catch (err) {
@@ -4139,8 +4129,19 @@
             }
         }
 
-        function renderAccountCards(totalBal) {
-            lastWalletsTotalBal = totalBal;
+        function formatWalletAmount(amount, currency) {
+            const value = Number(amount || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+            return `${currency || 'NGN'} ${value}`;
+        }
+
+        function renderWalletTotals() {
+            const pill = document.getElementById('accounts-total-pill');
+            if (!pill) return;
+            pill.textContent = isBalanceHidden ? '••••••' :
+                (walletTotals.map(t => formatWalletAmount(t.balance, t.currency)).join(' · ') || '—');
+        }
+
+        function renderAccountCards() {
             const rows = document.getElementById('account-rows');
             if (!rows) return;
             const types = {bank: 'Bank', mobile_money: 'Mobile money', cash: 'Cash', savings: 'Savings', credit: 'Credit card', other: 'Wallet'};
@@ -4151,7 +4152,7 @@
                         <div class="text-sm font-semibold break-words">${esc(acc.name)}</div>
                         <div class="text-xs text-slate-500 dark:text-slate-400">${types[acc.type] || 'Wallet'}${acc.is_default ? ' · Default' : ''}</div>
                     </div>
-                    <span class="text-sm font-semibold tabular-nums text-right ${acc.current_balance < 0 ? 'text-rose-700 dark:text-rose-400' : ''}">${isBalanceHidden ? '••••••' : esc(acc.formatted_balance || fmtMoney(acc.current_balance))}</span>
+                    <span class="text-sm font-semibold tabular-nums text-right ${acc.current_balance < 0 ? 'text-rose-700 dark:text-rose-400' : ''}">${isBalanceHidden ? '••••••' : esc(formatWalletAmount(acc.current_balance, acc.currency))}</span>
                     <details class="relative shrink-0 account-actions">
                         <summary aria-label="Actions for ${esc(acc.name)}" class="list-none cursor-pointer rounded-xl px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800">⋯</summary>
                         <div class="absolute right-0 top-full z-20 w-44 p-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-lg rounded-xl text-sm">
@@ -4180,7 +4181,7 @@
                 if (sel) {
                     const prev = sel.value;
                     sel.innerHTML = userAccounts.map(a => `
-                        <option value="${a.id}" ${a.id === defaultAcc.id ? 'selected' : ''} class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white">${esc(a.name)} (${isBalanceHidden ? '••••••' : (a.formatted_balance || fmtMoney(a.current_balance))})</option>
+                        <option value="${a.id}" ${a.id === defaultAcc.id ? 'selected' : ''} class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white">${esc(a.name)} (${isBalanceHidden ? '••••••' : esc(formatWalletAmount(a.current_balance, a.currency))})</option>
                     `).join('');
                     if (prev && userAccounts.some(a => String(a.id) === prev)) {
                         sel.value = prev;
@@ -4209,7 +4210,7 @@
                 const prevFrom = transferFrom.value;
                 const prevTo = transferTo.value;
                 const optionsHtml = userAccounts.map(a => `
-                    <option value="${a.id}">${esc(a.name)} (${isBalanceHidden ? '••••••' : (a.formatted_balance || fmtMoney(a.current_balance))})</option>
+                    <option value="${a.id}">${esc(a.name)} (${isBalanceHidden ? '••••••' : esc(formatWalletAmount(a.current_balance, a.currency))})</option>
                 `).join('');
                 transferFrom.innerHTML = optionsHtml;
                 transferTo.innerHTML = optionsHtml;
@@ -4255,7 +4256,7 @@
                                 <span class="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">${esc(a.name)}</span>
                                 ${a.is_default ? '<span class="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">Default</span>' : ''}
                             </div>
-                            <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">${isBalanceHidden ? '••••••' : (a.formatted_balance || fmtMoney(a.current_balance))} · ${a.tx_count || 0} txs</span>
+                            <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">${isBalanceHidden ? '••••••' : esc(formatWalletAmount(a.current_balance, a.currency))} · ${a.tx_count || 0} txs</span>
                         </div>
                     </div>
                     <div class="flex items-center gap-1 shrink-0 ml-2">
