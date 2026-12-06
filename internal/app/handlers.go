@@ -37,6 +37,8 @@ type App struct {
 	signupLimiter *IPRateLimiter
 	// assistantLimiter is keyed by username, not IP: it meters the shared free AI key per account.
 	assistantLimiter *IPRateLimiter
+	voiceLimiter     *IPRateLimiter
+	voice            localVoice
 	assets           *assetStore
 	handler          http.Handler // Mux wrapped with response compression
 }
@@ -159,6 +161,8 @@ func NewApp(db *DBStore) *App {
 		loginLimiter:     NewIPRateLimiter(20, time.Minute),    // max 20 login attempts per minute per IP
 		signupLimiter:    NewIPRateLimiter(10, 10*time.Minute), // max 10 signups per 10 minutes per IP
 		assistantLimiter: NewIPRateLimiter(30, 10*time.Minute), // max 30 assistant messages per 10 minutes per user
+		voiceLimiter:     NewIPRateLimiter(12, time.Minute),
+		voice:            loadLocalVoice(),
 		assets:           assets,
 	}
 	app.handler = withGzip(app.Mux)
@@ -334,6 +338,10 @@ func (app *App) routes() {
 	app.Mux.HandleFunc("/api/assistant/memories", app.HandleAssistantMemories)
 	app.Mux.HandleFunc("/api/assistant/memories/", app.HandleAssistantMemoryByID)
 	app.Mux.HandleFunc("/api/assistant/settings", app.HandleAssistantSettings)
+
+	app.Mux.HandleFunc("/api/assistant/voice/status", app.handleVoiceStatus)
+	app.Mux.HandleFunc("/api/assistant/voice/transcribe", app.handleTranscribe)
+	app.Mux.HandleFunc("/api/assistant/voice/speak", app.handleSpeak)
 
 	// Health check
 	app.Mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {

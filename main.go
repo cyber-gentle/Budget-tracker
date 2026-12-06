@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -18,6 +19,11 @@ func main() {
 		port = "8080"
 	}
 
+	host := os.Getenv("SPENDLY_HOST")
+	if host == "" {
+		host = "127.0.0.1"
+	}
+
 	if os.Getenv("TURSO_DATABASE_URL") != "" && os.Getenv("SPENDLY_DB_PATH") == "" {
 		log.Fatal("Cloud databases are no longer supported. Export your database to SQLite and set SPENDLY_DB_PATH, or unset TURSO_DATABASE_URL to start locally.")
 	}
@@ -29,7 +35,7 @@ func main() {
 	server := app.NewApp(db)
 
 	srv := &http.Server{
-		Addr:    ":" + port,
+		Addr:    net.JoinHostPort(host, port),
 		Handler: server,
 		// Timeouts: without these a slow client holds a connection open
 		// indefinitely (slowloris), exhausting the server's file descriptors.
@@ -40,7 +46,7 @@ func main() {
 	}
 
 	go func() {
-		log.Printf("Spendly server running on port :%s", port)
+		log.Printf("Spendly server listening at %s", srv.Addr)
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.Fatalf("server error: %v", err)
 		}

@@ -51,6 +51,9 @@
     .sa-foot{display:flex;gap:8px;padding:10px;border-top:1px solid #e2e8f0}
     .sa-input{flex:1;border:1px solid #cbd5e1;border-radius:12px;padding:8px 10px;font:inherit;background:#fff;color:inherit;resize:none;max-height:90px}
     .sa-input:focus{outline:2px solid #10B981;outline-offset:-1px}
+    .sa-mic{flex-shrink:0;min-width:37px;padding:6px;font-size:16px}
+    .sa-mic[data-state="recording"]{color:#fff;background:#be123c;border-color:#be123c}
+    .sa-audio{display:block;max-width:100%;height:36px;margin-top:6px}
     .sa-typing{align-self:flex-start;color:#64748b;font-size:12px;padding:2px 4px}
     html.dark .sa-panel{background:#0f172a;color:#e2e8f0;border-color:#1e293b}
     html.dark .sa-head,html.dark .sa-foot{border-color:#1e293b}
@@ -91,7 +94,9 @@
     function scrollDown() { body.scrollTop = body.scrollHeight; }
 
     function renderMessage(m) {
-        body.appendChild(el('div', 'sa-msg ' + (m.role === 'user' ? 'sa-user' : 'sa-bot'), m.content));
+        const bubble = el('div', 'sa-msg ' + (m.role === 'user' ? 'sa-user' : 'sa-bot'), m.content);
+        body.appendChild(bubble);
+        return bubble;
     }
 
     function renderWelcome() {
@@ -183,6 +188,8 @@
     async function send(text) {
         text = (text || '').trim();
         if (!text || busy) return;
+        cancelCapture();
+        stopSpeaking();
         busy = true;
         sendBtn.disabled = true;
         input.value = '';
@@ -205,7 +212,8 @@
             if (res.status === 401) { location.href = '/login'; return; }
             if (!res.ok) throw new Error(data.error || 'The assistant is unavailable right now.');
             const botMsg = { role: 'assistant', content: data.reply || '…' };
-            renderMessage(botMsg);
+            const bubble = renderMessage(botMsg);
+            speak(data.reply, bubble);
             if (data.action && data.action.summary) {
                 botMsg.content += '\n[Draft awaiting the user\'s confirmation: ' + data.action.summary + ']';
                 renderActionCard(data.action);
@@ -229,6 +237,186 @@
     }
     function close() {
         panel.classList.remove('sa-open'); fab.style.display = '';
+        cancelCapture();
+        stopSpeaking();
+    }
+
+    // MediaRecorder captures audio only; all speech processing is same-origin.
+    const VOICE_URL = '/api/assistant/voice/';
+    const MIME_TYPES = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4'];
+    let voiceStatus, voiceStatusPromise, micBtn, capture, playback;
+    let readReplies = false;
+
+    function loadVoiceStatus() {
+        if (!voiceStatusPromise) {
+            voiceStatusPromise = api('GET', VOICE_URL + 'status').then(result => {
+                voiceStatus = result;
+                return result;
+            }).finally(() => { voiceStatusPromise = null; });
+        }
+        return voiceStatusPromise;
+    }
+
+    function voiceNotice(text) {
+        body.appendChild(el('div', 'sa-typing', text));
+        scrollDown();
+    }
+
+    function micState(state) {
+        micBtn.dataset.state = state;
+        micBtn.textContent = state === 'recording' ? '■' : '🎙';
+        const label = { idle: 'Record a voice message', starting: 'Waiting for microphone', recording: 'Stop recording', transcribing: 'Transcribing locally' }[state];
+        micBtn.title = label;
+        micBtn.setAttribute('aria-label', label);
+        micBtn.setAttribute('aria-pressed', String(state === 'recording'));
+        micBtn.disabled = state === 'starting' || state === 'transcribing';
+    }
+
+    function releaseCapture(job) {
+        clearTimeout(job.timer);
+        job.stream?.getTracks().forEach(track => track.stop());
+    }
+
+    function cancelCapture() {
+        if (!capture) return;
+        const job = capture;
+        capture = null;
+        job.controller.abort();
+        if (job.rec?.state === 'recording') job.rec.stop();
+        releaseCapture(job);
+        micState('idle');
+    }
+
+    async function transcribe(job) {
+        releaseCapture(job);
+        if (job !== capture) return;
+        micState('transcribing');
+        voiceNotice('Transcribing on the Spendly host…');
+        try {
+            const payload = new Blob(job.chunks, { type: job.type });
+            if (!payload.size) throw new Error('No audio was recorded.');
+            if (payload.size > 2 * 1024 * 1024) throw new Error('That recording was too large. Try a shorter one.');
+            const res = await fetch(VOICE_URL + 'transcribe', {
+                method: 'POST', body: payload, signal: job.controller.signal,
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Local transcription failed.');
+            if (job !== capture) return;
+            input.value = ((input.value.trim() ? input.value.trim() + ' ' : '') + data.transcript).slice(0, input.maxLength);
+            voiceNotice('Check or edit the transcript, then press Send.');
+            input.focus();
+        } catch (err) {
+            if (job === capture) voiceNotice((err.message || 'Local transcription failed.') + ' You can still type.');
+        } finally {
+            if (job === capture) cancelCapture();
+        }
+    }
+
+    async function toggleMic() {
+        if (capture?.rec?.state === 'recording') { capture.rec.stop(); micState('transcribing'); return; }
+        if (capture || busy) return;
+        const job = { controller: new AbortController(), chunks: [] };
+        capture = job;
+        micState('starting');
+        try {
+            const status = voiceStatus || await loadVoiceStatus();
+            if (job !== capture) return;
+            if (!status.transcribe) throw new Error('Local transcription is not installed on this host.');
+            if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+                throw new Error('Recording requires a supported browser on localhost or HTTPS.');
+            }
+            const type = MIME_TYPES.find(type => MediaRecorder.isTypeSupported(type));
+            if (!type) throw new Error('This browser has no supported audio recording format.');
+            stopSpeaking();
+            job.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            if (job !== capture) { releaseCapture(job); return; }
+            job.rec = new MediaRecorder(job.stream, { mimeType: type, audioBitsPerSecond: 32000 });
+            job.type = (job.rec.mimeType || type).split(';')[0];
+            job.rec.ondataavailable = event => { if (job === capture && event.data.size) job.chunks.push(event.data); };
+            job.rec.onerror = () => {
+                if (job !== capture) return;
+                cancelCapture();
+                voiceNotice('Recording stopped unexpectedly. You can still type.');
+            };
+            job.rec.onstop = () => transcribe(job);
+            job.rec.start();
+            job.timer = setTimeout(() => {
+                if (job !== capture || job.rec.state !== 'recording') return;
+                job.rec.stop();
+                micState('transcribing');
+            }, 15000);
+            micState('recording');
+            voiceNotice('Recording for up to 15 seconds. Tap Stop when you finish.');
+        } catch (err) {
+            if (job !== capture) return;
+            cancelCapture();
+            const message = err.name === 'NotAllowedError' ? 'Microphone access was blocked.' : err.message;
+            voiceNotice((message || 'Could not start recording.') + ' You can still type.');
+        }
+    }
+
+    function stopSpeaking() {
+        if (!playback) return;
+        const job = playback;
+        playback = null;
+        job.controller.abort();
+        job.audio?.pause();
+        job.audio?.remove();
+        if (job.url) URL.revokeObjectURL(job.url);
+    }
+
+    async function speak(text, container) {
+        if (!readReplies || !text || !panel.classList.contains('sa-open')) return;
+        stopSpeaking();
+        const job = { controller: new AbortController() };
+        playback = job;
+        try {
+            const res = await fetch(VOICE_URL + 'speak', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: Array.from(text).slice(0, 1000).join('') }), signal: job.controller.signal,
+            });
+            if (!res.ok) throw new Error((await res.json()).error || 'Local playback failed.');
+            const audio = await res.blob();
+            if (job !== playback) return;
+            job.url = URL.createObjectURL(audio);
+            job.audio = el('audio', 'sa-audio');
+            job.audio.controls = true;
+            job.audio.setAttribute('aria-label', 'Play spoken reply');
+            job.audio.src = job.url;
+            container.appendChild(job.audio);
+            scrollDown();
+            // If the browser blocks autoplay, the visible Play control still works.
+            await job.audio.play().catch(() => {});
+        } catch (err) {
+            if (job === playback) {
+                stopSpeaking();
+                voiceNotice(err.message || 'Local playback failed.');
+            }
+        }
+    }
+
+    async function renderVoiceSettings(container) {
+        container.appendChild(el('div', 'sa-section', 'Local voice'));
+        const status = el('div', 'sa-sub', 'Checking voice engines…');
+        container.appendChild(status);
+        try {
+            const caps = await loadVoiceStatus();
+            status.textContent = 'Transcription: ' + (caps.transcribe ? 'configured' : 'not installed') +
+                ' · Spoken replies: ' + (caps.speak ? 'configured' : 'not installed') + '. English only.';
+            if (!caps.speak) return;
+            const label = el('label', 'sa-check');
+            const checkbox = el('input');
+            checkbox.type = 'checkbox';
+            checkbox.checked = readReplies;
+            checkbox.addEventListener('change', () => {
+                readReplies = checkbox.checked;
+                if (!readReplies) stopSpeaking();
+            });
+            label.append(checkbox, el('span', null, 'Read replies aloud on this device'));
+            container.appendChild(label);
+        } catch (err) {
+            status.textContent = 'Could not check local voice. You can still type.';
+        }
     }
 
     let manageView, chatFoot;
@@ -248,7 +436,7 @@
         manageView.style.display = on ? 'flex' : 'none';
         body.style.display = on ? 'none' : 'flex';
         chatFoot.style.display = on ? 'none' : 'flex';
-        if (on) renderManage();
+        if (on) { cancelCapture(); stopSpeaking(); renderManage(); }
         else input.focus();
     }
 
@@ -263,6 +451,10 @@
         }
         const status = el('div', 'sa-sub');
         manageView.replaceChildren(el('div', 'sa-sub', 'The local assistant currently replies in English.'), status);
+
+        const voicePanel = el('div', 'sa-manage-group');
+        manageView.appendChild(voicePanel);
+        renderVoiceSettings(voicePanel);
 
         // Memories
         manageView.appendChild(el('div', 'sa-section', 'Saved notes (' + mems.memories.length + '/' + mems.limit + ')'));
@@ -388,8 +580,8 @@
         const memBtn = el('button', 'sa-icon-btn', '');
         memBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>';
         memBtn.type = 'button';
-        memBtn.title = 'Saved assistant notes';
-        memBtn.setAttribute('aria-label', 'Saved assistant notes');
+        memBtn.title = 'Local voice & saved notes';
+        memBtn.setAttribute('aria-label', 'Local voice & saved notes');
         memBtn.addEventListener('click', () => showManage(manageView.style.display !== 'flex'));
         actions.append(memBtn, clearBtn, closeBtn);
         head.append(titles, actions);
@@ -409,12 +601,17 @@
         sendBtn = el('button', 'sa-btn sa-btn-primary', 'Send');
         sendBtn.type = 'submit';
         foot.addEventListener('submit', e => { e.preventDefault(); send(input.value); });
-        foot.append(input, sendBtn);
+        micBtn = el('button', 'sa-btn sa-btn-ghost sa-mic');
+        micBtn.type = 'button';
+        micState('idle');
+        micBtn.addEventListener('click', toggleMic);
+        foot.append(input, micBtn, sendBtn);
         chatFoot = foot;
         manageView = el('div', 'sa-manage');
 
         panel.append(head, body, manageView, foot);
         document.body.append(fab, panel);
+        window.addEventListener('pagehide', () => { cancelCapture(); stopSpeaking(); });
         document.addEventListener('keydown', e => {
             if (e.key === 'Escape' && panel.classList.contains('sa-open')) close();
         });

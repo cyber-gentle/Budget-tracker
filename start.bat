@@ -43,6 +43,6 @@ echo    Or download from: https://go.dev/dl/
 echo.
 echo 2) Or if using Docker:
 echo    docker build -t spendly .
-echo    docker run -p 8080:8080 spendly
+echo    docker run -p 127.0.0.1:8080:8080 spendly
 echo.
 pause
