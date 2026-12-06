@@ -16,7 +16,7 @@ func TestDBFlow(t *testing.T) {
 	tmpDir := t.TempDir()
 	dbPath := "file:" + filepath.Join(tmpDir, "test.db")
 
-	store, err := NewDBStore(dbPath, "")
+	store, err := NewDBStore(dbPath)
 	if err != nil {
 		t.Fatalf("failed to init db: %v", err)
 	}
@@ -135,7 +135,7 @@ func TestTrendsTimeframes(t *testing.T) {
 	tmpDir := t.TempDir()
 	dbPath := "file:" + filepath.Join(tmpDir, "test_trends.db")
 
-	store, err := NewDBStore(dbPath, "")
+	store, err := NewDBStore(dbPath)
 	if err != nil {
 		t.Fatalf("failed to init db: %v", err)
 	}
@@ -227,7 +227,7 @@ func TestUserProfileFlow(t *testing.T) {
 	tmpDir := t.TempDir()
 	dbPath := "file:" + filepath.Join(tmpDir, "test_profile.db")
 
-	store, err := NewDBStore(dbPath, "")
+	store, err := NewDBStore(dbPath)
 	if err != nil {
 		t.Fatalf("failed to init db: %v", err)
 	}
@@ -304,7 +304,7 @@ func TestDebtsFlow(t *testing.T) {
 	tmpDir := t.TempDir()
 	dbPath := "file:" + filepath.Join(tmpDir, "debts_test.db")
 
-	store, err := NewDBStore(dbPath, "")
+	store, err := NewDBStore(dbPath)
 	if err != nil {
 		t.Fatalf("failed to init db: %v", err)
 	}
@@ -420,7 +420,7 @@ func TestSubscriptionsFlow(t *testing.T) {
 	tmpDir := t.TempDir()
 	dbPath := "file:" + filepath.Join(tmpDir, "test_subs.db")
 
-	store, err := NewDBStore(dbPath, "")
+	store, err := NewDBStore(dbPath)
 	if err != nil {
 		t.Fatalf("failed to init db: %v", err)
 	}
@@ -505,7 +505,7 @@ func TestSubscriptionsFlow(t *testing.T) {
 func TestGoalsFlow(t *testing.T) {
 	tmpDir := t.TempDir()
 	dbPath := "file:" + filepath.Join(tmpDir, "test_goals.db")
-	store, err := NewDBStore(dbPath, "")
+	store, err := NewDBStore(dbPath)
 	if err != nil {
 		t.Fatalf("failed to create db store: %v", err)
 	}
@@ -623,7 +623,7 @@ func TestGoalsFlow(t *testing.T) {
 func TestCategoriesAndTagsFlow(t *testing.T) {
 	tmpDir := t.TempDir()
 	dbPath := "file:" + filepath.Join(tmpDir, "test_categories.db")
-	store, err := NewDBStore(dbPath, "")
+	store, err := NewDBStore(dbPath)
 	if err != nil {
 		t.Fatalf("failed to create db store: %v", err)
 	}
@@ -727,7 +727,7 @@ func TestAccountsAndTransfersFlow(t *testing.T) {
 	tmpDir := t.TempDir()
 	dbPath := "file:" + filepath.Join(tmpDir, "test_accounts.db")
 
-	store, err := NewDBStore(dbPath, "")
+	store, err := NewDBStore(dbPath)
 	if err != nil {
 		t.Fatalf("failed to init db: %v", err)
 	}
@@ -895,7 +895,7 @@ func TestReportsAndAnalyticsFlow(t *testing.T) {
 	tmpDir := t.TempDir()
 	dbPath := "file:" + filepath.Join(tmpDir, "test_reports.db")
 
-	store, err := NewDBStore(dbPath, "")
+	store, err := NewDBStore(dbPath)
 	if err != nil {
 		t.Fatalf("failed to init db: %v", err)
 	}
@@ -1062,7 +1062,7 @@ func TestSmartBudgetingRulesFlow(t *testing.T) {
 	tmpDir := t.TempDir()
 	dbPath := "file:" + filepath.Join(tmpDir, "test_smart_budgets.db")
 
-	store, err := NewDBStore(dbPath, "")
+	store, err := NewDBStore(dbPath)
 	if err != nil {
 		t.Fatalf("failed to init db: %v", err)
 	}
@@ -1272,7 +1272,7 @@ func TestSmartBudgetingRulesFlow(t *testing.T) {
 
 func TestSplitExpensesAndSettlementFlow(t *testing.T) {
 	tempDB := filepath.Join(t.TempDir(), "test_splits.db")
-	store, err := NewDBStore(tempDB, "")
+	store, err := NewDBStore(tempDB)
 	if err != nil {
 		t.Fatalf("failed to create db store: %v", err)
 	}
@@ -1459,7 +1459,7 @@ func TestNetWorthAndWealthFlow(t *testing.T) {
 	tmpDir := t.TempDir()
 	dbPath := "file:" + filepath.Join(tmpDir, "wealth_test.db")
 
-	store, err := NewDBStore(dbPath, "")
+	store, err := NewDBStore(dbPath)
 	if err != nil {
 		t.Fatalf("failed to init db: %v", err)
 	}
@@ -1675,7 +1675,7 @@ func TestReceiptOCRAndDocumentScannerFlow(t *testing.T) {
 	tmpDir := t.TempDir()
 	dbPath := "file:" + filepath.Join(tmpDir, "receipt_test.db")
 
-	store, err := NewDBStore(dbPath, "")
+	store, err := NewDBStore(dbPath)
 	if err != nil {
 		t.Fatalf("failed to init db: %v", err)
 	}
@@ -1778,7 +1778,7 @@ DATE: 2026-10-01`
 	if recPage.Code != http.StatusOK {
 		t.Fatalf("expected 200 OK from GET /receipts, got %d", recPage.Code)
 	}
-	if !strings.Contains(recPage.Body.String(), "Receipt & Document OCR Scanner") {
+	if !strings.Contains(recPage.Body.String(), "Local receipt storage") {
 		t.Fatalf("page body missing expected heading")
 	}
 
@@ -1871,7 +1871,7 @@ func TestCashFlowForecastingAndRunwayPredictorFlow(t *testing.T) {
 	tmpDir := t.TempDir()
 	dbPath := "file:" + filepath.Join(tmpDir, "forecast_test.db")
 
-	store, err := NewDBStore(dbPath, "")
+	store, err := NewDBStore(dbPath)
 	if err != nil {
 		t.Fatalf("failed to init db: %v", err)
 	}
@@ -2071,7 +2071,7 @@ func TestCashFlowForecastingAndRunwayPredictorFlow(t *testing.T) {
 // The export window offers these timeframes; each must select its own range
 // rather than falling back to "this month".
 func TestReportTimeframesUsedByExport(t *testing.T) {
-	store, err := NewDBStore("file:"+filepath.Join(t.TempDir(), "tf.db"), "")
+	store, err := NewDBStore("file:" + filepath.Join(t.TempDir(), "tf.db"))
 	if err != nil {
 		t.Fatalf("failed to init db: %v", err)
 	}
