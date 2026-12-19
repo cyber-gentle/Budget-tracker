@@ -21,6 +21,10 @@ Open [http://localhost:8080](http://localhost:8080). A first build may need inte
 - Old local databases may still contain a legacy `ai_settings` table with previously saved keys. Spendly no longer reads or writes it. Revoke obsolete keys at their issuers and consider their presence when handling older backups.
 - Receipt images and PDFs are stored locally. Enter receipt details manually before recording an expense. The app no longer downloads OCR or PDF rendering libraries; PDFs open as attachments.
 
+### Dashboard numbers
+
+Wallet balances include opening balances and recorded transfers and are shown separately by currency. Dashboard cash flow, spending breakdown, monthly budgets, and the assistant’s monthly spending answer use the profile currency only. Amounts in other currencies are not converted or included in those totals. If you change your profile currency, review your budget limits: existing numeric limits are not converted. The separate Reports and transaction export views are not part of this dashboard calculation.
+
 ## Local assistant
 
 The English rule-based assistant can draft a transaction from a phrase such as “I spent 3500 on lunch today” and answer “How much did I spend this month?” It is not a general-purpose chatbot. Review the draft and tap **Confirm** to post it. Saved notes remain editable but don't personalize local replies.

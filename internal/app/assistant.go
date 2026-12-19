@@ -317,27 +317,10 @@ func localDraftMatchesCurrency(symbol, text string, accountID int, accounts []Ac
 }
 
 func (app *App) localMonthlySpending(username string) string {
-	now := time.Now()
-	from := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())
 	currency := app.DB.GetCurrency(username)
-	accounts, err := app.DB.GetAccounts(username)
-	if err != nil {
-		return "I couldn't load your wallets. Please try again."
-	}
-	matches := map[int]bool{0: len(accounts) == 0 || walletCurrencyKey(accounts[0].Currency) == walletCurrencyKey(currency)}
-	for _, account := range accounts {
-		matches[account.ID] = walletCurrencyKey(account.Currency) == walletCurrencyKey(currency)
-	}
-	txs, err := app.DB.GetTransactions(username)
+	period, err := app.DB.profileMonth(username, currency, time.Now())
 	if err != nil {
 		return "I couldn't load this month's spending. Please try again."
 	}
-	var total float64
-	to := from.AddDate(0, 1, 0)
-	for _, tx := range txs {
-		if tx.Type == "expense" && matches[tx.AccountID] && !tx.Date.Before(from) && tx.Date.Before(to) {
-			total += tx.Amount
-		}
-	}
-	return "You've spent " + formatMoney(total, currency) + " this month in your profile currency. Other currencies are excluded."
+	return "You've spent " + formatMoney(period.Expense, currency) + " this month in your profile currency. Other currencies are excluded."
 }
