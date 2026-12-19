@@ -926,34 +926,8 @@ func (s *DBStore) CalculateTotals(username string) (income, expense, balance flo
 }
 
 func (s *DBStore) GetCurrentMonthSpending(username string) (map[string]float64, error) {
-	now := time.Now()
-	startOfMonth := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())
-	startOfNextMonth := startOfMonth.AddDate(0, 1, 0)
-
-	rows, err := s.db.Query(`
-		SELECT category, SUM(amount)
-		FROM transactions 
-		WHERE username = ? AND type = 'expense' AND date >= ? AND date < ?
-		GROUP BY category`,
-		username, startOfMonth.Format(time.RFC3339), startOfNextMonth.Format(time.RFC3339))
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	res := make(map[string]float64)
-	for rows.Next() {
-		var cat string
-		var amt float64
-		if err := rows.Scan(&cat, &amt); err == nil {
-			res[cat] = amt
-		}
-	}
-	if err := rows.Err(); err != nil {
-		rows.Close()
-		return nil, err
-	}
-	return res, nil
+	period, err := s.profileMonth(username, s.GetCurrency(username), time.Now())
+	return period.Spending, err
 }
 
 func (s *DBStore) GetTrendsByTimeFrame(username, timeframe, startDateStr, endDateStr string) ([]MonthlySummary, error) {
@@ -3519,37 +3493,25 @@ func (s *DBStore) GetSmartBudgetReport(username string) (*SmartBudgetReport, err
 	monthProgressPct := math.Round((float64(dayOfMonth)/float64(daysInMonth))*1000) / 10
 
 	// 1. Fetch transactions
-	txs, err := s.GetTransactions(username)
+	accounts, err := s.GetAccounts(username)
+	if err != nil {
+		return nil, err
+	}
+	txs, err := s.profileTransactions(username, currency, accounts)
 	if err != nil {
 		return nil, err
 	}
 
-	var thisMonthIncome, thisMonthExpense float64
+	from := monthStart(now)
+	current := summarizeTransactions(txs, from, firstOfNextMonth)
+	thisMonthIncome, thisMonthExpense := current.Income, current.Expense
+	categorySpent := current.Spending
 	var pastIncomeSum float64
 	var pastIncomeMonths int
-	categorySpent := make(map[string]float64)
-
-	// Past 3 months tracking for baseline
-	monthIncomes := make(map[string]float64)
-
-	for _, t := range txs {
-		isThisMonth := t.Date.Year() == now.Year() && t.Date.Month() == now.Month()
-		mKey := fmt.Sprintf("%04d-%02d", t.Date.Year(), t.Date.Month())
-
-		if t.Type == "income" {
-			monthIncomes[mKey] += t.Amount
-			if isThisMonth {
-				thisMonthIncome += t.Amount
-			}
-		} else if t.Type == "expense" && isThisMonth {
-			thisMonthExpense += t.Amount
-			categorySpent[t.Category] += t.Amount
-		}
-	}
-
-	for k, v := range monthIncomes {
-		if k != fmt.Sprintf("%04d-%02d", now.Year(), now.Month()) {
-			pastIncomeSum += v
+	for back := 1; back <= 3; back++ {
+		period := summarizeTransactions(txs, from.AddDate(0, -back, 0), from.AddDate(0, 1-back, 0))
+		if period.Income > 0 {
+			pastIncomeSum += period.Income
 			pastIncomeMonths++
 		}
 	}

@@ -421,15 +421,25 @@ func (app *App) HandleDashboard(w http.ResponseWriter, r *http.Request) {
 	}
 
 	curr := app.DB.GetCurrency(username)
-	income, expenses, balance, _ := app.DB.CalculateTotals(username)
-
-	savingsRate := 0
-	if income > 0 {
-		rate := int(((income - expenses) / income) * 100)
-		if rate < 0 {
-			rate = 0
-		}
-		savingsRate = rate
+	accounts, err := app.DB.GetAccounts(username)
+	if err != nil {
+		http.Error(w, "Could not load wallet balances. Please reload the dashboard.", http.StatusInternalServerError)
+		return
+	}
+	txs, err := app.DB.profileTransactions(username, curr, accounts)
+	if err != nil {
+		http.Error(w, "Could not load cash flow. Please reload the dashboard.", http.StatusInternalServerError)
+		return
+	}
+	from := monthStart(time.Now())
+	month := summarizeTransactions(txs, from, from.AddDate(0, 1, 0))
+	walletLabels := make([]string, 0, len(accounts))
+	for _, total := range walletTotalsByCurrency(accounts) {
+		walletLabels = append(walletLabels, total.Currency+" "+formatAmount(total.Balance))
+	}
+	walletBalance := strings.Join(walletLabels, " · ")
+	if walletBalance == "" {
+		walletBalance = "—"
 	}
 
 	prof, _ := app.DB.GetProfile(username)
@@ -458,6 +468,8 @@ func (app *App) HandleDashboard(w http.ResponseWriter, r *http.Request) {
 		IncomeFmt    string
 		ExpensesFmt  string
 		BalanceFmt   string
+		NetFlowFmt   string
+		CurrencyCode string
 		SavingsRate  int
 	}{
 		Username:     username,
@@ -466,10 +478,12 @@ func (app *App) HandleDashboard(w http.ResponseWriter, r *http.Request) {
 		FullName:     fullName,
 		Email:        email,
 		Currency:     curr,
-		IncomeFmt:    formatMoney(income, curr),
-		ExpensesFmt:  formatMoney(expenses, curr),
-		BalanceFmt:   formatMoney(balance, curr),
-		SavingsRate:  savingsRate,
+		IncomeFmt:    formatMoney(month.Income, curr),
+		ExpensesFmt:  formatMoney(month.Expense, curr),
+		BalanceFmt:   walletBalance,
+		NetFlowFmt:   formatMoney(month.Income-month.Expense, curr),
+		CurrencyCode: walletCurrencyKey(curr),
+		SavingsRate:  savingsRateForPeriod(month),
 	}
 
 	app.renderTemplate(w, "dashboard.html", data)
@@ -786,8 +800,16 @@ func (app *App) HandleBudgets(w http.ResponseWriter, r *http.Request) {
 
 	switch r.Method {
 	case http.MethodGet:
-		budgets, _ := app.DB.GetBudgets(username)
-		spending, _ := app.DB.GetCurrentMonthSpending(username)
+		budgets, err := app.DB.GetBudgets(username)
+		if err != nil {
+			jsonError(w, "could not load budgets", http.StatusInternalServerError)
+			return
+		}
+		spending, err := app.DB.GetCurrentMonthSpending(username)
+		if err != nil {
+			jsonError(w, "could not load monthly spending", http.StatusInternalServerError)
+			return
+		}
 		smartRep, _ := app.DB.GetSmartBudgetReport(username)
 		jsonOK(w, map[string]any{
 			"budgets":      budgets,
@@ -812,8 +834,16 @@ func (app *App) HandleBudgets(w http.ResponseWriter, r *http.Request) {
 			jsonError(w, "failed to set budget", http.StatusInternalServerError)
 			return
 		}
-		budgets, _ := app.DB.GetBudgets(username)
-		spending, _ := app.DB.GetCurrentMonthSpending(username)
+		budgets, err := app.DB.GetBudgets(username)
+		if err != nil {
+			jsonError(w, "could not load budgets", http.StatusInternalServerError)
+			return
+		}
+		spending, err := app.DB.GetCurrentMonthSpending(username)
+		if err != nil {
+			jsonError(w, "could not load monthly spending", http.StatusInternalServerError)
+			return
+		}
 		smartRep, _ := app.DB.GetSmartBudgetReport(username)
 		jsonOK(w, map[string]any{
 			"status":       "ok",
@@ -892,27 +922,22 @@ func (app *App) HandleAnalytics(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	txs, _ := app.DB.GetTransactions(username)
+	currency := app.DB.GetCurrency(username)
+	accounts, err := app.DB.GetAccounts(username)
+	if err != nil {
+		jsonError(w, "could not load wallets", http.StatusInternalServerError)
+		return
+	}
+	txs, err := app.DB.profileTransactions(username, currency, accounts)
+	if err != nil {
+		jsonError(w, "could not load transactions", http.StatusInternalServerError)
+		return
+	}
 	now := time.Now()
-	var thisMonthIncome, thisMonthExpense float64
-	for _, t := range txs {
-		if t.Date.Year() == now.Year() && t.Date.Month() == now.Month() {
-			if t.Type == "income" {
-				thisMonthIncome += t.Amount
-			} else {
-				thisMonthExpense += t.Amount
-			}
-		}
-	}
-
-	savingsRate := 0
-	if thisMonthIncome > 0 {
-		rate := int(((thisMonthIncome - thisMonthExpense) / thisMonthIncome) * 100)
-		if rate < 0 {
-			rate = 0
-		}
-		savingsRate = rate
-	}
+	from := monthStart(now)
+	month := summarizeTransactions(txs, from, from.AddDate(0, 1, 0))
+	thisMonthIncome, thisMonthExpense := month.Income, month.Expense
+	savingsRate := savingsRateForPeriod(month)
 
 	timeframe := strings.TrimSpace(r.URL.Query().Get("timeframe"))
 	if timeframe == "" {
@@ -925,9 +950,11 @@ func (app *App) HandleAnalytics(w http.ResponseWriter, r *http.Request) {
 	start := strings.TrimSpace(r.URL.Query().Get("start"))
 	end := strings.TrimSpace(r.URL.Query().Get("end"))
 
-	income, expense, balance, _ := app.DB.CalculateTotals(username)
-	breakdown, _ := app.DB.CategoryBreakdown(username, false)
-	trends, _ := app.DB.GetTrendsByTimeFrame(username, timeframe, start, end)
+	all := summarizeTransactions(txs, time.Time{}, time.Time{})
+	for i := range txs {
+		txs[i].Date = txs[i].Date.In(now.Location())
+	}
+	trends := CalculateTrends(txs, timeframe, start, end)
 
 	var trendIncome, trendExpense float64
 	for _, tr := range trends {
@@ -944,17 +971,9 @@ func (app *App) HandleAnalytics(w http.ResponseWriter, r *http.Request) {
 	dailyAvg := thisMonthExpense / float64(day)
 
 	// Previous month calculations for Month-over-Month deltas
-	prevMonth := now.AddDate(0, -1, 0)
-	var prevMonthIncome, prevMonthExpense float64
-	for _, t := range txs {
-		if t.Date.Year() == prevMonth.Year() && t.Date.Month() == prevMonth.Month() {
-			if t.Type == "income" {
-				prevMonthIncome += t.Amount
-			} else {
-				prevMonthExpense += t.Amount
-			}
-		}
-	}
+	prevMonth := from.AddDate(0, -1, 0)
+	prev := summarizeTransactions(txs, prevMonth, from)
+	prevMonthIncome, prevMonthExpense := prev.Income, prev.Expense
 	prevMonthSavings := prevMonthIncome - prevMonthExpense
 	daysInPrevMonth := time.Date(prevMonth.Year(), prevMonth.Month()+1, 0, 0, 0, 0, 0, time.UTC).Day()
 	prevDailyAvg := 0.0
@@ -991,21 +1010,25 @@ func (app *App) HandleAnalytics(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	budgets, _ := app.DB.GetBudgets(username)
-	var totalBudgetLimit float64
-	for _, limit := range budgets {
-		totalBudgetLimit += limit
+	budgets, err := app.DB.GetBudgets(username)
+	if err != nil {
+		jsonError(w, "could not load budgets", http.StatusInternalServerError)
+		return
+	}
+	var totalBudgetLimit, budgetedSpending float64
+	for category, limit := range budgets {
+		if limit > 0 {
+			totalBudgetLimit += limit
+			budgetedSpending += month.Spending[category]
+		}
 	}
 	budgetUsedPct := 0
 	if totalBudgetLimit > 0 {
-		budgetUsedPct = int((thisMonthExpense / totalBudgetLimit) * 100)
-		if budgetUsedPct > 100 {
-			budgetUsedPct = 100
-		}
+		budgetUsedPct = int((budgetedSpending / totalBudgetLimit) * 100)
 	}
 
 	jsonOK(w, map[string]any{
-		"category_breakdown": breakdown,
+		"category_breakdown": month.Spending,
 		"trends":             trends,
 		"timeframe":          timeframe,
 		"trend_summary": map[string]any{
@@ -1014,9 +1037,11 @@ func (app *App) HandleAnalytics(w http.ResponseWriter, r *http.Request) {
 			"net":     trendIncome - trendExpense,
 		},
 		"summary": map[string]any{
-			"total_income":       income,
-			"total_expense":      expense,
-			"balance":            balance,
+			"total_income":       all.Income,
+			"total_expense":      all.Expense,
+			"balance":            all.Income - all.Expense, // legacy API field: net transaction flow, not wallet balance
+			"wallet_totals":      walletTotalsByCurrency(accounts),
+			"currency_code":      walletCurrencyKey(currency),
 			"this_month_income":  thisMonthIncome,
 			"this_month_expense": thisMonthExpense,
 			"this_month_savings": thisMonthSavings,
@@ -1028,7 +1053,7 @@ func (app *App) HandleAnalytics(w http.ResponseWriter, r *http.Request) {
 			"prev_month_name":    prevMonth.Format("Jan"),
 			"budget_used_pct":    budgetUsedPct,
 			"savings_rate":       savingsRate,
-			"currency":           app.DB.GetCurrency(username),
+			"currency":           currency,
 		},
 	})
 }
