@@ -2128,12 +2128,17 @@ func (app *App) HandleGoalByID(w http.ResponseWriter, r *http.Request) {
 		jsonOK(w, goal)
 
 	case http.MethodDelete:
-		deleted, err := app.DB.DeleteGoal(id, username)
-		if err != nil || !deleted {
-			jsonError(w, "goal not found or delete failed", http.StatusNotFound)
+		returned, deleted, err := app.DB.DeleteGoal(id, username)
+		if err != nil {
+			log.Printf("delete goal failed: %v", err)
+			jsonError(w, "failed to delete goal", http.StatusInternalServerError)
 			return
 		}
-		jsonOK(w, map[string]string{"status": "deleted"})
+		if !deleted {
+			jsonError(w, "goal not found", http.StatusNotFound)
+			return
+		}
+		jsonOK(w, map[string]any{"status": "deleted", "returned": returned, "returned_fmt": formatMoney(returned, curr)})
 
 	default:
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)

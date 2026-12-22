@@ -355,6 +355,7 @@ func (s *DBStore) migrate() error {
 		"ALTER TABLE transactions ADD COLUMN account_id INTEGER DEFAULT 0",
 		"ALTER TABLE transactions ADD COLUMN receipt_url TEXT DEFAULT ''",
 		"ALTER TABLE transactions ADD COLUMN is_transfer INTEGER NOT NULL DEFAULT 0",
+		"ALTER TABLE transactions ADD COLUMN goal_id INTEGER NOT NULL DEFAULT 0",
 		"ALTER TABLE debts ADD COLUMN split_id INTEGER DEFAULT NULL",
 		"ALTER TABLE receipts ADD COLUMN transaction_id INTEGER DEFAULT 0",
 		// transactions is the busiest table and almost every query filters by user and sorts by date.
@@ -367,6 +368,9 @@ func (s *DBStore) migrate() error {
 
 	if err := s.migrateAssistant(); err != nil {
 		return err
+	}
+	if err := s.linkGoalTransactions(); err != nil {
+		return fmt.Errorf("link goal transactions: %w", err)
 	}
 
 	return nil
@@ -863,7 +867,7 @@ func (s *DBStore) GetTransactions(username string) ([]Transaction, error) {
 	rows, err := s.db.Query(
 		`SELECT t.id, t.amount, t.category, t.note, t.date, t.type, COALESCE(t.tags, ''),
                 COALESCE(t.account_id, 0), COALESCE(a.name, ''), COALESCE(a.icon, ''),
-                COALESCE(t.receipt_url, ''), t.is_transfer
+                COALESCE(t.receipt_url, ''), t.is_transfer, t.goal_id
          FROM transactions t
          LEFT JOIN accounts a ON a.id = t.account_id AND a.username = t.username
          WHERE t.username = ?
@@ -879,7 +883,7 @@ func (s *DBStore) GetTransactions(username string) ([]Transaction, error) {
 	for rows.Next() {
 		var t Transaction
 		var rawTags string
-		if err := rows.Scan(&t.ID, &t.Amount, &t.Category, &t.Note, &t.Date, &t.Type, &rawTags, &t.AccountID, &t.AccountName, &t.AccountIcon, &t.ReceiptURL, &t.IsTransfer); err != nil {
+		if err := rows.Scan(&t.ID, &t.Amount, &t.Category, &t.Note, &t.Date, &t.Type, &rawTags, &t.AccountID, &t.AccountName, &t.AccountIcon, &t.ReceiptURL, &t.IsTransfer, &t.GoalID); err != nil {
 			log.Printf("scan error: %v", err)
 			continue
 		}
@@ -2485,31 +2489,177 @@ func (s *DBStore) UpdateGoal(id int, username, name string, targetAmount float64
 	return g, nil
 }
 
-func (s *DBStore) DeleteGoal(id int, username string) (bool, error) {
-	// Parent delete first; contributions only removed if it succeeded,
-	// transactionally — the reverse order could orphan a failed delete's
-	// cleanup (contributions gone, goal alive).
-	res, err := s.db.Exec("DELETE FROM goals WHERE id = ? AND username = ?", id, username)
-	if err != nil {
-		return false, err
-	}
-	affected, err := res.RowsAffected()
-	if err != nil {
-		return false, err
-	}
-	if affected == 0 {
-		return false, nil
-	}
-
+// DeleteGoal removes a goal and returns the money still set aside in it to the
+// wallets it came from. Savings that never came from a wallet are not returned,
+// since that would create money. It reports how much went back.
+func (s *DBStore) DeleteGoal(id int, username string) (returned float64, deleted bool, err error) {
 	tx, err := s.db.Begin()
 	if err != nil {
-		return false, err
+		return 0, false, err
 	}
 	defer tx.Rollback()
-	if _, err := tx.Exec("DELETE FROM goal_contributions WHERE goal_id = ? AND username = ?", id, username); err != nil {
-		return false, err
+
+	var name string
+	var saved float64
+	err = tx.QueryRow("SELECT name, saved_amount FROM goals WHERE id = ? AND username = ?", id, username).Scan(&name, &saved)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, false, nil
 	}
-	return true, tx.Commit()
+	if err != nil {
+		return 0, false, err
+	}
+	refunds, err := goalRefunds(tx, id, username, saved)
+	if err != nil {
+		return 0, false, err
+	}
+	for _, r := range refunds {
+		if _, err := tx.Exec(
+			"INSERT INTO transactions (username, amount, category, note, date, type, account_id, is_transfer, goal_id) VALUES (?, ?, 'savings', ?, ?, 'income', ?, 1, ?)",
+			username, r.amount, fmt.Sprintf("Returned from deleted goal [%s]", name), time.Now(), r.accountID, id,
+		); err != nil {
+			return 0, false, err
+		}
+		returned += r.amount
+	}
+	if _, err := tx.Exec("DELETE FROM goal_contributions WHERE goal_id = ? AND username = ?", id, username); err != nil {
+		return 0, false, err
+	}
+	if _, err := tx.Exec("DELETE FROM goals WHERE id = ? AND username = ?", id, username); err != nil {
+		return 0, false, err
+	}
+	if err := tx.Commit(); err != nil {
+		return 0, false, err
+	}
+	return returned, true, nil
+}
+
+type goalRefund struct {
+	accountID int
+	amount    float64
+}
+
+// goalRefunds works out what each wallet is owed when a goal holding saved is
+// deleted, from the transactions that moved money in and out of it.
+func goalRefunds(tx *sql.Tx, id int, username string, saved float64) ([]goalRefund, error) {
+	rows, err := tx.Query(`
+		SELECT COALESCE(account_id, 0), SUM(CASE WHEN type = 'expense' THEN amount ELSE -amount END)
+		FROM transactions WHERE username = ? AND goal_id = ?
+		GROUP BY COALESCE(account_id, 0) ORDER BY 1`, username, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var moved []goalRefund
+	total := 0.0
+	for rows.Next() {
+		var r goalRefund
+		if err := rows.Scan(&r.accountID, &r.amount); err != nil {
+			return nil, err
+		}
+		total += r.amount
+		moved = append(moved, r)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	left := math.Min(total, saved)
+	var refunds []goalRefund
+	for _, r := range moved {
+		r.amount = math.Round(math.Min(r.amount, left)*100) / 100
+		if r.amount <= 0 {
+			continue
+		}
+		left -= r.amount
+		refunds = append(refunds, r)
+	}
+	return refunds, nil
+}
+
+// linkGoalTransactions updates goal deposits and withdrawals recorded before
+// goal_id existed: it links each to its goal and marks it as a transfer, so
+// saving stops counting as spending. Rows it can't match to a goal, such as
+// those of deleted goals, get goal_id -1 and otherwise stay as they are.
+func (s *DBStore) linkGoalTransactions() error {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	type entry struct {
+		id, goalID             int
+		user, kind, note, goal string
+		amount                 float64
+		at                     time.Time
+		used                   bool
+	}
+	read := func(query string, scan func(*sql.Rows, *entry) error) (out []*entry, err error) {
+		rows, err := tx.Query(query)
+		if err != nil {
+			return nil, err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			e := &entry{}
+			if err := scan(rows, e); err != nil {
+				return nil, err
+			}
+			out = append(out, e)
+		}
+		return out, rows.Err()
+	}
+
+	old, err := read(`SELECT id, username, type, COALESCE(note, ''), amount, date FROM transactions
+		WHERE goal_id = 0 AND category = 'savings'
+		AND ((type = 'expense' AND note LIKE 'Deposit to Goal [%') OR (type = 'income' AND note LIKE 'Withdrawal from Goal [%'))`,
+		func(r *sql.Rows, e *entry) error {
+			return r.Scan(&e.id, &e.user, &e.kind, &e.note, &e.amount, &e.at)
+		})
+	if err != nil || len(old) == 0 {
+		return err
+	}
+	ledger, err := read(`SELECT c.goal_id, c.username, CASE c.type WHEN 'deposit' THEN 'expense' ELSE 'income' END, COALESCE(c.note, ''), c.amount, c.created_at, g.name
+		FROM goal_contributions c JOIN goals g ON g.id = c.goal_id AND g.username = c.username`,
+		func(r *sql.Rows, e *entry) error {
+			return r.Scan(&e.goalID, &e.user, &e.kind, &e.note, &e.amount, &e.at, &e.goal)
+		})
+	if err != nil {
+		return err
+	}
+
+	match := func(t *entry, same func(c *entry) bool) {
+		for _, c := range ledger {
+			if !c.used && t.goalID == 0 && c.user == t.user && c.kind == t.kind && c.amount == t.amount &&
+				strings.HasSuffix(t.note, "]: "+c.note) && same(c) {
+				t.goalID, c.used = c.goalID, true
+			}
+		}
+	}
+	// Both rows were written together, so the time identifies the goal even if
+	// it was renamed. Fall back to the name if the user changed the date.
+	for _, t := range old {
+		match(t, func(c *entry) bool {
+			return t.at.Sub(c.at).Abs() < 10*time.Second && strings.Contains(t.note, "["+c.goal+"]: ")
+		})
+	}
+	for _, t := range old {
+		match(t, func(c *entry) bool { return t.at.Sub(c.at).Abs() < 10*time.Second })
+	}
+	for _, t := range old {
+		match(t, func(c *entry) bool { return strings.Contains(t.note, "["+c.goal+"]: ") })
+	}
+
+	for _, t := range old {
+		if t.goalID == 0 {
+			t.goalID = -1
+		}
+		if _, err := tx.Exec("UPDATE transactions SET goal_id = ?, is_transfer = CASE WHEN ? > 0 THEN 1 ELSE is_transfer END WHERE id = ? AND goal_id = 0",
+			t.goalID, t.goalID, t.id); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
 }
 
 func (s *DBStore) DepositToGoal(id int, username string, amount float64, note string, logTransaction bool) (*Goal, error) {
@@ -2567,12 +2717,12 @@ func (s *DBStore) DepositToGoal(id int, username string, amount float64, note st
 		return nil, err
 	}
 
-	// Log transaction as an expense from main balance if requested
+	// Move the money out of the wallet if requested. Setting money aside is not spending.
 	if logTransaction {
 		txNote := fmt.Sprintf("Deposit to Goal [%s]: %s", g.Name, note)
 		_, err = tx.Exec(
-			"INSERT INTO transactions (username, amount, category, note, date, type) VALUES (?, ?, 'savings', ?, ?, 'expense')",
-			username, amount, txNote, time.Now(),
+			"INSERT INTO transactions (username, amount, category, note, date, type, is_transfer, goal_id) VALUES (?, ?, 'savings', ?, ?, 'expense', 1, ?)",
+			username, amount, txNote, time.Now(), id,
 		)
 		if err != nil {
 			return nil, err
@@ -2671,12 +2821,12 @@ func (s *DBStore) WithdrawFromGoal(id int, username string, amount float64, note
 		return nil, err
 	}
 
-	// Log transaction as an income back into main balance if requested
+	// Move the money back to the wallet if requested. It is not income.
 	if logTransaction {
 		txNote := fmt.Sprintf("Withdrawal from Goal [%s]: %s", g.Name, note)
 		_, err = tx.Exec(
-			"INSERT INTO transactions (username, amount, category, note, date, type) VALUES (?, ?, 'savings', ?, ?, 'income')",
-			username, amount, txNote, time.Now(),
+			"INSERT INTO transactions (username, amount, category, note, date, type, is_transfer, goal_id) VALUES (?, ?, 'savings', ?, ?, 'income', 1, ?)",
+			username, amount, txNote, time.Now(), id,
 		)
 		if err != nil {
 			return nil, err
@@ -3636,6 +3786,18 @@ func (s *DBStore) GetSmartBudgetReport(username string) (*SmartBudgetReport, err
 		}
 	}
 
+	// Money set aside in goals fills the savings budget without being spending.
+	goalSaved := 0.0
+	for _, t := range txs {
+		if t.GoalID > 0 && t.Date.Year() == now.Year() && t.Date.Month() == now.Month() {
+			if t.Type == "expense" {
+				goalSaved += t.Amount
+			} else {
+				goalSaved -= t.Amount
+			}
+		}
+	}
+
 	for k, v := range monthIncomes {
 		if k != fmt.Sprintf("%04d-%02d", now.Year(), now.Month()) {
 			pastIncomeSum += v
@@ -3684,6 +3846,9 @@ func (s *DBStore) GetSmartBudgetReport(username string) (*SmartBudgetReport, err
 	for catKey := range catSet {
 		limit := budgets[catKey]
 		spent := categorySpent[catKey]
+		if catKey == "savings" && goalSaved > 0 {
+			spent += goalSaved
+		}
 		bucket := ClassifyCategoryBucket(catKey)
 
 		if limit > 0 {

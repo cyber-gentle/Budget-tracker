@@ -26,6 +26,8 @@ type Transaction struct {
 	// such as a friend's share of a bill you paid and their repayment. It moves
 	// wallet balances but is left out of income, spending and budget totals.
 	IsTransfer bool `json:"is_transfer,omitempty"`
+	// GoalID is the goal this transaction moved money into or out of, if positive.
+	GoalID int `json:"goal_id,omitempty"`
 }
 
 // withoutTransfers returns the transactions that count as income or spending.

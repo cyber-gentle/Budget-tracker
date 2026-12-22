@@ -609,7 +609,7 @@ func TestGoalsFlow(t *testing.T) {
 	}
 
 	// 9. Delete Goal
-	deleted, err := store.DeleteGoal(goal2.ID, username)
+	_, deleted, err := store.DeleteGoal(goal2.ID, username)
 	if err != nil || !deleted {
 		t.Fatalf("failed to delete goal: %v", err)
 	}
