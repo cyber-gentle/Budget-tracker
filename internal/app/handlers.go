@@ -160,10 +160,10 @@ func NewApp(db *DBStore) *App {
 		DB:               db,
 		Tmpl:             tmpl,
 		Mux:              http.NewServeMux(),
-		loginLimiter:     NewIPRateLimiter(20, time.Minute),    // max 20 login attempts per minute per IP
-		signupLimiter:    NewIPRateLimiter(10, 10*time.Minute), // max 10 signups per 10 minutes per IP
-		assistantLimiter: NewIPRateLimiter(30, 10*time.Minute), // max 30 assistant messages per 10 minutes per user
-		resetLimiter:     NewIPRateLimiter(5, time.Hour),       // max 5 reset emails per hour per IP and per address
+		loginLimiter:     NewSharedRateLimiter(db, "login", 20, time.Minute),        // max 20 failed logins per minute per IP
+		signupLimiter:    NewSharedRateLimiter(db, "signup", 10, 10*time.Minute),    // max 10 signups per 10 minutes per IP
+		assistantLimiter: NewSharedRateLimiter(db, "assistant", 30, 10*time.Minute), // max 30 assistant messages per 10 minutes per user
+		resetLimiter:     NewSharedRateLimiter(db, "reset", 5, time.Hour),           // max 5 reset emails per hour per IP and per address
 		sendMail:         mailFromEnv(),
 		assets:           assets,
 	}
@@ -625,6 +625,8 @@ func (app *App) HandleLoginAPI(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/login?error="+url.QueryEscape(err.Error()), http.StatusSeeOther)
 		return
 	}
+	// Only failures count: many people can share one address (offices, mobile networks).
+	app.loginLimiter.Refund(GetClientIP(r))
 	app.setSessionCookie(w, r, token)
 	if strings.Contains(r.Header.Get("Accept"), "application/json") || r.Header.Get("X-Requested-With") == "XMLHttpRequest" {
 		jsonOK(w, map[string]string{

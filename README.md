@@ -99,7 +99,7 @@ Users can only reset a forgotten password when all of these are set; until then 
 "Forgot password?" page tells them it isn't available.
 
 - `APP_BASE_URL`: the public address of the app, e.g. `https://spendly.example.com` (HTTPS, except on localhost).
-- `SMTP_HOST` and `MAIL_FROM`: your mail provider's server and the sender address.
+- `SMTP_HOST` and `MAIL_FROM`: your mail provider's server and the sender, e.g. `Spendly <no-reply@example.com>`.
 - `SMTP_PORT`: *(Optional)* default `587` (STARTTLS); `465` uses TLS from the start.
 - `SMTP_USERNAME` and `SMTP_PASSWORD`: *(Optional)* sign-in details for the mail server.
 
@@ -107,7 +107,8 @@ Links work once and expire after one hour.
 
 ### Reverse proxy configuration
 
-By default, authentication rate limits use the network peer address and ignore
+On Vercel, rate limits use the visitor address Vercel provides, with nothing to set
+up. Elsewhere, they use the network peer address by default and ignore
 forwarding headers. If you deploy behind a reverse proxy, set
 `TRUSTED_PROXY_CIDRS` to a comma-separated list of that proxy's IP ranges (for
 example, `127.0.0.1/32,::1/128` for a local proxy). Only include ranges you control;

@@ -302,6 +302,13 @@ func (s *DBStore) migrate() error {
 	);
 	CREATE INDEX IF NOT EXISTS idx_receipts_username ON receipts(username);
 
+	CREATE TABLE IF NOT EXISTS rate_limits (
+		key TEXT PRIMARY KEY,
+		count INTEGER NOT NULL,
+		reset_at INTEGER NOT NULL
+	);
+	CREATE INDEX IF NOT EXISTS idx_rate_limits_reset ON rate_limits(reset_at);
+
 	CREATE TABLE IF NOT EXISTS receipt_files (
 		file_path TEXT PRIMARY KEY,
 		username TEXT NOT NULL,
