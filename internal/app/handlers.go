@@ -880,6 +880,10 @@ func (app *App) HandleAuto503020API(w http.ResponseWriter, r *http.Request) {
 
 	budgets, err := app.DB.Apply503020AutoBudget(username, baseIncome)
 	if err != nil {
+		if errors.Is(err, errIncomeNeeded) {
+			jsonError(w, err.Error(), http.StatusBadRequest)
+			return
+		}
 		log.Printf("apply auto 50/30/20 budget failed: %v", err)
 		jsonError(w, "internal error", http.StatusInternalServerError)
 		return

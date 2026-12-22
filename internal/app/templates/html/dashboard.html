@@ -1019,12 +1019,14 @@
                     <div class="relative">
                         <span id="auto-currency-prefix"
                             class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500 dark:text-slate-400">₦</span>
-                        <input type="number" id="auto-income-input" step="any" min="1000" required
+                        <input type="number" id="auto-income-input" step="any" min="1" required
                             class="w-full pl-8 pr-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white font-semibold focus:outline-none focus:border-indigo-500"
                             placeholder="e.g. 500000">
                     </div>
                     <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-1">Adjust or confirm your expected monthly earnings.</p>
                 </div>
+
+                <p id="auto-overwrite-note" class="hidden text-xs font-medium text-amber-700 dark:text-amber-400">This replaces the budgets you have set for food, housing, transport, bills, shopping, entertainment, personal care and savings.</p>
 
                 <!-- Preview Allocation Grid -->
                 <div class="grid grid-cols-3 gap-2 text-center text-xs">
@@ -3050,7 +3052,7 @@
         function render503020RuleTab(rep) {
             const incomeBadge = document.getElementById('rule-income-badge');
             if (incomeBadge) {
-                incomeBadge.textContent = `Monthly Income: ${fmtMoney(rep.monthly_income)}`;
+                incomeBadge.textContent = rep.monthly_income > 0 ? `Monthly Income: ${fmtMoney(rep.monthly_income)}` : 'Add your income to see targets';
             }
 
             // Find buckets
@@ -3215,12 +3217,13 @@
             const pfx = document.getElementById('auto-currency-prefix');
             if (pfx) pfx.textContent = currentCurrency || '₦';
 
-            let baseInc = 250000;
+            let baseInc = '';
             if (activeSmartReport && activeSmartReport.monthly_income > 0) {
                 baseInc = activeSmartReport.monthly_income;
             }
             incInput.value = baseInc;
             updateAuto503020Previews(baseInc);
+            document.getElementById('auto-overwrite-note').classList.toggle('hidden', !Object.keys(activeBudgets || {}).length);
 
             modal.classList.remove('hidden');
         }

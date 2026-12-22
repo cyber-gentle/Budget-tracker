@@ -3546,7 +3546,7 @@ type SmartBudgetReport struct {
 	DaysRemaining        int                `json:"days_remaining"`
 	MonthProgressPct     float64            `json:"month_progress_pct"`
 	MonthlyIncome        float64            `json:"monthly_income"`
-	IncomeSource         string             `json:"income_source"` // "current_month", "average", "estimated"
+	IncomeSource         string             `json:"income_source"` // "current_month", "average", "none"
 	TotalExpense         float64            `json:"total_expense"`
 	TotalBudgetLimit     float64            `json:"total_budget_limit"`
 	TotalBudgetSpent     float64            `json:"total_budget_spent"`
@@ -3650,9 +3650,9 @@ func (s *DBStore) GetSmartBudgetReport(username string) (*SmartBudgetReport, err
 			effectiveIncome = pastIncomeSum / float64(pastIncomeMonths)
 			incomeSource = "average"
 		} else {
-			incomeSource = "estimated"
-			// Baseline fallback
-			effectiveIncome = 250000
+			// Nothing recorded yet. Guessing an income would make every target wrong.
+			effectiveIncome = 0
+			incomeSource = "none"
 		}
 	}
 
@@ -3865,6 +3865,9 @@ func (s *DBStore) GetSmartBudgetReport(username string) (*SmartBudgetReport, err
 	}
 
 	determineStatus := func(spent, target float64, isSavings bool) string {
+		if effectiveIncome <= 0 {
+			return "on_track" // no target to compare with yet
+		}
 		if isSavings {
 			if spent >= target {
 				return "on_track"
@@ -3995,42 +3998,78 @@ func (s *DBStore) GetSmartBudgetReport(username string) (*SmartBudgetReport, err
 }
 
 // Apply503020AutoBudget automatically sets category budget caps based on 50/30/20 distribution of monthly income.
+// budgetStep is the rounding used for suggested budgets: coarse enough to look
+// tidy, fine enough that a small income never rounds a category down to nothing.
+func budgetStep(income float64) float64 {
+	switch {
+	case income >= 100000:
+		return 500
+	case income >= 10000:
+		return 50
+	case income >= 1000:
+		return 5
+	case income >= 100:
+		return 1
+	}
+	return 0.01
+}
+
+var errIncomeNeeded = errors.New("enter your monthly income first")
+
 func (s *DBStore) Apply503020AutoBudget(username string, baseIncome ...float64) (map[string]float64, error) {
 	income := 0.0
 	if len(baseIncome) > 0 && baseIncome[0] > 0 {
 		income = baseIncome[0]
 	} else {
-		rep, _ := s.GetSmartBudgetReport(username)
-		if rep != nil && rep.MonthlyIncome > 0 {
-			income = rep.MonthlyIncome
-		} else {
-			income = 250000
+		rep, err := s.GetSmartBudgetReport(username)
+		if err != nil {
+			return nil, err
 		}
+		income = rep.MonthlyIncome
+	}
+	if !validPositiveMoney(income) {
+		return nil, errIncomeNeeded
 	}
 
 	needsTarget := income * 0.50
 	wantsTarget := income * 0.30
 	savingsTarget := income * 0.20
 
-	round500 := func(val float64) float64 {
-		return math.Round(val/500) * 500
+	step := budgetStep(income)
+	round := func(val float64) float64 {
+		return math.Round(math.Round(val/step)*step*100) / 100
 	}
 
 	autoAllocations := map[string]float64{
-		"food":          round500(needsTarget * 0.40),
-		"housing":       round500(needsTarget * 0.35),
-		"transport":     round500(needsTarget * 0.15),
-		"bills":         round500(needsTarget * 0.10),
-		"shopping":      round500(wantsTarget * 0.40),
-		"entertainment": round500(wantsTarget * 0.35),
-		"personal":      round500(wantsTarget * 0.25),
-		"savings":       round500(savingsTarget),
+		"food":          round(needsTarget * 0.40),
+		"housing":       round(needsTarget * 0.35),
+		"transport":     round(needsTarget * 0.15),
+		"bills":         round(needsTarget * 0.10),
+		"shopping":      round(wantsTarget * 0.40),
+		"entertainment": round(wantsTarget * 0.35),
+		"personal":      round(wantsTarget * 0.25),
+		"savings":       round(savingsTarget),
 	}
 
+	// All or nothing, so a failure can't leave a mix of old and new budgets.
+	tx, err := s.db.Begin()
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
 	for cat, limit := range autoAllocations {
-		if err := s.SetBudget(username, cat, limit); err != nil {
+		if limit <= 0 {
+			continue
+		}
+		if _, err := tx.Exec(`
+			INSERT INTO budgets (username, category, monthly_limit) VALUES (?, ?, ?)
+			ON CONFLICT(username, category) DO UPDATE SET monthly_limit = excluded.monthly_limit
+		`, username, cat, limit); err != nil {
 			return nil, err
 		}
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, err
 	}
 
 	return s.GetBudgets(username)
