@@ -3290,6 +3290,10 @@ func (s *DBStore) UpdateAccount(id int, username, name, accType, currency, color
 	return &acc, tx.Commit()
 }
 
+// DeleteAccount removes a wallet and moves everything that makes up its balance
+// (starting balance, transactions and transfers) to another of the user's
+// wallets, so the user's total does not change. Without a destination it uses
+// the default wallet, or the oldest one when the default is being deleted.
 func (s *DBStore) DeleteAccount(id int, username string, reassignToAccountID int) (bool, error) {
 
 	var count int
@@ -3305,7 +3309,11 @@ func (s *DBStore) DeleteAccount(id int, username string, reassignToAccountID int
 	}
 
 	if reassignToAccountID <= 0 || reassignToAccountID == id {
-		_ = s.db.QueryRow("SELECT id FROM accounts WHERE username = ? AND id != ? ORDER BY is_default DESC, id ASC LIMIT 1", username, id).Scan(&reassignToAccountID)
+		if err := s.db.QueryRow("SELECT id FROM accounts WHERE username = ? AND id != ? ORDER BY is_default DESC, id ASC LIMIT 1", username, id).Scan(&reassignToAccountID); err != nil {
+			return false, err
+		}
+	} else if err := s.checkAccountOwnership(username, reassignToAccountID); err != nil {
+		return false, err
 	}
 
 	// All steps run in one transaction: transactions must be reassigned and
@@ -3328,8 +3336,20 @@ func (s *DBStore) DeleteAccount(id int, username string, reassignToAccountID int
 		return false, err
 	}
 
-	// Clean up transfers involving this account
-	if _, err := tx.Exec("DELETE FROM account_transfers WHERE username = ? AND (from_account_id = ? OR to_account_id = ?)", username, id, id); err != nil {
+	// Move the starting balance
+	if _, err := tx.Exec("UPDATE accounts SET initial_balance = initial_balance + (SELECT initial_balance FROM accounts WHERE id = ? AND username = ?) WHERE id = ? AND username = ?", id, username, reassignToAccountID, username); err != nil {
+		return false, err
+	}
+
+	// Repoint transfers. Those between the two wallets now start and end in the
+	// same place, so they no longer move anything and are dropped.
+	if _, err := tx.Exec("UPDATE account_transfers SET from_account_id = ? WHERE username = ? AND from_account_id = ?", reassignToAccountID, username, id); err != nil {
+		return false, err
+	}
+	if _, err := tx.Exec("UPDATE account_transfers SET to_account_id = ? WHERE username = ? AND to_account_id = ?", reassignToAccountID, username, id); err != nil {
+		return false, err
+	}
+	if _, err := tx.Exec("DELETE FROM account_transfers WHERE username = ? AND from_account_id = to_account_id", username); err != nil {
 		return false, err
 	}
 
