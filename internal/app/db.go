@@ -2,6 +2,7 @@ package app
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"log"
 	"math"
@@ -6260,6 +6261,14 @@ func (s *DBStore) GenerateCashFlowForecast(username string, params WhatIfSimulat
 
 // ─── AI Assistant Settings Methods ─────────────────────────────────────────
 
+// offline reports whether the user chose to keep the assistant on this server.
+func (a *AISettings) offline() bool {
+	return a != nil && strings.EqualFold(strings.TrimSpace(a.Provider), "local")
+}
+
+// GetAISettings returns the saved settings, or the "hybrid" default for a user
+// who has never saved any. Other errors are returned: treating them as "hybrid"
+// could send an offline user's data to a remote model.
 func (s *DBStore) GetAISettings(username string) (*AISettings, error) {
 	var provider, apiKey, model string
 	err := s.db.QueryRow(
@@ -6267,6 +6276,9 @@ func (s *DBStore) GetAISettings(username string) (*AISettings, error) {
 		username,
 	).Scan(&provider, &apiKey, &model)
 
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return nil, err
+	}
 	if err != nil {
 		return &AISettings{
 			Username: username,

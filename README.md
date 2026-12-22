@@ -103,5 +103,6 @@ The application walks the forwarded chain from right to left to find the client.
 
 Receipt uploads accept files up to 10 MiB. Receipt URLs require the owner's
 session and are not publicly shareable. Selecting **Smart NLP (Offline)** keeps
-parsing local even when `GROQ_API_KEY` is configured; the server key is used only
-for the hybrid provider.
+the assistant local even when `GEMINI_API_KEY` or `GROQ_API_KEY` is configured: no
+chat or financial data is sent to a remote model. All other choices may use the
+server's keys, including as a fallback when a user's own key fails.
