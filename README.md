@@ -88,9 +88,22 @@ This repository is pre-configured for instant **Vercel** serverless deployment w
    - `GEMINI_MODEL`: *(Optional)* overrides the assistant's Gemini model (default `gemini-3.8-flash`).
    - `GROQ_API_KEY`: *(Optional)* free Groq Cloud API key, used for server-side AI parsing and as the assistant's fallback (`llama-3.3-70b-versatile`, then `llama-3.1-8b-instant`)
    - `ALLOWED_ORIGINS`: *(Optional)* comma-separated exact origins allowed to call the API cross-origin (e.g. `https://app.example.com`). The app's own host and `spendly.app` are always allowed.
+   - `APP_BASE_URL`, `SMTP_HOST`, `MAIL_FROM`: *(Recommended)* turn on password reset by email. See [Password reset email](#password-reset-email).
 4. Click **Deploy**.
 
 Vercel will build the Go serverless function and launch your application at a permanent URL like `https://spendly.vercel.app`!
+
+### Password reset email
+
+Users can only reset a forgotten password when all of these are set; until then the
+"Forgot password?" page tells them it isn't available.
+
+- `APP_BASE_URL`: the public address of the app, e.g. `https://spendly.example.com` (HTTPS, except on localhost).
+- `SMTP_HOST` and `MAIL_FROM`: your mail provider's server and the sender address.
+- `SMTP_PORT`: *(Optional)* default `587` (STARTTLS); `465` uses TLS from the start.
+- `SMTP_USERNAME` and `SMTP_PASSWORD`: *(Optional)* sign-in details for the mail server.
+
+Links work once and expire after one hour.
 
 ### Reverse proxy configuration
 

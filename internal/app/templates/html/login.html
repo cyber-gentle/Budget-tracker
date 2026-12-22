@@ -83,6 +83,9 @@
                 <p class="text-sm text-red-700 dark:text-red-400 mt-2 font-medium" id="login-error" style="display:none;">Invalid email/username or password.</p>
             </div>
 
+            <p class="text-sm text-right"><a href="/forgot-password" class="text-slate-500 dark:text-slate-400 hover:underline">Forgot password?</a></p>
+            <p class="text-sm text-emerald-700 dark:text-emerald-400 font-medium hidden" id="login-notice" role="status">Password changed. Sign in with your new password.</p>
+
             <!-- Submit Button -->
             <div class="pt-2">
                 <button 
@@ -136,6 +139,8 @@
             errorEl.textContent = urlParams.get('error');
             errorEl.style.display = 'block';
         }
+
+        if (urlParams.get('reset')) document.getElementById('login-notice').classList.remove('hidden');
 
         const form = document.querySelector('[data-login-form]');
         form.addEventListener('submit', async (e) => {

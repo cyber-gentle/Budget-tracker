@@ -36,6 +36,8 @@ type App struct {
 	signupLimiter *IPRateLimiter
 	// assistantLimiter is keyed by username, not IP: it meters the shared free AI key per account.
 	assistantLimiter *IPRateLimiter
+	resetLimiter     *IPRateLimiter
+	sendMail         mailSender // nil when email is not configured
 	assets           *assetStore
 	handler          http.Handler // Mux wrapped with response compression
 }
@@ -161,6 +163,8 @@ func NewApp(db *DBStore) *App {
 		loginLimiter:     NewIPRateLimiter(20, time.Minute),    // max 20 login attempts per minute per IP
 		signupLimiter:    NewIPRateLimiter(10, 10*time.Minute), // max 10 signups per 10 minutes per IP
 		assistantLimiter: NewIPRateLimiter(30, 10*time.Minute), // max 30 assistant messages per 10 minutes per user
+		resetLimiter:     NewIPRateLimiter(5, time.Hour),       // max 5 reset emails per hour per IP and per address
+		sendMail:         mailFromEnv(),
 		assets:           assets,
 	}
 	app.handler = withGzip(app.Mux)
@@ -257,6 +261,8 @@ func (app *App) routes() {
 	app.Mux.HandleFunc("/", app.HandleHome)
 	app.Mux.HandleFunc("/login", app.HandleLogin)
 	app.Mux.HandleFunc("/sign-up", app.HandleSignUp)
+	app.Mux.HandleFunc("/forgot-password", app.HandleForgotPasswordPage)
+	app.Mux.HandleFunc("/reset-password", app.HandleResetPasswordPage)
 	app.Mux.HandleFunc("/dashboard", app.HandleDashboard)
 	app.Mux.HandleFunc("/transactions", app.HandleTransactionsPage)
 	app.Mux.HandleFunc("/debts", app.HandleDebts)
@@ -271,6 +277,9 @@ func (app *App) routes() {
 	app.Mux.HandleFunc("/api/signup", app.HandleSignupAPI)
 	app.Mux.HandleFunc("/api/login", app.HandleLoginAPI)
 	app.Mux.HandleFunc("/api/logout", app.HandleLogoutAPI)
+	app.Mux.HandleFunc("/api/password/forgot", app.HandleForgotPasswordAPI)
+	app.Mux.HandleFunc("/api/password/reset", app.HandleResetPasswordAPI)
+	app.Mux.HandleFunc("/api/user/delete", app.HandleDeleteUserAPI)
 
 	// Transaction APIs
 	app.Mux.HandleFunc("/api/transactions", app.HandleTransactions)
