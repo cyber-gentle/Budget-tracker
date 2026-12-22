@@ -5129,43 +5129,28 @@ func (s *DBStore) GetNetWorthOverview(username string) (*NetWorthOverview, error
 	// Record today's snapshot asynchronously/synchronously
 	_ = s.RecordNetWorthSnapshot(username, overview.TotalAssets, overview.TotalLiabilities, overview.NetWorth)
 
-	// Build 6-Month Trend Points
+	// Build the 6-month trend from recorded snapshots only. Months without one
+	// are left out: guessing them would show growth that never happened.
 	now := time.Now()
+	thisMonth := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())
 	for i := 5; i >= 0; i-- {
-		m := now.AddDate(0, -i, 0)
-		monthKey := m.Format("2006-01")
-		label := m.Format("Jan 06")
-
-		var snapAssets, snapLiab, snapNet float64
-		err := s.db.QueryRow(
-			"SELECT total_assets, total_liabilities, net_worth FROM net_worth_snapshots WHERE username = ? AND date LIKE ? ORDER BY date DESC LIMIT 1",
-			username, monthKey+"%",
-		).Scan(&snapAssets, &snapLiab, &snapNet)
-
-		if err != nil || (snapAssets == 0 && snapLiab == 0 && snapNet == 0 && i == 0) {
-			if i == 0 {
-				snapAssets = overview.TotalAssets
-				snapLiab = overview.TotalLiabilities
-				snapNet = overview.NetWorth
-			} else {
-				// Backfill approximation
-				factor := 1.0 - (float64(i) * 0.05)
-				if factor < 0.2 {
-					factor = 0.2
-				}
-				snapAssets = math.Round(overview.TotalAssets*factor*100) / 100
-				snapLiab = math.Round(overview.TotalLiabilities*factor*100) / 100
-				snapNet = snapAssets - snapLiab
+		m := thisMonth.AddDate(0, -i, 0)
+		p := NetWorthTrendPoint{Date: m.Format("2006-01"), Label: m.Format("Jan 06")}
+		if i == 0 {
+			p.Assets, p.Liabilities, p.NetWorth = overview.TotalAssets, overview.TotalLiabilities, overview.NetWorth
+		} else {
+			err := s.db.QueryRow(
+				"SELECT total_assets, total_liabilities, net_worth FROM net_worth_snapshots WHERE username = ? AND date LIKE ? ORDER BY date DESC LIMIT 1",
+				username, p.Date+"%",
+			).Scan(&p.Assets, &p.Liabilities, &p.NetWorth)
+			if errors.Is(err, sql.ErrNoRows) {
+				continue
+			}
+			if err != nil {
+				return nil, err
 			}
 		}
-
-		overview.Trend = append(overview.Trend, NetWorthTrendPoint{
-			Date:        monthKey,
-			Label:       label,
-			Assets:      snapAssets,
-			Liabilities: snapLiab,
-			NetWorth:    snapNet,
-		})
+		overview.Trend = append(overview.Trend, p)
 	}
 
 	return overview, nil
