@@ -114,7 +114,9 @@ example, `127.0.0.1/32,::1/128` for a local proxy). Only include ranges you cont
 the proxy must overwrite `X-Real-IP` and append or overwrite `X-Forwarded-For`.
 The application walks the forwarded chain from right to left to find the client.
 
-Receipt uploads accept files up to 10 MiB. Receipt URLs require the owner's
+Receipt uploads accept files up to 10 MiB, though your host may allow less (Vercel
+limits a request to about 4.5 MB). Files are stored in the database, so they are
+kept and backed up with everything else. Receipt URLs require the owner's
 session and are not publicly shareable. Selecting **Smart NLP (Offline)** keeps
 the assistant local even when `GEMINI_API_KEY` or `GROQ_API_KEY` is configured: no
 chat or financial data is sent to a remote model. All other choices may use the

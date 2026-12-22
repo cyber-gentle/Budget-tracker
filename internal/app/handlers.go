@@ -1,6 +1,8 @@
 package app
 
 import (
+	"bytes"
+	"database/sql"
 	"embed"
 	"encoding/base64"
 	"encoding/csv"
@@ -20,8 +22,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	"bytes"
 )
 
 //go:embed templates/*
@@ -241,8 +241,7 @@ func (app *App) routes() {
 
 	// Uploaded receipts & documents storage
 	// 0700: only the app user reads/writes; files are served through the
-	// authenticated HandleReceiptFile handler, not directly from disk.
-	_ = os.MkdirAll("uploads/receipts", 0700)
+	// authenticated HandleReceiptFile handler.
 	app.Mux.HandleFunc("/uploads/", app.HandleReceiptFile)
 
 	// Favicon
@@ -3127,6 +3126,19 @@ func (app *App) HandleReceiptFile(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	var data []byte
+	err = app.DB.db.QueryRow("SELECT data FROM receipt_files WHERE file_path = ? AND username = ?", r.URL.Path, username).Scan(&data)
+	if err == nil {
+		http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(data))
+		return
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		log.Printf("receipt file load failed: %v", err)
+		http.Error(w, "failed to load receipt", http.StatusInternalServerError)
+		return
+	}
+	// Receipts uploaded by older versions are still on disk.
 	file, err := os.Open(filepath.Join("uploads", "receipts", name))
 	if err != nil {
 		http.NotFound(w, r)
@@ -3138,7 +3150,6 @@ func (app *App) HandleReceiptFile(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	w.Header().Set("Cache-Control", "private, no-store")
 	http.ServeContent(w, r, name, info.ModTime(), file)
 }
 
@@ -3160,6 +3171,20 @@ func receiptBodyError(w http.ResponseWriter, err error) {
 	}
 }
 
+// newReceiptPath returns a unique URL path for an uploaded receipt.
+func newReceiptPath(username, ext string) string {
+	cleanUser := strings.Map(func(r rune) rune {
+		if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '_' || r == '-' {
+			return r
+		}
+		return -1
+	}, username)
+	if cleanUser == "" {
+		cleanUser = "user"
+	}
+	return fmt.Sprintf("/uploads/receipts/receipt_%s_%d%s", cleanUser, time.Now().UnixNano(), ext)
+}
+
 func (app *App) HandleReceiptScanAPI(w http.ResponseWriter, r *http.Request) {
 	username, ok := app.getSessionUser(r)
 	if !ok {
@@ -3178,12 +3203,7 @@ func (app *App) HandleReceiptScanAPI(w http.ResponseWriter, r *http.Request) {
 	var manualMerchant string
 	var manualAmount float64
 	var manualCategory string
-	saved := false
-	defer func() {
-		if !saved && strings.HasPrefix(savedFilePath, "/uploads/receipts/") {
-			_ = os.Remove(filepath.Join("uploads", "receipts", filepath.Base(savedFilePath)))
-		}
-	}()
+	var fileData []byte
 
 	contentType := r.Header.Get("Content-Type")
 
@@ -3216,33 +3236,12 @@ func (app *App) HandleReceiptScanAPI(w http.ResponseWriter, r *http.Request) {
 			if !allowedExts[ext] {
 				ext = ".jpg"
 			}
-			cleanUser := strings.Map(func(r rune) rune {
-				if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '_' || r == '-' {
-					return r
-				}
-				return -1
-			}, username)
-			if cleanUser == "" {
-				cleanUser = "user"
-			}
-			safeName := fmt.Sprintf("receipt_%s_%d%s", cleanUser, time.Now().UnixNano(), ext)
-			diskPath := filepath.Join("uploads", "receipts", safeName)
-
-			out, err := os.OpenFile(diskPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+			fileData, err = io.ReadAll(file)
 			if err != nil {
-				jsonError(w, "failed to save receipt file", http.StatusInternalServerError)
+				jsonError(w, "failed to read receipt file", http.StatusBadRequest)
 				return
 			}
-			defer out.Close()
-			savedFilePath = "/uploads/receipts/" + safeName
-			if _, err := io.Copy(out, file); err != nil {
-				jsonError(w, "failed to write receipt file", http.StatusInternalServerError)
-				return
-			}
-			if err := out.Close(); err != nil {
-				jsonError(w, "failed to save receipt file", http.StatusInternalServerError)
-				return
-			}
+			savedFilePath = newReceiptPath(username, ext)
 		}
 	} else {
 		// JSON payload
@@ -3296,22 +3295,8 @@ func (app *App) HandleReceiptScanAPI(w http.ResponseWriter, r *http.Request) {
 				jsonError(w, "receipt file exceeds 10 MiB", http.StatusRequestEntityTooLarge)
 				return
 			}
-			cleanUser := strings.Map(func(r rune) rune {
-				if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '_' || r == '-' {
-					return r
-				}
-				return -1
-			}, username)
-			if cleanUser == "" {
-				cleanUser = "user"
-			}
-			safeName := fmt.Sprintf("receipt_%s_%d%s", cleanUser, time.Now().UnixNano(), ext)
-			diskPath := filepath.Join("uploads", "receipts", safeName)
-			savedFilePath = "/uploads/receipts/" + safeName
-			if err := os.WriteFile(diskPath, decoded, 0600); err != nil {
-				jsonError(w, "failed to save receipt file", http.StatusInternalServerError)
-				return
-			}
+			fileData = decoded
+			savedFilePath = newReceiptPath(username, ext)
 		}
 	}
 
@@ -3340,9 +3325,10 @@ func (app *App) HandleReceiptScanAPI(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Save to DB
-	receipt, err := app.DB.CreateReceipt(
+	receipt, err := app.DB.CreateReceiptWithFile(
 		username,
 		savedFilePath,
+		fileData,
 		originalFilename,
 		merchant,
 		totalAmount,
@@ -3358,7 +3344,6 @@ func (app *App) HandleReceiptScanAPI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	saved = true
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 	_ = json.NewEncoder(w).Encode(map[string]any{

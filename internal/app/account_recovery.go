@@ -295,7 +295,7 @@ func (app *App) HandleResetPasswordAPI(w http.ResponseWriter, r *http.Request) {
 var userTables = []string{
 	"transactions", "budgets", "debts", "subscriptions", "goal_contributions", "goals",
 	"categories", "account_transfers", "accounts", "split_participants", "splits",
-	"custom_assets_liabilities", "net_worth_snapshots", "receipts", "recurring_incomes",
+	"custom_assets_liabilities", "net_worth_snapshots", "receipts", "receipt_files", "recurring_incomes",
 	"cash_flow_settings", "ai_settings", "assistant_memories", "assistant_prefs",
 	"password_resets", "sessions", "users",
 }

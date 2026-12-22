@@ -51,6 +51,10 @@ func receiptRequest(app *App, method, path, user, contentType string, body []byt
 
 func TestReceiptFileOwnership(t *testing.T) {
 	app := receiptTestApp(t)
+	// A receipt from an older version, stored on disk, must keep working.
+	if err := os.MkdirAll("uploads/receipts", 0700); err != nil {
+		t.Fatal(err)
+	}
 	path := "/uploads/receipts/private.jpg"
 	if err := os.WriteFile("uploads/receipts/private.jpg", []byte("private receipt"), 0600); err != nil {
 		t.Fatal(err)
@@ -626,14 +630,13 @@ func TestReceiptUploadLimits(t *testing.T) {
 	if w := receiptRequest(app, "POST", "/api/receipts/scan", "alice", "application/json", body); w.Code != 413 {
 		t.Fatalf("oversized JSON status=%d", w.Code)
 	}
-	files, err := os.ReadDir("uploads/receipts")
-	if err != nil {
+	var files, count int
+	if err := app.DB.db.QueryRow("SELECT COUNT(*) FROM receipt_files").Scan(&files); err != nil {
 		t.Fatal(err)
 	}
-	if len(files) != 3 {
-		t.Fatalf("rejected uploads left files: %d", len(files))
+	if files != 3 {
+		t.Fatalf("rejected uploads left files: %d", files)
 	}
-	var count int
 	if err := app.DB.db.QueryRow("SELECT COUNT(*) FROM receipts").Scan(&count); err != nil {
 		t.Fatal(err)
 	}

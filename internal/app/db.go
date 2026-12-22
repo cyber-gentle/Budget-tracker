@@ -78,6 +78,10 @@ func resolveDatabase(rawURL, authToken string) (driverName, connStr string) {
 func NewDBStore(rawURL, authToken string) (*DBStore, error) {
 	driverName, connStr := resolveDatabase(rawURL, authToken)
 
+	if strings.HasPrefix(connStr, "file:/tmp/spendly.db") {
+		log.Print("WARNING: TURSO_DATABASE_URL is not set, so all data is in /tmp and will be lost when this instance stops")
+	}
+
 	db, err := sql.Open(driverName, connStr)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open database: %w", err)
@@ -297,6 +301,13 @@ func (s *DBStore) migrate() error {
 		created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 	);
 	CREATE INDEX IF NOT EXISTS idx_receipts_username ON receipts(username);
+
+	CREATE TABLE IF NOT EXISTS receipt_files (
+		file_path TEXT PRIMARY KEY,
+		username TEXT NOT NULL,
+		data BLOB NOT NULL
+	);
+	CREATE INDEX IF NOT EXISTS idx_receipt_files_username ON receipt_files(username);
 
 	CREATE TABLE IF NOT EXISTS recurring_incomes (
 		id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -5528,13 +5539,31 @@ func ParseReceiptText(text string) ParsedReceiptData {
 }
 
 func (s *DBStore) CreateReceipt(username, filePath, originalFilename, merchant string, totalAmount, taxAmount, tipAmount float64, receiptDate *time.Time, suggestedCategory, rawOCRText string) (*Receipt, error) {
+	return s.CreateReceiptWithFile(username, filePath, nil, originalFilename, merchant, totalAmount, taxAmount, tipAmount, receiptDate, suggestedCategory, rawOCRText)
+}
+
+// CreateReceiptWithFile saves a receipt and its uploaded file together. Files
+// live in the database, not on disk, because serverless hosts have no lasting
+// writable disk. A nil file saves only the record.
+func (s *DBStore) CreateReceiptWithFile(username, filePath string, file []byte, originalFilename, merchant string, totalAmount, taxAmount, tipAmount float64, receiptDate *time.Time, suggestedCategory, rawOCRText string) (*Receipt, error) {
 
 	rDate := time.Now()
 	if receiptDate != nil && !receiptDate.IsZero() {
 		rDate = *receiptDate
 	}
 
-	res, err := s.db.Exec(
+	tx, err := s.db.Begin()
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	if file != nil {
+		if _, err := tx.Exec("INSERT INTO receipt_files (file_path, username, data) VALUES (?, ?, ?)", filePath, username, file); err != nil {
+			return nil, err
+		}
+	}
+	res, err := tx.Exec(
 		`INSERT INTO receipts (username, file_path, original_filename, merchant, total_amount, tax_amount, tip_amount, receipt_date, suggested_category, raw_ocr_text, status, transaction_id)
 		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'scanned', 0)`,
 		username, filePath, originalFilename, merchant, totalAmount, taxAmount, tipAmount, rDate, suggestedCategory, rawOCRText,
@@ -5544,6 +5573,10 @@ func (s *DBStore) CreateReceipt(username, filePath, originalFilename, merchant s
 	}
 	id, err := res.LastInsertId()
 	if err != nil {
+		return nil, err
+	}
+
+	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
 
@@ -5662,12 +5695,22 @@ func (s *DBStore) DeleteReceipt(id int, username string) error {
 	var filePath string
 	_ = s.db.QueryRow("SELECT file_path FROM receipts WHERE id = ? AND username = ?", id, username).Scan(&filePath)
 
-	_, err := s.db.Exec("DELETE FROM receipts WHERE id = ? AND username = ?", id, username)
+	tx, err := s.db.Begin()
 	if err != nil {
 		return err
 	}
+	defer tx.Rollback()
+	if _, err := tx.Exec("DELETE FROM receipts WHERE id = ? AND username = ?", id, username); err != nil {
+		return err
+	}
+	if _, err := tx.Exec("DELETE FROM receipt_files WHERE file_path = ? AND username = ?", filePath, username); err != nil {
+		return err
+	}
+	if err := tx.Commit(); err != nil {
+		return err
+	}
 
-	// Stored paths are URL paths ("/uploads/receipts/<name>"); map back to disk by base name only.
+	// Older receipts may still have a file on disk. Stored paths are URL paths ("/uploads/receipts/<name>"); map back to disk by base name only.
 	if strings.HasPrefix(filePath, "/uploads/receipts/") {
 		_ = os.Remove(filepath.Join("uploads", "receipts", filepath.Base(filePath)))
 	}
