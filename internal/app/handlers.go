@@ -1242,12 +1242,29 @@ func (app *App) HandleCurrencyAPI(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	r.ParseMultipartForm(1 << 20)
-	curr := strings.TrimSpace(r.FormValue("currency"))
-	if curr == "" {
-		curr = "₦"
+	var curr string
+	if strings.Contains(r.Header.Get("Content-Type"), "application/json") {
+		var body struct {
+			Currency string `json:"currency"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			jsonError(w, "invalid request body", http.StatusBadRequest)
+			return
+		}
+		curr = strings.TrimSpace(body.Currency)
+	} else {
+		_ = r.ParseMultipartForm(1 << 20)
+		curr = strings.TrimSpace(r.FormValue("currency"))
 	}
-	_ = app.DB.SetCurrency(username, curr)
+	if !validCurrency(curr) {
+		jsonError(w, errUnknownCurrency.Error(), http.StatusBadRequest)
+		return
+	}
+	if err := app.DB.SetCurrency(username, curr); err != nil {
+		log.Printf("set currency failed: %v", err)
+		jsonError(w, "internal error", http.StatusInternalServerError)
+		return
+	}
 	jsonOK(w, map[string]string{"currency": curr})
 }
 

@@ -535,6 +535,17 @@ func (s *DBStore) GetCurrency(username string) string {
 	return curr
 }
 
+var errUnknownCurrency = errors.New("unknown currency")
+
+// validCurrency reports whether c is one of the symbols the pages offer.
+func validCurrency(c string) bool {
+	switch c {
+	case "₦", "$", "€", "£", "¥", "₹", "C$", "A$", "₵", "KSh", "R":
+		return true
+	}
+	return false
+}
+
 func (s *DBStore) SetCurrency(username, currency string) error {
 
 	if currency == "" {
@@ -602,7 +613,9 @@ func (s *DBStore) UpdateProfile(username, fullName, email, currency, currentPass
 	}
 
 	if currency == "" {
-		currency = "₦"
+		currency = s.GetCurrency(username) // not sent: keep the current one
+	} else if !validCurrency(currency) {
+		return errUnknownCurrency
 	}
 
 	if newPass != "" {
