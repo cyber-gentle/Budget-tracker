@@ -58,3 +58,36 @@ func TestOfflineModeNeverCallsRemoteModels(t *testing.T) {
 		})
 	}
 }
+
+// The settings form sends the masked placeholder back when the key was not edited.
+func TestAISettingsKeepSavedKey(t *testing.T) {
+	app := receiptTestApp(t)
+	save := func(provider, key string) int {
+		body, _ := json.Marshal(map[string]string{"provider": provider, "api_key": key})
+		return receiptRequest(app, "POST", "/api/ai/settings", "alice", "application/json", body).Code
+	}
+	stored := func() string {
+		s, err := app.DB.GetAISettings("alice")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s.APIKey
+	}
+	const mask, key = "••••••••••••••••", "AIzaSavedKey123"
+	if c := save("gemini", key); c != 200 || stored() != key {
+		t.Fatalf("save: code %d key %q", c, stored())
+	}
+	if c := save("gemini", mask); c != 200 || stored() != key {
+		t.Fatalf("masked re-save lost the key: code %d key %q", c, stored())
+	}
+	if c := save("openai", mask); c != 400 || stored() != key {
+		t.Fatalf("a Gemini key was accepted for OpenAI: code %d", c)
+	}
+	if c := save("gemini", ""); c != 200 || stored() != "" {
+		t.Fatalf("clearing the key: code %d key %q", c, stored())
+	}
+	page := receiptRequest(app, "GET", "/dashboard", "alice", "", nil).Body.String()
+	if strings.Contains(page, "has_api_key") || !strings.Contains(page, "currentAISettings.has_key") {
+		t.Fatal("dashboard reads a field the settings API does not send")
+	}
+}

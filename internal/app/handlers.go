@@ -3836,6 +3836,18 @@ func (app *App) HandleForecastIncomeByIDAPI(w http.ResponseWriter, r *http.Reque
 
 // ─── Step 12: AI Settings Handlers ───────────────────────────────────────────
 
+// keyFitsProvider guards against sending a saved key to the wrong company when
+// the user switches provider without entering a new key.
+func keyFitsProvider(key, provider string) bool {
+	switch strings.ToLower(strings.TrimSpace(provider)) {
+	case "gemini":
+		return !strings.HasPrefix(key, "sk-")
+	case "openai":
+		return !strings.HasPrefix(key, "AIza")
+	}
+	return true
+}
+
 func (app *App) HandleAISettingsAPI(w http.ResponseWriter, r *http.Request) {
 	username, ok := app.getSessionUser(r)
 	if !ok {
@@ -3879,6 +3891,10 @@ func (app *App) HandleAISettingsAPI(w http.ResponseWriter, r *http.Request) {
 		apiKey := strings.TrimSpace(req.APIKey)
 		if strings.Contains(apiKey, "••") && current != nil {
 			apiKey = current.APIKey
+			if !keyFitsProvider(apiKey, req.Provider) {
+				jsonError(w, "the saved key belongs to another provider, please enter a new one", http.StatusBadRequest)
+				return
+			}
 		}
 
 		if err := app.DB.SaveAISettings(username, req.Provider, apiKey, req.Model); err != nil {
@@ -3925,6 +3941,10 @@ func (app *App) HandleAITestKeyAPI(w http.ResponseWriter, r *http.Request) {
 		current, _ := app.DB.GetAISettings(username)
 		if current != nil {
 			apiKey = current.APIKey
+		}
+		if !keyFitsProvider(apiKey, req.Provider) {
+			jsonError(w, "the saved key belongs to another provider, please enter a new one", http.StatusBadRequest)
+			return
 		}
 	}
 	if apiKey == "" {

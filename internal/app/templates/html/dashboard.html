@@ -4673,7 +4673,7 @@
         let currentAISettings = {
             provider: 'hybrid',
             model: 'gemini-3.8-flash',
-            has_api_key: false
+            has_key: false
         };
 
         // "Ask the Assistant" card opens the floating Spendly Assistant.
@@ -4730,7 +4730,7 @@
             updateAIProviderUI(currentAISettings.provider || 'hybrid');
 
             if (aiKeyInput) {
-                aiKeyInput.value = currentAISettings.has_api_key ? '••••••••••••••••' : '';
+                aiKeyInput.value = currentAISettings.has_key ? '••••••••••••••••' : '';
                 aiKeyInput.type = 'password';
             }
         }
@@ -4817,10 +4817,7 @@
                     return;
                 }
 
-                let keyVal = aiKeyInput ? aiKeyInput.value.trim() : '';
-                if (keyVal === '••••••••••••••••') {
-                    keyVal = ''; // Will test with existing saved key
-                }
+                const keyVal = aiKeyInput ? aiKeyInput.value.trim() : '';
 
                 if (testKeySpinner) testKeySpinner.classList.remove('hidden');
                 if (testKeyStatus) testKeyStatus.textContent = '';
@@ -4836,7 +4833,7 @@
                         })
                     });
                     const data = await res.json();
-                    if (res.ok && data.status === 'ok') {
+                    if (res.ok && data.success) {
                         if (testKeyStatus) {
                             testKeyStatus.className = 'text-xs font-semibold text-emerald-700 dark:text-emerald-400';
                             testKeyStatus.textContent = '✓ ' + (data.message || 'Connected successfully!');
@@ -4863,8 +4860,8 @@
             formAISettings.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const provider = document.querySelector('input[name="ai_provider"]:checked')?.value || 'hybrid';
-                let apiKey = aiKeyInput ? aiKeyInput.value.trim() : '';
-                if (apiKey === '••••••••••••••••') apiKey = ''; // keep existing
+                // The server keeps the saved key when it receives the masked placeholder.
+                const apiKey = aiKeyInput ? aiKeyInput.value.trim() : '';
                 const model = aiModelSelect ? aiModelSelect.value : '';
 
                 const saveBtn = document.getElementById('btn-save-ai-settings');
@@ -4889,7 +4886,7 @@
                         return;
                     }
 
-                    currentAISettings = data;
+                    await loadAISettings();
                     closeAISettingsModal();
                     showToast('AI preferences updated!', 'success');
                 } catch (err) {
