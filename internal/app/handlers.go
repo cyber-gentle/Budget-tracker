@@ -896,6 +896,7 @@ func (app *App) HandleAnalytics(w http.ResponseWriter, r *http.Request) {
 	}
 
 	txs, _ := app.DB.GetTransactions(username)
+	txs = withoutTransfers(txs)
 	now := time.Now()
 	var thisMonthIncome, thisMonthExpense float64
 	for _, t := range txs {
@@ -1203,10 +1204,15 @@ func (app *App) HandleExportCSV(w http.ResponseWriter, r *http.Request) {
 		if accName == "" {
 			accName = "Main Wallet"
 		}
+		// Labelled so that summing the income or expense rows matches the app.
+		txnType := t.Type
+		if t.IsTransfer {
+			txnType += " (transfer)"
+		}
 		writer.Write([]string{
 			strconv.Itoa(t.ID),
 			t.Date.Format("2006-01-02 15:04:05"),
-			t.Type,
+			txnType,
 			csvSafeCell(t.Category),
 			csvSafeCell(accName),
 			fmt.Sprintf("%.2f", t.Amount),

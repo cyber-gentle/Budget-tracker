@@ -337,6 +337,7 @@ func (s *DBStore) migrate() error {
 		"ALTER TABLE transactions ADD COLUMN tags TEXT DEFAULT ''",
 		"ALTER TABLE transactions ADD COLUMN account_id INTEGER DEFAULT 0",
 		"ALTER TABLE transactions ADD COLUMN receipt_url TEXT DEFAULT ''",
+		"ALTER TABLE transactions ADD COLUMN is_transfer INTEGER NOT NULL DEFAULT 0",
 		"ALTER TABLE debts ADD COLUMN split_id INTEGER DEFAULT NULL",
 		"ALTER TABLE receipts ADD COLUMN transaction_id INTEGER DEFAULT 0",
 		// transactions is the busiest table and almost every query filters by user and sorts by date.
@@ -832,7 +833,7 @@ func (s *DBStore) GetTransactions(username string) ([]Transaction, error) {
 	rows, err := s.db.Query(
 		`SELECT t.id, t.amount, t.category, t.note, t.date, t.type, COALESCE(t.tags, ''),
                 COALESCE(t.account_id, 0), COALESCE(a.name, ''), COALESCE(a.icon, ''),
-                COALESCE(t.receipt_url, '')
+                COALESCE(t.receipt_url, ''), t.is_transfer
          FROM transactions t
          LEFT JOIN accounts a ON a.id = t.account_id AND a.username = t.username
          WHERE t.username = ?
@@ -848,7 +849,7 @@ func (s *DBStore) GetTransactions(username string) ([]Transaction, error) {
 	for rows.Next() {
 		var t Transaction
 		var rawTags string
-		if err := rows.Scan(&t.ID, &t.Amount, &t.Category, &t.Note, &t.Date, &t.Type, &rawTags, &t.AccountID, &t.AccountName, &t.AccountIcon, &t.ReceiptURL); err != nil {
+		if err := rows.Scan(&t.ID, &t.Amount, &t.Category, &t.Note, &t.Date, &t.Type, &rawTags, &t.AccountID, &t.AccountName, &t.AccountIcon, &t.ReceiptURL, &t.IsTransfer); err != nil {
 			log.Printf("scan error: %v", err)
 			continue
 		}
@@ -959,9 +960,11 @@ func (s *DBStore) SetBudget(username, category string, limit float64) error {
 
 // ─── Financial Calculations & Analytics ────────────────────────────────────
 
+// CalculateTotals returns all-time income and spending, which leave out
+// transfers, and the ledger balance, which includes them.
 func (s *DBStore) CalculateTotals(username string) (income, expense, balance float64, err error) {
 
-	rows, err := s.db.Query("SELECT type, COALESCE(SUM(amount), 0) FROM transactions WHERE username = ? GROUP BY type", username)
+	rows, err := s.db.Query("SELECT type, is_transfer, COALESCE(SUM(amount), 0) FROM transactions WHERE username = ? GROUP BY type, is_transfer", username)
 	if err != nil {
 		return 0, 0, 0, err
 	}
@@ -969,13 +972,21 @@ func (s *DBStore) CalculateTotals(username string) (income, expense, balance flo
 
 	for rows.Next() {
 		var t string
+		var isTransfer bool
 		var total float64
-		if err := rows.Scan(&t, &total); err == nil {
-			switch t {
-			case "income":
-				income = total
-			case "expense":
-				expense = total
+		if err := rows.Scan(&t, &isTransfer, &total); err != nil {
+			return 0, 0, 0, err
+		}
+		switch t {
+		case "income":
+			balance += total
+			if !isTransfer {
+				income += total
+			}
+		case "expense":
+			balance -= total
+			if !isTransfer {
+				expense += total
 			}
 		}
 	}
@@ -983,7 +994,6 @@ func (s *DBStore) CalculateTotals(username string) (income, expense, balance flo
 		rows.Close()
 		return 0, 0, 0, err
 	}
-	balance = income - expense
 	return income, expense, balance, nil
 }
 
@@ -995,7 +1005,7 @@ func (s *DBStore) GetCurrentMonthSpending(username string) (map[string]float64, 
 	rows, err := s.db.Query(`
 		SELECT category, SUM(amount)
 		FROM transactions 
-		WHERE username = ? AND type = 'expense' AND date >= ? AND date < ?
+		WHERE username = ? AND type = 'expense' AND is_transfer = 0 AND date >= ? AND date < ?
 		GROUP BY category`,
 		username, startOfMonth.Format(time.RFC3339), startOfNextMonth.Format(time.RFC3339))
 	if err != nil {
@@ -1023,7 +1033,7 @@ func (s *DBStore) GetTrendsByTimeFrame(username, timeframe, startDateStr, endDat
 	if err != nil {
 		return nil, err
 	}
-	return CalculateTrends(txs, timeframe, startDateStr, endDateStr), nil
+	return CalculateTrends(withoutTransfers(txs), timeframe, startDateStr, endDateStr), nil
 }
 
 func (s *DBStore) GetMonthlyTrends(username string, monthsBack int) ([]MonthlySummary, error) {
@@ -1042,7 +1052,7 @@ func (s *DBStore) CategoryBreakdown(username string, allTime bool) (map[string]f
 	now := time.Now()
 	res := make(map[string]float64)
 	for _, t := range txs {
-		if t.Type != "expense" {
+		if t.Type != "expense" || t.IsTransfer {
 			continue
 		}
 		if allTime || (t.Date.Year() == now.Year() && t.Date.Month() == now.Month()) {
@@ -1268,7 +1278,10 @@ func (s *DBStore) GetDetailedFinancialReport(username, timeframe, startDateStr, 
 	accIncomeMap := make(map[int]float64)
 	accExpenseMap := make(map[int]float64)
 
-	for _, t := range filtered {
+	// The transaction list keeps transfers; every total below leaves them out.
+	cashFlow := withoutTransfers(filtered)
+
+	for _, t := range cashFlow {
 		effAccID := t.AccountID
 		if effAccID == 0 {
 			effAccID = defaultAccID
@@ -1480,7 +1493,7 @@ func (s *DBStore) GetDetailedFinancialReport(username, timeframe, startDateStr, 
 			cur = cur.AddDate(0, 0, 1)
 		}
 
-		for _, t := range filtered {
+		for _, t := range cashFlow {
 			k := t.Date.Format("2006-01-02")
 			if pt, ok := dayTotals[k]; ok {
 				if t.Type == "income" {
@@ -1517,7 +1530,7 @@ func (s *DBStore) GetDetailedFinancialReport(username, timeframe, startDateStr, 
 			cur = cur.AddDate(0, 1, 0)
 		}
 
-		for _, t := range filtered {
+		for _, t := range cashFlow {
 			k := t.Date.Format("2006-01")
 			if pt, ok := monthTotals[k]; ok {
 				if t.Type == "income" {
@@ -1853,7 +1866,7 @@ func (s *DBStore) RecordDebtPayment(id int, username string, paymentAmount float
 
 		var txnType, category, txNote string
 		if d.Type == "owing_me" {
-			// Money owed to user was received -> Income
+			// Getting lent money back raises the balance but is not earned income.
 			txnType = "income"
 			category = "refunds"
 			if d.Note != "" {
@@ -1873,8 +1886,8 @@ func (s *DBStore) RecordDebtPayment(id int, username string, paymentAmount float
 		}
 
 		_, err = tx.Exec(
-			"INSERT INTO transactions (username, amount, category, note, date, type) VALUES (?, ?, ?, ?, ?, ?)",
-			username, paymentAmount, category, txNote, paymentDate, txnType,
+			"INSERT INTO transactions (username, amount, category, note, date, type, is_transfer) VALUES (?, ?, ?, ?, ?, ?, ?)",
+			username, paymentAmount, category, txNote, paymentDate, txnType, d.Type == "owing_me",
 		)
 		if err != nil {
 			return nil, err
@@ -3576,7 +3589,7 @@ func (s *DBStore) GetSmartBudgetReport(username string) (*SmartBudgetReport, err
 	// Past 3 months tracking for baseline
 	monthIncomes := make(map[string]float64)
 
-	for _, t := range txs {
+	for _, t := range withoutTransfers(txs) {
 		isThisMonth := t.Date.Year() == now.Year() && t.Date.Month() == now.Month()
 		mKey := fmt.Sprintf("%04d-%02d", t.Date.Year(), t.Date.Month())
 
@@ -4067,6 +4080,9 @@ func (s *DBStore) CreateSplitExpense(
 	logTx bool,
 	accountID int,
 ) (*SplitExpense, error) {
+	if err := s.checkAccountOwnership(username, accountID); err != nil {
+		return nil, err
+	}
 
 	tx, err := s.db.Begin()
 	if err != nil {
@@ -4215,11 +4231,23 @@ func (s *DBStore) CreateSplitExpense(
 			"INSERT INTO transactions (username, amount, category, note, date, type, tags, account_id) VALUES (?, ?, ?, ?, ?, 'expense', 'split', ?)",
 			username, userShare, category, txNote, date, accountID,
 		)
+		if err != nil {
+			return nil, err
+		}
 	}
 
-	if err != nil {
-		return nil, err
+	// The user paid the whole bill, so the other shares left their wallet too.
+	// They are lent, not spent: the repayments bring them back.
+	if lent := totalAmount - userShare; logTx && payerIsUser && lent > 0.005 {
+		_, err = tx.Exec(
+			"INSERT INTO transactions (username, amount, category, note, date, type, tags, account_id, is_transfer) VALUES (?, ?, 'Money Lent', ?, ?, 'expense', 'split', ?, 1)",
+			username, lent, fmt.Sprintf("Split: %s (Paid for others)", title), date, accountID,
+		)
+		if err != nil {
+			return nil, err
+		}
 	}
+
 	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
@@ -4472,6 +4500,9 @@ func (s *DBStore) GetSettlementOverview(username string) (*SettlementOverview, e
 
 // SettleContactDebts simplifies or completes settlement with a contact.
 func (s *DBStore) SettleContactDebts(username, contactName, mode string, accountID int, logTx bool) (*SettlementResult, error) {
+	if err := s.checkAccountOwnership(username, accountID); err != nil {
+		return nil, err
+	}
 
 	tx, err := s.db.Begin()
 	if err != nil {
@@ -4609,7 +4640,7 @@ func (s *DBStore) SettleContactDebts(username, contactName, mode string, account
 		now := time.Now()
 		if net > 0 {
 			if _, err := tx.Exec(
-				"INSERT INTO transactions (username, amount, category, note, date, type, tags, account_id) VALUES (?, ?, 'Debt Repayment', ?, ?, 'income', 'settlement', ?)",
+				"INSERT INTO transactions (username, amount, category, note, date, type, tags, account_id, is_transfer) VALUES (?, ?, 'Debt Repayment', ?, ?, 'income', 'settlement', ?, 1)",
 				username, net, fmt.Sprintf("Settlement received from %s", contactName), now, accountID,
 			); err != nil {
 				return nil, err
@@ -5023,7 +5054,7 @@ func (s *DBStore) GetNetWorthOverview(username string) (*NetWorthOverview, error
 	var totalExpensesLast3Months float64
 	threeMonthsAgo := time.Now().AddDate(0, -3, 0)
 	err := s.db.QueryRow(
-		"SELECT COALESCE(SUM(amount), 0) FROM transactions WHERE username = ? AND type = 'expense' AND date >= ?",
+		"SELECT COALESCE(SUM(amount), 0) FROM transactions WHERE username = ? AND type = 'expense' AND is_transfer = 0 AND date >= ?",
 		username, threeMonthsAgo,
 	).Scan(&totalExpensesLast3Months)
 	if err == nil && totalExpensesLast3Months > 0 {
@@ -5905,7 +5936,7 @@ func (s *DBStore) GenerateCashFlowForecast(username string, params WhatIfSimulat
 		now := time.Now()
 		thirtyDaysAgo := now.AddDate(0, 0, -30)
 		var past30Spent float64
-		_ = s.db.QueryRow("SELECT COALESCE(SUM(amount), 0) FROM transactions WHERE username = ? AND type = 'expense' AND date >= ?", username, thirtyDaysAgo).Scan(&past30Spent)
+		_ = s.db.QueryRow("SELECT COALESCE(SUM(amount), 0) FROM transactions WHERE username = ? AND type = 'expense' AND is_transfer = 0 AND date >= ?", username, thirtyDaysAgo).Scan(&past30Spent)
 		baseDailyBurn = past30Spent / 30.0
 	}
 

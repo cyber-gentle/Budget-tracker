@@ -157,7 +157,7 @@ func (s *assistantSession) aggregate(start, end time.Time, category, typ string)
 	txs, _ := s.app.DB.GetTransactions(s.username)
 	agg := periodAgg{byCat: map[string]float64{}}
 	endT := endOfDay(end)
-	for _, t := range txs {
+	for _, t := range withoutTransfers(txs) {
 		if t.Date.Before(start) || t.Date.After(endT) {
 			continue
 		}
@@ -184,8 +184,12 @@ func (s *assistantSession) aggregate(start, end time.Time, category, typ string)
 }
 
 func (s *assistantSession) txView(t Transaction) map[string]any {
-	return map[string]any{"id": t.ID, "date": t.Date.Format("2006-01-02"), "type": t.Type, "amount": s.money(t.Amount),
+	v := map[string]any{"id": t.ID, "date": t.Date.Format("2006-01-02"), "type": t.Type, "amount": s.money(t.Amount),
 		"category": t.Category, "note": t.Note, "account": t.AccountName}
+	if t.IsTransfer {
+		v["transfer"] = "moves the balance only; not counted as income or spending"
+	}
+	return v
 }
 
 func (s *assistantSession) spending(start, end time.Time, category, typ string) map[string]any {
