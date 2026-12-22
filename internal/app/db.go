@@ -6014,7 +6014,15 @@ func (s *DBStore) GenerateCashFlowForecast(username string, params WhatIfSimulat
 		now := time.Now()
 		thirtyDaysAgo := now.AddDate(0, 0, -30)
 		var past30Spent float64
-		_ = s.db.QueryRow("SELECT COALESCE(SUM(amount), 0) FROM transactions WHERE username = ? AND type = 'expense' AND is_transfer = 0 AND date >= ?", username, thirtyDaysAgo).Scan(&past30Spent)
+		// Bill payments are left out: active bills are projected separately below.
+		// PaySubscription marks them with this note.
+		if err := s.db.QueryRow(`SELECT COALESCE(SUM(amount), 0) FROM transactions
+			WHERE username = ? AND type = 'expense' AND is_transfer = 0 AND date >= ?
+			AND COALESCE(note, '') NOT LIKE '% (weekly bill)'
+			AND COALESCE(note, '') NOT LIKE '% (monthly bill)'
+			AND COALESCE(note, '') NOT LIKE '% (yearly bill)'`, username, thirtyDaysAgo).Scan(&past30Spent); err != nil {
+			return nil, err
+		}
 		baseDailyBurn = past30Spent / 30.0
 	}
 
