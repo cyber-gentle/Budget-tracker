@@ -5199,6 +5199,81 @@ type ParsedReceiptData struct {
 	Confidence        float64    `json:"confidence"`
 }
 
+// receiptNumber matches a price: digits grouped in thousands ("12,500.00",
+// "12.500,00", "12,500") or plain digits with two decimals ("45.20").
+const receiptNumber = `([0-9]{1,3}(?:[.,][0-9]{3})+(?:[.,][0-9]{2})?|[0-9]+[.,][0-9]{2})\b`
+
+// receiptGap is what may stand between a label and its price, including a tax
+// rate ("VAT 7.5% 872.09") and a currency sign.
+const receiptGap = `[^\d$€£₦]*(?:[0-9]+(?:\.[0-9]+)?\s*%[^\d$€£₦]*)?[$€£₦]?\s*`
+
+var (
+	receiptPriceRegex = regexp.MustCompile(receiptNumber)
+	receiptTaxRegex   = regexp.MustCompile(`(?i)\b(?:tax|vat|hst|gst)\b` + receiptGap + receiptNumber)
+	receiptTipRegex   = regexp.MustCompile(`(?i)\b(?:tip|gratuity)\b` + receiptGap + receiptNumber)
+
+	// Labels that name the amount charged, most reliable first.
+	receiptTotalRegexes = []*regexp.Regexp{
+		regexp.MustCompile(`(?i)\b(?:grand\s+total|net\s+total|total\s+(?:due|payable|amount)|(?:amount|balance)\s+(?:due|payable))\b` + receiptGap + receiptNumber),
+		regexp.MustCompile(`(?i)\btotal\b` + receiptGap + receiptNumber),
+		regexp.MustCompile(`(?i)\b(?:amount|due|balance|paid|charged|sum)\b` + receiptGap + receiptNumber),
+	}
+	// Lines whose price is not the amount charged.
+	receiptNotTotalRegex = regexp.MustCompile(`(?i)\bsub[\s-]*total\b|\bchange\b|\btendered\b|\bcash\s+(?:paid|given|received)\b|\bamount\s+(?:given|received)\b|\b(?:discount|savings?|saved)\b|\btotal\s+(?:tax|vat|gst|hst|items?|qty)\b|\b(?:tax|vat|gst|hst)\s+(?:total|amount)\b`)
+)
+
+// parseReceiptNumber reads a receiptNumber match. A separator followed by
+// exactly two final digits is the decimal point; any other groups thousands.
+func parseReceiptNumber(s string) float64 {
+	decimals := ""
+	if n := len(s); n > 3 && (s[n-3] == '.' || s[n-3] == ',') {
+		s, decimals = s[:n-3], "."+s[n-2:]
+	}
+	v, err := strconv.ParseFloat(strings.NewReplacer(".", "", ",", "").Replace(s)+decimals, 64)
+	if err != nil {
+		return 0
+	}
+	return v
+}
+
+func amountAfter(label *regexp.Regexp, line string) float64 {
+	if m := label.FindStringSubmatch(line); m != nil {
+		return parseReceiptNumber(m[1])
+	}
+	return 0
+}
+
+// receiptTotal finds the amount charged: the best total label, searching
+// upwards because totals sit near the bottom, else the largest price printed.
+func receiptTotal(lines []string) float64 {
+	for _, label := range receiptTotalRegexes {
+		for i := len(lines) - 1; i >= 0; i-- {
+			if receiptNotTotalRegex.MatchString(lines[i]) {
+				continue
+			}
+			if v := amountAfter(label, lines[i]); v > 0 {
+				return v
+			}
+		}
+	}
+	var largest float64
+	for _, line := range lines {
+		if receiptNotTotalRegex.MatchString(line) {
+			continue
+		}
+		for _, m := range receiptPriceRegex.FindAllString(line, -1) {
+			// Without two decimals this could be a weight or an ID, not a price.
+			if n := len(m); m[n-3] != '.' && m[n-3] != ',' {
+				continue
+			}
+			if v := parseReceiptNumber(m); v > largest && v < 500000 { // sanity ceiling
+				largest = v
+			}
+		}
+	}
+	return largest
+}
+
 // ParseReceiptText uses pattern recognition and heuristic OCR analysis to parse receipt text.
 func ParseReceiptText(text string) ParsedReceiptData {
 	data := ParsedReceiptData{
@@ -5306,59 +5381,13 @@ func ParseReceiptText(text string) ParsedReceiptData {
 	}
 
 	// 2. Amount Detection (Total, Subtotal, Tax, Tip)
-	amountRegex := regexp.MustCompile(`(?i)(?:total|amount|due|balance|paid|charged|sum)[^\d$€£₦]*[$€£₦]?\s*([0-9]+[.,][0-9]{2})`)
-	taxRegex := regexp.MustCompile(`(?i)(?:tax|vat|hst|gst)[^\d$€£₦]*[$€£₦]?\s*([0-9]+[.,][0-9]{2})`)
-	tipRegex := regexp.MustCompile(`(?i)(?:tip|gratuity)[^\d$€£₦]*[$€£₦]?\s*([0-9]+[.,][0-9]{2})`)
-	generalPriceRegex := regexp.MustCompile(`[$€£₦]?\s*([0-9]+[.,][0-9]{2})`)
-
-	// Scan bottom-up for total
-	for i := len(cleanLines) - 1; i >= 0; i-- {
-		line := cleanLines[i]
-		if match := amountRegex.FindStringSubmatch(line); len(match) > 1 {
-			valStr := strings.ReplaceAll(match[1], ",", ".")
-			if val, err := strconv.ParseFloat(valStr, 64); err == nil && val > 0 {
-				data.TotalAmount = val
-				break
-			}
-		}
-	}
-
-	// If no total keyword found, find the maximum price detected in the lines
-	if data.TotalAmount == 0 {
-		var maxPrice float64
-		for _, line := range cleanLines {
-			matches := generalPriceRegex.FindAllStringSubmatch(line, -1)
-			for _, m := range matches {
-				if len(m) > 1 {
-					valStr := strings.ReplaceAll(m[1], ",", ".")
-					if val, err := strconv.ParseFloat(valStr, 64); err == nil {
-						if val > maxPrice && val < 500000 { // sanity ceiling
-							maxPrice = val
-						}
-					}
-				}
-			}
-		}
-		data.TotalAmount = maxPrice
-	}
-
-	// Tax & Tip
+	data.TotalAmount = receiptTotal(cleanLines)
 	for _, line := range cleanLines {
 		if data.TaxAmount == 0 {
-			if match := taxRegex.FindStringSubmatch(line); len(match) > 1 {
-				valStr := strings.ReplaceAll(match[1], ",", ".")
-				if val, err := strconv.ParseFloat(valStr, 64); err == nil {
-					data.TaxAmount = val
-				}
-			}
+			data.TaxAmount = amountAfter(receiptTaxRegex, line)
 		}
 		if data.TipAmount == 0 {
-			if match := tipRegex.FindStringSubmatch(line); len(match) > 1 {
-				valStr := strings.ReplaceAll(match[1], ",", ".")
-				if val, err := strconv.ParseFloat(valStr, 64); err == nil {
-					data.TipAmount = val
-				}
-			}
+			data.TipAmount = amountAfter(receiptTipRegex, line)
 		}
 	}
 
@@ -5457,7 +5486,7 @@ func ParseReceiptText(text string) ParsedReceiptData {
 			strings.Contains(upper, "DATE") || strings.Contains(upper, "TEL") {
 			continue
 		}
-		if match := generalPriceRegex.FindStringSubmatch(line); len(match) > 1 {
+		if receiptPriceRegex.MatchString(line) {
 			data.LineItems = append(data.LineItems, line)
 			if len(data.LineItems) >= 10 {
 				break
