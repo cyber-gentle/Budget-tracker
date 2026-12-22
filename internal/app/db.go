@@ -6059,7 +6059,7 @@ func (s *DBStore) GenerateCashFlowForecast(username string, params WhatIfSimulat
 		}
 
 		if (due.Equal(today) || due.After(today)) && !due.After(endDate) {
-			if d.Type == "debt" {
+			if d.Type == "i_owe" {
 				allEvents = append(allEvents, ForecastEvent{
 					Date:        due.Format("2006-01-02"),
 					DisplayDate: due.Format("Jan 02"),
