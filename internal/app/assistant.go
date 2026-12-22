@@ -84,7 +84,11 @@ func geminiModelFor(userModel string) string {
 // assistantProviders orders the models to try. A key the user explicitly chose in
 // AI settings goes first (their own quota); then the server's Gemini (the spec's
 // primary model, configurable via GEMINI_MODEL); then free Groq as fallback.
+// A user who chose offline mode gets none: their data must not leave the server.
 func assistantProviders(settings *AISettings) []llmProvider {
+	if settings.offline() {
+		return nil
+	}
 	geminiModel := geminiModelFor("")
 
 	var userProv llmProvider
@@ -253,7 +257,12 @@ func (app *App) HandleAssistantChat(w http.ResponseWriter, r *http.Request) {
 	memories, _ := app.DB.GetAssistantMemories(username)
 	system := assistantSystemPrompt(firstName, curr, assistantLanguages[lang], memories, time.Now())
 
-	settings, _ := app.DB.GetAISettings(username)
+	settings, err := app.DB.GetAISettings(username)
+	if err != nil {
+		// Without the user's choice we can't tell whether remote models are allowed.
+		jsonError(w, "failed to load AI settings", http.StatusInternalServerError)
+		return
+	}
 	for _, p := range assistantProviders(settings) {
 		sess := &assistantSession{app: app, username: username, curr: curr, now: time.Now()}
 		reply, err := p.Run(system, history, assistantTools, sess.exec)
@@ -265,7 +274,7 @@ func (app *App) HandleAssistantChat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	reply := app.localAssistantReply(username, history[len(history)-1].Content)
+	reply := app.localAssistantReply(username, history[len(history)-1].Content, settings.offline())
 	if lang != "en" {
 		// The offline fallback only speaks English; say so rather than silently switching.
 		reply.Reply = fmt.Sprintf("(Offline mode only supports English, not %s.) %s", assistantLanguages[lang], reply.Reply)
@@ -273,9 +282,16 @@ func (app *App) HandleAssistantChat(w http.ResponseWriter, r *http.Request) {
 	jsonOK(w, reply)
 }
 
-// localAssistantReply keeps the assistant useful when no model is reachable:
-// it still recognises new transactions and reports this month's headline figure.
-func (app *App) localAssistantReply(username, text string) AssistantReply {
+// localAssistantReply keeps the assistant useful when no model is reachable or
+// the user chose offline mode: it still recognises new transactions and reports
+// this month's headline figure.
+func (app *App) localAssistantReply(username, text string, offline bool) AssistantReply {
+	draftIntro := "The AI service is unavailable right now, but that looks like a transaction."
+	summaryIntro := "The AI service is unavailable right now, so I can't answer that properly."
+	if offline {
+		draftIntro = "That looks like a transaction."
+		summaryIntro = "You're in offline mode, so I can only record transactions and give this month's total. You can turn AI back on in AI settings on the dashboard."
+	}
 	accounts, _ := app.DB.GetAccounts(username)
 	parsed := parseWithLocalNLP(text, accounts)
 	if parsed.Amount > 0 {
@@ -284,7 +300,7 @@ func (app *App) localAssistantReply(username, text string) AssistantReply {
 			Category: parsed.Category, Note: parsed.Note, Date: parsed.Date, AccountID: parsed.AccountID,
 		})
 		if err == nil {
-			return AssistantReply{Reply: "The AI service is unavailable right now, but that looks like a transaction. I've drafted it below. Nothing is saved until you tap Confirm.", Action: action, Source: "local"}
+			return AssistantReply{Reply: draftIntro + " I've drafted it below. Nothing is saved until you tap Confirm.", Action: action, Source: "local"}
 		}
 	}
 
@@ -298,7 +314,7 @@ func (app *App) localAssistantReply(username, text string) AssistantReply {
 			top, topAmt = c, v
 		}
 	}
-	reply := fmt.Sprintf("The AI service is unavailable right now, so I can't answer that properly. From your records, you've spent %s so far this month", formatMoney(total, curr))
+	reply := fmt.Sprintf("%s From your records, you've spent %s so far this month", summaryIntro, formatMoney(total, curr))
 	if top != "" {
 		reply += fmt.Sprintf(", mostly on %s (%s)", top, formatMoney(topAmt, curr))
 	}

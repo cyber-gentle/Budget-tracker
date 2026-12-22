@@ -2,6 +2,7 @@ package app
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"log"
 	"math"
@@ -77,6 +78,10 @@ func resolveDatabase(rawURL, authToken string) (driverName, connStr string) {
 func NewDBStore(rawURL, authToken string) (*DBStore, error) {
 	driverName, connStr := resolveDatabase(rawURL, authToken)
 
+	if strings.HasPrefix(connStr, "file:/tmp/spendly.db") {
+		log.Print("WARNING: TURSO_DATABASE_URL is not set, so all data is in /tmp and will be lost when this instance stops")
+	}
+
 	db, err := sql.Open(driverName, connStr)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open database: %w", err)
@@ -111,6 +116,12 @@ func (s *DBStore) migrate() error {
 		token TEXT PRIMARY KEY,
 		username TEXT NOT NULL,
 		expires_at DATETIME
+	);
+
+	CREATE TABLE IF NOT EXISTS password_resets (
+		token_hash TEXT PRIMARY KEY,
+		username TEXT NOT NULL,
+		expires_at INTEGER NOT NULL
 	);
 
 	CREATE TABLE IF NOT EXISTS transactions (
@@ -291,6 +302,13 @@ func (s *DBStore) migrate() error {
 	);
 	CREATE INDEX IF NOT EXISTS idx_receipts_username ON receipts(username);
 
+	CREATE TABLE IF NOT EXISTS receipt_files (
+		file_path TEXT PRIMARY KEY,
+		username TEXT NOT NULL,
+		data BLOB NOT NULL
+	);
+	CREATE INDEX IF NOT EXISTS idx_receipt_files_username ON receipt_files(username);
+
 	CREATE TABLE IF NOT EXISTS recurring_incomes (
 		id INTEGER PRIMARY KEY AUTOINCREMENT,
 		username TEXT NOT NULL,
@@ -336,6 +354,7 @@ func (s *DBStore) migrate() error {
 		"ALTER TABLE transactions ADD COLUMN tags TEXT DEFAULT ''",
 		"ALTER TABLE transactions ADD COLUMN account_id INTEGER DEFAULT 0",
 		"ALTER TABLE transactions ADD COLUMN receipt_url TEXT DEFAULT ''",
+		"ALTER TABLE transactions ADD COLUMN is_transfer INTEGER NOT NULL DEFAULT 0",
 		"ALTER TABLE debts ADD COLUMN split_id INTEGER DEFAULT NULL",
 		"ALTER TABLE receipts ADD COLUMN transaction_id INTEGER DEFAULT 0",
 		// transactions is the busiest table and almost every query filters by user and sorts by date.
@@ -516,6 +535,17 @@ func (s *DBStore) GetCurrency(username string) string {
 	return curr
 }
 
+var errUnknownCurrency = errors.New("unknown currency")
+
+// validCurrency reports whether c is one of the symbols the pages offer.
+func validCurrency(c string) bool {
+	switch c {
+	case "₦", "$", "€", "£", "¥", "₹", "C$", "A$", "₵", "KSh", "R":
+		return true
+	}
+	return false
+}
+
 func (s *DBStore) SetCurrency(username, currency string) error {
 
 	if currency == "" {
@@ -583,7 +613,9 @@ func (s *DBStore) UpdateProfile(username, fullName, email, currency, currentPass
 	}
 
 	if currency == "" {
-		currency = "₦"
+		currency = s.GetCurrency(username) // not sent: keep the current one
+	} else if !validCurrency(currency) {
+		return errUnknownCurrency
 	}
 
 	if newPass != "" {
@@ -831,7 +863,7 @@ func (s *DBStore) GetTransactions(username string) ([]Transaction, error) {
 	rows, err := s.db.Query(
 		`SELECT t.id, t.amount, t.category, t.note, t.date, t.type, COALESCE(t.tags, ''),
                 COALESCE(t.account_id, 0), COALESCE(a.name, ''), COALESCE(a.icon, ''),
-                COALESCE(t.receipt_url, '')
+                COALESCE(t.receipt_url, ''), t.is_transfer
          FROM transactions t
          LEFT JOIN accounts a ON a.id = t.account_id AND a.username = t.username
          WHERE t.username = ?
@@ -847,7 +879,7 @@ func (s *DBStore) GetTransactions(username string) ([]Transaction, error) {
 	for rows.Next() {
 		var t Transaction
 		var rawTags string
-		if err := rows.Scan(&t.ID, &t.Amount, &t.Category, &t.Note, &t.Date, &t.Type, &rawTags, &t.AccountID, &t.AccountName, &t.AccountIcon, &t.ReceiptURL); err != nil {
+		if err := rows.Scan(&t.ID, &t.Amount, &t.Category, &t.Note, &t.Date, &t.Type, &rawTags, &t.AccountID, &t.AccountName, &t.AccountIcon, &t.ReceiptURL, &t.IsTransfer); err != nil {
 			log.Printf("scan error: %v", err)
 			continue
 		}
@@ -958,9 +990,12 @@ func (s *DBStore) SetBudget(username, category string, limit float64) error {
 
 // ─── Financial Calculations & Analytics ────────────────────────────────────
 
+// CalculateTotals returns all-time income and spending, which leave out
+// transfers, and the balance across all wallets, which includes transfers and
+// starting balances.
 func (s *DBStore) CalculateTotals(username string) (income, expense, balance float64, err error) {
 
-	rows, err := s.db.Query("SELECT type, COALESCE(SUM(amount), 0) FROM transactions WHERE username = ? GROUP BY type", username)
+	rows, err := s.db.Query("SELECT type, is_transfer, COALESCE(SUM(amount), 0) FROM transactions WHERE username = ? GROUP BY type, is_transfer", username)
 	if err != nil {
 		return 0, 0, 0, err
 	}
@@ -968,13 +1003,21 @@ func (s *DBStore) CalculateTotals(username string) (income, expense, balance flo
 
 	for rows.Next() {
 		var t string
+		var isTransfer bool
 		var total float64
-		if err := rows.Scan(&t, &total); err == nil {
-			switch t {
-			case "income":
-				income = total
-			case "expense":
-				expense = total
+		if err := rows.Scan(&t, &isTransfer, &total); err != nil {
+			return 0, 0, 0, err
+		}
+		switch t {
+		case "income":
+			balance += total
+			if !isTransfer {
+				income += total
+			}
+		case "expense":
+			balance -= total
+			if !isTransfer {
+				expense += total
 			}
 		}
 	}
@@ -982,39 +1025,19 @@ func (s *DBStore) CalculateTotals(username string) (income, expense, balance flo
 		rows.Close()
 		return 0, 0, 0, err
 	}
-	balance = income - expense
-	return income, expense, balance, nil
+
+	var starting float64
+	if err := s.db.QueryRow("SELECT COALESCE(SUM(initial_balance), 0) FROM accounts WHERE username = ?", username).Scan(&starting); err != nil {
+		return 0, 0, 0, err
+	}
+	return income, expense, balance + starting, nil
 }
 
+// GetCurrentMonthSpending returns this month's spending per category. It filters
+// dates in Go: comparing them as text in SQL dropped the 1st of the month and
+// let in the 1st of the next, because the stored and compared formats differ.
 func (s *DBStore) GetCurrentMonthSpending(username string) (map[string]float64, error) {
-	now := time.Now()
-	startOfMonth := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())
-	startOfNextMonth := startOfMonth.AddDate(0, 1, 0)
-
-	rows, err := s.db.Query(`
-		SELECT category, SUM(amount)
-		FROM transactions 
-		WHERE username = ? AND type = 'expense' AND date >= ? AND date < ?
-		GROUP BY category`,
-		username, startOfMonth.Format(time.RFC3339), startOfNextMonth.Format(time.RFC3339))
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	res := make(map[string]float64)
-	for rows.Next() {
-		var cat string
-		var amt float64
-		if err := rows.Scan(&cat, &amt); err == nil {
-			res[cat] = amt
-		}
-	}
-	if err := rows.Err(); err != nil {
-		rows.Close()
-		return nil, err
-	}
-	return res, nil
+	return s.CategoryBreakdown(username, false)
 }
 
 func (s *DBStore) GetTrendsByTimeFrame(username, timeframe, startDateStr, endDateStr string) ([]MonthlySummary, error) {
@@ -1022,7 +1045,7 @@ func (s *DBStore) GetTrendsByTimeFrame(username, timeframe, startDateStr, endDat
 	if err != nil {
 		return nil, err
 	}
-	return CalculateTrends(txs, timeframe, startDateStr, endDateStr), nil
+	return CalculateTrends(withoutTransfers(txs), timeframe, startDateStr, endDateStr), nil
 }
 
 func (s *DBStore) GetMonthlyTrends(username string, monthsBack int) ([]MonthlySummary, error) {
@@ -1041,7 +1064,7 @@ func (s *DBStore) CategoryBreakdown(username string, allTime bool) (map[string]f
 	now := time.Now()
 	res := make(map[string]float64)
 	for _, t := range txs {
-		if t.Type != "expense" {
+		if t.Type != "expense" || t.IsTransfer {
 			continue
 		}
 		if allTime || (t.Date.Year() == now.Year() && t.Date.Month() == now.Month()) {
@@ -1267,7 +1290,10 @@ func (s *DBStore) GetDetailedFinancialReport(username, timeframe, startDateStr, 
 	accIncomeMap := make(map[int]float64)
 	accExpenseMap := make(map[int]float64)
 
-	for _, t := range filtered {
+	// The transaction list keeps transfers; every total below leaves them out.
+	cashFlow := withoutTransfers(filtered)
+
+	for _, t := range cashFlow {
 		effAccID := t.AccountID
 		if effAccID == 0 {
 			effAccID = defaultAccID
@@ -1479,7 +1505,7 @@ func (s *DBStore) GetDetailedFinancialReport(username, timeframe, startDateStr, 
 			cur = cur.AddDate(0, 0, 1)
 		}
 
-		for _, t := range filtered {
+		for _, t := range cashFlow {
 			k := t.Date.Format("2006-01-02")
 			if pt, ok := dayTotals[k]; ok {
 				if t.Type == "income" {
@@ -1516,7 +1542,7 @@ func (s *DBStore) GetDetailedFinancialReport(username, timeframe, startDateStr, 
 			cur = cur.AddDate(0, 1, 0)
 		}
 
-		for _, t := range filtered {
+		for _, t := range cashFlow {
 			k := t.Date.Format("2006-01")
 			if pt, ok := monthTotals[k]; ok {
 				if t.Type == "income" {
@@ -1852,7 +1878,7 @@ func (s *DBStore) RecordDebtPayment(id int, username string, paymentAmount float
 
 		var txnType, category, txNote string
 		if d.Type == "owing_me" {
-			// Money owed to user was received -> Income
+			// Getting lent money back raises the balance but is not earned income.
 			txnType = "income"
 			category = "refunds"
 			if d.Note != "" {
@@ -1872,8 +1898,8 @@ func (s *DBStore) RecordDebtPayment(id int, username string, paymentAmount float
 		}
 
 		_, err = tx.Exec(
-			"INSERT INTO transactions (username, amount, category, note, date, type) VALUES (?, ?, ?, ?, ?, ?)",
-			username, paymentAmount, category, txNote, paymentDate, txnType,
+			"INSERT INTO transactions (username, amount, category, note, date, type, is_transfer) VALUES (?, ?, ?, ?, ?, ?, ?)",
+			username, paymentAmount, category, txNote, paymentDate, txnType, d.Type == "owing_me",
 		)
 		if err != nil {
 			return nil, err
@@ -3276,6 +3302,10 @@ func (s *DBStore) UpdateAccount(id int, username, name, accType, currency, color
 	return &acc, tx.Commit()
 }
 
+// DeleteAccount removes a wallet and moves everything that makes up its balance
+// (starting balance, transactions and transfers) to another of the user's
+// wallets, so the user's total does not change. Without a destination it uses
+// the default wallet, or the oldest one when the default is being deleted.
 func (s *DBStore) DeleteAccount(id int, username string, reassignToAccountID int) (bool, error) {
 
 	var count int
@@ -3291,7 +3321,11 @@ func (s *DBStore) DeleteAccount(id int, username string, reassignToAccountID int
 	}
 
 	if reassignToAccountID <= 0 || reassignToAccountID == id {
-		_ = s.db.QueryRow("SELECT id FROM accounts WHERE username = ? AND id != ? ORDER BY is_default DESC, id ASC LIMIT 1", username, id).Scan(&reassignToAccountID)
+		if err := s.db.QueryRow("SELECT id FROM accounts WHERE username = ? AND id != ? ORDER BY is_default DESC, id ASC LIMIT 1", username, id).Scan(&reassignToAccountID); err != nil {
+			return false, err
+		}
+	} else if err := s.checkAccountOwnership(username, reassignToAccountID); err != nil {
+		return false, err
 	}
 
 	// All steps run in one transaction: transactions must be reassigned and
@@ -3314,8 +3348,20 @@ func (s *DBStore) DeleteAccount(id int, username string, reassignToAccountID int
 		return false, err
 	}
 
-	// Clean up transfers involving this account
-	if _, err := tx.Exec("DELETE FROM account_transfers WHERE username = ? AND (from_account_id = ? OR to_account_id = ?)", username, id, id); err != nil {
+	// Move the starting balance
+	if _, err := tx.Exec("UPDATE accounts SET initial_balance = initial_balance + (SELECT initial_balance FROM accounts WHERE id = ? AND username = ?) WHERE id = ? AND username = ?", id, username, reassignToAccountID, username); err != nil {
+		return false, err
+	}
+
+	// Repoint transfers. Those between the two wallets now start and end in the
+	// same place, so they no longer move anything and are dropped.
+	if _, err := tx.Exec("UPDATE account_transfers SET from_account_id = ? WHERE username = ? AND from_account_id = ?", reassignToAccountID, username, id); err != nil {
+		return false, err
+	}
+	if _, err := tx.Exec("UPDATE account_transfers SET to_account_id = ? WHERE username = ? AND to_account_id = ?", reassignToAccountID, username, id); err != nil {
+		return false, err
+	}
+	if _, err := tx.Exec("DELETE FROM account_transfers WHERE username = ? AND from_account_id = to_account_id", username); err != nil {
 		return false, err
 	}
 
@@ -3500,7 +3546,7 @@ type SmartBudgetReport struct {
 	DaysRemaining        int                `json:"days_remaining"`
 	MonthProgressPct     float64            `json:"month_progress_pct"`
 	MonthlyIncome        float64            `json:"monthly_income"`
-	IncomeSource         string             `json:"income_source"` // "current_month", "average", "estimated"
+	IncomeSource         string             `json:"income_source"` // "current_month", "average", "none"
 	TotalExpense         float64            `json:"total_expense"`
 	TotalBudgetLimit     float64            `json:"total_budget_limit"`
 	TotalBudgetSpent     float64            `json:"total_budget_spent"`
@@ -3575,7 +3621,7 @@ func (s *DBStore) GetSmartBudgetReport(username string) (*SmartBudgetReport, err
 	// Past 3 months tracking for baseline
 	monthIncomes := make(map[string]float64)
 
-	for _, t := range txs {
+	for _, t := range withoutTransfers(txs) {
 		isThisMonth := t.Date.Year() == now.Year() && t.Date.Month() == now.Month()
 		mKey := fmt.Sprintf("%04d-%02d", t.Date.Year(), t.Date.Month())
 
@@ -3604,9 +3650,9 @@ func (s *DBStore) GetSmartBudgetReport(username string) (*SmartBudgetReport, err
 			effectiveIncome = pastIncomeSum / float64(pastIncomeMonths)
 			incomeSource = "average"
 		} else {
-			incomeSource = "estimated"
-			// Baseline fallback
-			effectiveIncome = 250000
+			// Nothing recorded yet. Guessing an income would make every target wrong.
+			effectiveIncome = 0
+			incomeSource = "none"
 		}
 	}
 
@@ -3819,6 +3865,9 @@ func (s *DBStore) GetSmartBudgetReport(username string) (*SmartBudgetReport, err
 	}
 
 	determineStatus := func(spent, target float64, isSavings bool) string {
+		if effectiveIncome <= 0 {
+			return "on_track" // no target to compare with yet
+		}
 		if isSavings {
 			if spent >= target {
 				return "on_track"
@@ -3949,42 +3998,78 @@ func (s *DBStore) GetSmartBudgetReport(username string) (*SmartBudgetReport, err
 }
 
 // Apply503020AutoBudget automatically sets category budget caps based on 50/30/20 distribution of monthly income.
+// budgetStep is the rounding used for suggested budgets: coarse enough to look
+// tidy, fine enough that a small income never rounds a category down to nothing.
+func budgetStep(income float64) float64 {
+	switch {
+	case income >= 100000:
+		return 500
+	case income >= 10000:
+		return 50
+	case income >= 1000:
+		return 5
+	case income >= 100:
+		return 1
+	}
+	return 0.01
+}
+
+var errIncomeNeeded = errors.New("enter your monthly income first")
+
 func (s *DBStore) Apply503020AutoBudget(username string, baseIncome ...float64) (map[string]float64, error) {
 	income := 0.0
 	if len(baseIncome) > 0 && baseIncome[0] > 0 {
 		income = baseIncome[0]
 	} else {
-		rep, _ := s.GetSmartBudgetReport(username)
-		if rep != nil && rep.MonthlyIncome > 0 {
-			income = rep.MonthlyIncome
-		} else {
-			income = 250000
+		rep, err := s.GetSmartBudgetReport(username)
+		if err != nil {
+			return nil, err
 		}
+		income = rep.MonthlyIncome
+	}
+	if !validPositiveMoney(income) {
+		return nil, errIncomeNeeded
 	}
 
 	needsTarget := income * 0.50
 	wantsTarget := income * 0.30
 	savingsTarget := income * 0.20
 
-	round500 := func(val float64) float64 {
-		return math.Round(val/500) * 500
+	step := budgetStep(income)
+	round := func(val float64) float64 {
+		return math.Round(math.Round(val/step)*step*100) / 100
 	}
 
 	autoAllocations := map[string]float64{
-		"food":          round500(needsTarget * 0.40),
-		"housing":       round500(needsTarget * 0.35),
-		"transport":     round500(needsTarget * 0.15),
-		"bills":         round500(needsTarget * 0.10),
-		"shopping":      round500(wantsTarget * 0.40),
-		"entertainment": round500(wantsTarget * 0.35),
-		"personal":      round500(wantsTarget * 0.25),
-		"savings":       round500(savingsTarget),
+		"food":          round(needsTarget * 0.40),
+		"housing":       round(needsTarget * 0.35),
+		"transport":     round(needsTarget * 0.15),
+		"bills":         round(needsTarget * 0.10),
+		"shopping":      round(wantsTarget * 0.40),
+		"entertainment": round(wantsTarget * 0.35),
+		"personal":      round(wantsTarget * 0.25),
+		"savings":       round(savingsTarget),
 	}
 
+	// All or nothing, so a failure can't leave a mix of old and new budgets.
+	tx, err := s.db.Begin()
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
 	for cat, limit := range autoAllocations {
-		if err := s.SetBudget(username, cat, limit); err != nil {
+		if limit <= 0 {
+			continue
+		}
+		if _, err := tx.Exec(`
+			INSERT INTO budgets (username, category, monthly_limit) VALUES (?, ?, ?)
+			ON CONFLICT(username, category) DO UPDATE SET monthly_limit = excluded.monthly_limit
+		`, username, cat, limit); err != nil {
 			return nil, err
 		}
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, err
 	}
 
 	return s.GetBudgets(username)
@@ -4066,6 +4151,9 @@ func (s *DBStore) CreateSplitExpense(
 	logTx bool,
 	accountID int,
 ) (*SplitExpense, error) {
+	if err := s.checkAccountOwnership(username, accountID); err != nil {
+		return nil, err
+	}
 
 	tx, err := s.db.Begin()
 	if err != nil {
@@ -4214,11 +4302,23 @@ func (s *DBStore) CreateSplitExpense(
 			"INSERT INTO transactions (username, amount, category, note, date, type, tags, account_id) VALUES (?, ?, ?, ?, ?, 'expense', 'split', ?)",
 			username, userShare, category, txNote, date, accountID,
 		)
+		if err != nil {
+			return nil, err
+		}
 	}
 
-	if err != nil {
-		return nil, err
+	// The user paid the whole bill, so the other shares left their wallet too.
+	// They are lent, not spent: the repayments bring them back.
+	if lent := totalAmount - userShare; logTx && payerIsUser && lent > 0.005 {
+		_, err = tx.Exec(
+			"INSERT INTO transactions (username, amount, category, note, date, type, tags, account_id, is_transfer) VALUES (?, ?, 'Money Lent', ?, ?, 'expense', 'split', ?, 1)",
+			username, lent, fmt.Sprintf("Split: %s (Paid for others)", title), date, accountID,
+		)
+		if err != nil {
+			return nil, err
+		}
 	}
+
 	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
@@ -4471,6 +4571,9 @@ func (s *DBStore) GetSettlementOverview(username string) (*SettlementOverview, e
 
 // SettleContactDebts simplifies or completes settlement with a contact.
 func (s *DBStore) SettleContactDebts(username, contactName, mode string, accountID int, logTx bool) (*SettlementResult, error) {
+	if err := s.checkAccountOwnership(username, accountID); err != nil {
+		return nil, err
+	}
 
 	tx, err := s.db.Begin()
 	if err != nil {
@@ -4608,7 +4711,7 @@ func (s *DBStore) SettleContactDebts(username, contactName, mode string, account
 		now := time.Now()
 		if net > 0 {
 			if _, err := tx.Exec(
-				"INSERT INTO transactions (username, amount, category, note, date, type, tags, account_id) VALUES (?, ?, 'Debt Repayment', ?, ?, 'income', 'settlement', ?)",
+				"INSERT INTO transactions (username, amount, category, note, date, type, tags, account_id, is_transfer) VALUES (?, ?, 'Debt Repayment', ?, ?, 'income', 'settlement', ?, 1)",
 				username, net, fmt.Sprintf("Settlement received from %s", contactName), now, accountID,
 			); err != nil {
 				return nil, err
@@ -5022,7 +5125,7 @@ func (s *DBStore) GetNetWorthOverview(username string) (*NetWorthOverview, error
 	var totalExpensesLast3Months float64
 	threeMonthsAgo := time.Now().AddDate(0, -3, 0)
 	err := s.db.QueryRow(
-		"SELECT COALESCE(SUM(amount), 0) FROM transactions WHERE username = ? AND type = 'expense' AND date >= ?",
+		"SELECT COALESCE(SUM(amount), 0) FROM transactions WHERE username = ? AND type = 'expense' AND is_transfer = 0 AND date >= ?",
 		username, threeMonthsAgo,
 	).Scan(&totalExpensesLast3Months)
 	if err == nil && totalExpensesLast3Months > 0 {
@@ -5097,43 +5200,28 @@ func (s *DBStore) GetNetWorthOverview(username string) (*NetWorthOverview, error
 	// Record today's snapshot asynchronously/synchronously
 	_ = s.RecordNetWorthSnapshot(username, overview.TotalAssets, overview.TotalLiabilities, overview.NetWorth)
 
-	// Build 6-Month Trend Points
+	// Build the 6-month trend from recorded snapshots only. Months without one
+	// are left out: guessing them would show growth that never happened.
 	now := time.Now()
+	thisMonth := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())
 	for i := 5; i >= 0; i-- {
-		m := now.AddDate(0, -i, 0)
-		monthKey := m.Format("2006-01")
-		label := m.Format("Jan 06")
-
-		var snapAssets, snapLiab, snapNet float64
-		err := s.db.QueryRow(
-			"SELECT total_assets, total_liabilities, net_worth FROM net_worth_snapshots WHERE username = ? AND date LIKE ? ORDER BY date DESC LIMIT 1",
-			username, monthKey+"%",
-		).Scan(&snapAssets, &snapLiab, &snapNet)
-
-		if err != nil || (snapAssets == 0 && snapLiab == 0 && snapNet == 0 && i == 0) {
-			if i == 0 {
-				snapAssets = overview.TotalAssets
-				snapLiab = overview.TotalLiabilities
-				snapNet = overview.NetWorth
-			} else {
-				// Backfill approximation
-				factor := 1.0 - (float64(i) * 0.05)
-				if factor < 0.2 {
-					factor = 0.2
-				}
-				snapAssets = math.Round(overview.TotalAssets*factor*100) / 100
-				snapLiab = math.Round(overview.TotalLiabilities*factor*100) / 100
-				snapNet = snapAssets - snapLiab
+		m := thisMonth.AddDate(0, -i, 0)
+		p := NetWorthTrendPoint{Date: m.Format("2006-01"), Label: m.Format("Jan 06")}
+		if i == 0 {
+			p.Assets, p.Liabilities, p.NetWorth = overview.TotalAssets, overview.TotalLiabilities, overview.NetWorth
+		} else {
+			err := s.db.QueryRow(
+				"SELECT total_assets, total_liabilities, net_worth FROM net_worth_snapshots WHERE username = ? AND date LIKE ? ORDER BY date DESC LIMIT 1",
+				username, p.Date+"%",
+			).Scan(&p.Assets, &p.Liabilities, &p.NetWorth)
+			if errors.Is(err, sql.ErrNoRows) {
+				continue
+			}
+			if err != nil {
+				return nil, err
 			}
 		}
-
-		overview.Trend = append(overview.Trend, NetWorthTrendPoint{
-			Date:        monthKey,
-			Label:       label,
-			Assets:      snapAssets,
-			Liabilities: snapLiab,
-			NetWorth:    snapNet,
-		})
+		overview.Trend = append(overview.Trend, p)
 	}
 
 	return overview, nil
@@ -5180,6 +5268,81 @@ type ParsedReceiptData struct {
 	LineItems         []string   `json:"line_items"`
 	RawText           string     `json:"raw_text"`
 	Confidence        float64    `json:"confidence"`
+}
+
+// receiptNumber matches a price: digits grouped in thousands ("12,500.00",
+// "12.500,00", "12,500") or plain digits with two decimals ("45.20").
+const receiptNumber = `([0-9]{1,3}(?:[.,][0-9]{3})+(?:[.,][0-9]{2})?|[0-9]+[.,][0-9]{2})\b`
+
+// receiptGap is what may stand between a label and its price, including a tax
+// rate ("VAT 7.5% 872.09") and a currency sign.
+const receiptGap = `[^\d$€£₦]*(?:[0-9]+(?:\.[0-9]+)?\s*%[^\d$€£₦]*)?[$€£₦]?\s*`
+
+var (
+	receiptPriceRegex = regexp.MustCompile(receiptNumber)
+	receiptTaxRegex   = regexp.MustCompile(`(?i)\b(?:tax|vat|hst|gst)\b` + receiptGap + receiptNumber)
+	receiptTipRegex   = regexp.MustCompile(`(?i)\b(?:tip|gratuity)\b` + receiptGap + receiptNumber)
+
+	// Labels that name the amount charged, most reliable first.
+	receiptTotalRegexes = []*regexp.Regexp{
+		regexp.MustCompile(`(?i)\b(?:grand\s+total|net\s+total|total\s+(?:due|payable|amount)|(?:amount|balance)\s+(?:due|payable))\b` + receiptGap + receiptNumber),
+		regexp.MustCompile(`(?i)\btotal\b` + receiptGap + receiptNumber),
+		regexp.MustCompile(`(?i)\b(?:amount|due|balance|paid|charged|sum)\b` + receiptGap + receiptNumber),
+	}
+	// Lines whose price is not the amount charged.
+	receiptNotTotalRegex = regexp.MustCompile(`(?i)\bsub[\s-]*total\b|\bchange\b|\btendered\b|\bcash\s+(?:paid|given|received)\b|\bamount\s+(?:given|received)\b|\b(?:discount|savings?|saved)\b|\btotal\s+(?:tax|vat|gst|hst|items?|qty)\b|\b(?:tax|vat|gst|hst)\s+(?:total|amount)\b`)
+)
+
+// parseReceiptNumber reads a receiptNumber match. A separator followed by
+// exactly two final digits is the decimal point; any other groups thousands.
+func parseReceiptNumber(s string) float64 {
+	decimals := ""
+	if n := len(s); n > 3 && (s[n-3] == '.' || s[n-3] == ',') {
+		s, decimals = s[:n-3], "."+s[n-2:]
+	}
+	v, err := strconv.ParseFloat(strings.NewReplacer(".", "", ",", "").Replace(s)+decimals, 64)
+	if err != nil {
+		return 0
+	}
+	return v
+}
+
+func amountAfter(label *regexp.Regexp, line string) float64 {
+	if m := label.FindStringSubmatch(line); m != nil {
+		return parseReceiptNumber(m[1])
+	}
+	return 0
+}
+
+// receiptTotal finds the amount charged: the best total label, searching
+// upwards because totals sit near the bottom, else the largest price printed.
+func receiptTotal(lines []string) float64 {
+	for _, label := range receiptTotalRegexes {
+		for i := len(lines) - 1; i >= 0; i-- {
+			if receiptNotTotalRegex.MatchString(lines[i]) {
+				continue
+			}
+			if v := amountAfter(label, lines[i]); v > 0 {
+				return v
+			}
+		}
+	}
+	var largest float64
+	for _, line := range lines {
+		if receiptNotTotalRegex.MatchString(line) {
+			continue
+		}
+		for _, m := range receiptPriceRegex.FindAllString(line, -1) {
+			// Without two decimals this could be a weight or an ID, not a price.
+			if n := len(m); m[n-3] != '.' && m[n-3] != ',' {
+				continue
+			}
+			if v := parseReceiptNumber(m); v > largest && v < 500000 { // sanity ceiling
+				largest = v
+			}
+		}
+	}
+	return largest
 }
 
 // ParseReceiptText uses pattern recognition and heuristic OCR analysis to parse receipt text.
@@ -5289,59 +5452,13 @@ func ParseReceiptText(text string) ParsedReceiptData {
 	}
 
 	// 2. Amount Detection (Total, Subtotal, Tax, Tip)
-	amountRegex := regexp.MustCompile(`(?i)(?:total|amount|due|balance|paid|charged|sum)[^\d$€£₦]*[$€£₦]?\s*([0-9]+[.,][0-9]{2})`)
-	taxRegex := regexp.MustCompile(`(?i)(?:tax|vat|hst|gst)[^\d$€£₦]*[$€£₦]?\s*([0-9]+[.,][0-9]{2})`)
-	tipRegex := regexp.MustCompile(`(?i)(?:tip|gratuity)[^\d$€£₦]*[$€£₦]?\s*([0-9]+[.,][0-9]{2})`)
-	generalPriceRegex := regexp.MustCompile(`[$€£₦]?\s*([0-9]+[.,][0-9]{2})`)
-
-	// Scan bottom-up for total
-	for i := len(cleanLines) - 1; i >= 0; i-- {
-		line := cleanLines[i]
-		if match := amountRegex.FindStringSubmatch(line); len(match) > 1 {
-			valStr := strings.ReplaceAll(match[1], ",", ".")
-			if val, err := strconv.ParseFloat(valStr, 64); err == nil && val > 0 {
-				data.TotalAmount = val
-				break
-			}
-		}
-	}
-
-	// If no total keyword found, find the maximum price detected in the lines
-	if data.TotalAmount == 0 {
-		var maxPrice float64
-		for _, line := range cleanLines {
-			matches := generalPriceRegex.FindAllStringSubmatch(line, -1)
-			for _, m := range matches {
-				if len(m) > 1 {
-					valStr := strings.ReplaceAll(m[1], ",", ".")
-					if val, err := strconv.ParseFloat(valStr, 64); err == nil {
-						if val > maxPrice && val < 500000 { // sanity ceiling
-							maxPrice = val
-						}
-					}
-				}
-			}
-		}
-		data.TotalAmount = maxPrice
-	}
-
-	// Tax & Tip
+	data.TotalAmount = receiptTotal(cleanLines)
 	for _, line := range cleanLines {
 		if data.TaxAmount == 0 {
-			if match := taxRegex.FindStringSubmatch(line); len(match) > 1 {
-				valStr := strings.ReplaceAll(match[1], ",", ".")
-				if val, err := strconv.ParseFloat(valStr, 64); err == nil {
-					data.TaxAmount = val
-				}
-			}
+			data.TaxAmount = amountAfter(receiptTaxRegex, line)
 		}
 		if data.TipAmount == 0 {
-			if match := tipRegex.FindStringSubmatch(line); len(match) > 1 {
-				valStr := strings.ReplaceAll(match[1], ",", ".")
-				if val, err := strconv.ParseFloat(valStr, 64); err == nil {
-					data.TipAmount = val
-				}
-			}
+			data.TipAmount = amountAfter(receiptTipRegex, line)
 		}
 	}
 
@@ -5440,7 +5557,7 @@ func ParseReceiptText(text string) ParsedReceiptData {
 			strings.Contains(upper, "DATE") || strings.Contains(upper, "TEL") {
 			continue
 		}
-		if match := generalPriceRegex.FindStringSubmatch(line); len(match) > 1 {
+		if receiptPriceRegex.MatchString(line) {
 			data.LineItems = append(data.LineItems, line)
 			if len(data.LineItems) >= 10 {
 				break
@@ -5456,13 +5573,31 @@ func ParseReceiptText(text string) ParsedReceiptData {
 }
 
 func (s *DBStore) CreateReceipt(username, filePath, originalFilename, merchant string, totalAmount, taxAmount, tipAmount float64, receiptDate *time.Time, suggestedCategory, rawOCRText string) (*Receipt, error) {
+	return s.CreateReceiptWithFile(username, filePath, nil, originalFilename, merchant, totalAmount, taxAmount, tipAmount, receiptDate, suggestedCategory, rawOCRText)
+}
+
+// CreateReceiptWithFile saves a receipt and its uploaded file together. Files
+// live in the database, not on disk, because serverless hosts have no lasting
+// writable disk. A nil file saves only the record.
+func (s *DBStore) CreateReceiptWithFile(username, filePath string, file []byte, originalFilename, merchant string, totalAmount, taxAmount, tipAmount float64, receiptDate *time.Time, suggestedCategory, rawOCRText string) (*Receipt, error) {
 
 	rDate := time.Now()
 	if receiptDate != nil && !receiptDate.IsZero() {
 		rDate = *receiptDate
 	}
 
-	res, err := s.db.Exec(
+	tx, err := s.db.Begin()
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	if file != nil {
+		if _, err := tx.Exec("INSERT INTO receipt_files (file_path, username, data) VALUES (?, ?, ?)", filePath, username, file); err != nil {
+			return nil, err
+		}
+	}
+	res, err := tx.Exec(
 		`INSERT INTO receipts (username, file_path, original_filename, merchant, total_amount, tax_amount, tip_amount, receipt_date, suggested_category, raw_ocr_text, status, transaction_id)
 		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'scanned', 0)`,
 		username, filePath, originalFilename, merchant, totalAmount, taxAmount, tipAmount, rDate, suggestedCategory, rawOCRText,
@@ -5472,6 +5607,10 @@ func (s *DBStore) CreateReceipt(username, filePath, originalFilename, merchant s
 	}
 	id, err := res.LastInsertId()
 	if err != nil {
+		return nil, err
+	}
+
+	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
 
@@ -5590,12 +5729,22 @@ func (s *DBStore) DeleteReceipt(id int, username string) error {
 	var filePath string
 	_ = s.db.QueryRow("SELECT file_path FROM receipts WHERE id = ? AND username = ?", id, username).Scan(&filePath)
 
-	_, err := s.db.Exec("DELETE FROM receipts WHERE id = ? AND username = ?", id, username)
+	tx, err := s.db.Begin()
 	if err != nil {
 		return err
 	}
+	defer tx.Rollback()
+	if _, err := tx.Exec("DELETE FROM receipts WHERE id = ? AND username = ?", id, username); err != nil {
+		return err
+	}
+	if _, err := tx.Exec("DELETE FROM receipt_files WHERE file_path = ? AND username = ?", filePath, username); err != nil {
+		return err
+	}
+	if err := tx.Commit(); err != nil {
+		return err
+	}
 
-	// Stored paths are URL paths ("/uploads/receipts/<name>"); map back to disk by base name only.
+	// Older receipts may still have a file on disk. Stored paths are URL paths ("/uploads/receipts/<name>"); map back to disk by base name only.
 	if strings.HasPrefix(filePath, "/uploads/receipts/") {
 		_ = os.Remove(filepath.Join("uploads", "receipts", filepath.Base(filePath)))
 	}
@@ -5904,7 +6053,15 @@ func (s *DBStore) GenerateCashFlowForecast(username string, params WhatIfSimulat
 		now := time.Now()
 		thirtyDaysAgo := now.AddDate(0, 0, -30)
 		var past30Spent float64
-		_ = s.db.QueryRow("SELECT COALESCE(SUM(amount), 0) FROM transactions WHERE username = ? AND type = 'expense' AND date >= ?", username, thirtyDaysAgo).Scan(&past30Spent)
+		// Bill payments are left out: active bills are projected separately below.
+		// PaySubscription marks them with this note.
+		if err := s.db.QueryRow(`SELECT COALESCE(SUM(amount), 0) FROM transactions
+			WHERE username = ? AND type = 'expense' AND is_transfer = 0 AND date >= ?
+			AND COALESCE(note, '') NOT LIKE '% (weekly bill)'
+			AND COALESCE(note, '') NOT LIKE '% (monthly bill)'
+			AND COALESCE(note, '') NOT LIKE '% (yearly bill)'`, username, thirtyDaysAgo).Scan(&past30Spent); err != nil {
+			return nil, err
+		}
 		baseDailyBurn = past30Spent / 30.0
 	}
 
@@ -6059,7 +6216,7 @@ func (s *DBStore) GenerateCashFlowForecast(username string, params WhatIfSimulat
 		}
 
 		if (due.Equal(today) || due.After(today)) && !due.After(endDate) {
-			if d.Type == "debt" {
+			if d.Type == "i_owe" {
 				allEvents = append(allEvents, ForecastEvent{
 					Date:        due.Format("2006-01-02"),
 					DisplayDate: due.Format("Jan 02"),
@@ -6260,6 +6417,14 @@ func (s *DBStore) GenerateCashFlowForecast(username string, params WhatIfSimulat
 
 // ─── AI Assistant Settings Methods ─────────────────────────────────────────
 
+// offline reports whether the user chose to keep the assistant on this server.
+func (a *AISettings) offline() bool {
+	return a != nil && strings.EqualFold(strings.TrimSpace(a.Provider), "local")
+}
+
+// GetAISettings returns the saved settings, or the "hybrid" default for a user
+// who has never saved any. Other errors are returned: treating them as "hybrid"
+// could send an offline user's data to a remote model.
 func (s *DBStore) GetAISettings(username string) (*AISettings, error) {
 	var provider, apiKey, model string
 	err := s.db.QueryRow(
@@ -6267,6 +6432,9 @@ func (s *DBStore) GetAISettings(username string) (*AISettings, error) {
 		username,
 	).Scan(&provider, &apiKey, &model)
 
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return nil, err
+	}
 	if err != nil {
 		return &AISettings{
 			Username: username,

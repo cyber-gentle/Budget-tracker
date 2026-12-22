@@ -22,6 +22,21 @@ type Transaction struct {
 	AccountName string    `json:"account_name,omitempty"`
 	AccountIcon string    `json:"account_icon,omitempty"`
 	ReceiptURL  string    `json:"receipt_url,omitempty"`
+	// IsTransfer marks money that changed place without being earned or spent,
+	// such as a friend's share of a bill you paid and their repayment. It moves
+	// wallet balances but is left out of income, spending and budget totals.
+	IsTransfer bool `json:"is_transfer,omitempty"`
+}
+
+// withoutTransfers returns the transactions that count as income or spending.
+func withoutTransfers(txs []Transaction) []Transaction {
+	out := make([]Transaction, 0, len(txs))
+	for _, t := range txs {
+		if !t.IsTransfer {
+			out = append(out, t)
+		}
+	}
+	return out
 }
 
 // FinancialRecord defines common behavior for financial entities.

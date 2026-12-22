@@ -18,8 +18,9 @@ WORKDIR /app
 
 COPY --from=builder /app/spendly .
 
-# The app writes uploads/receipts (and /tmp/spendly.db on serverless) at
-# runtime; pre-create them writable so the container can start as non-root.
+# Without TURSO_DATABASE_URL the app writes spendly.db here, so the folder must
+# be writable by the non-root user. uploads/receipts only serves files from
+# older versions; new receipts are stored in the database.
 RUN mkdir -p uploads/receipts && chown -R spendly:spendly /app
 
 USER spendly

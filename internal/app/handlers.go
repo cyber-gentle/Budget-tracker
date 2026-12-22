@@ -1,6 +1,8 @@
 package app
 
 import (
+	"bytes"
+	"database/sql"
 	"embed"
 	"encoding/base64"
 	"encoding/csv"
@@ -20,8 +22,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	"bytes"
 )
 
 //go:embed templates/*
@@ -36,6 +36,8 @@ type App struct {
 	signupLimiter *IPRateLimiter
 	// assistantLimiter is keyed by username, not IP: it meters the shared free AI key per account.
 	assistantLimiter *IPRateLimiter
+	resetLimiter     *IPRateLimiter
+	sendMail         mailSender // nil when email is not configured
 	assets           *assetStore
 	handler          http.Handler // Mux wrapped with response compression
 }
@@ -161,6 +163,8 @@ func NewApp(db *DBStore) *App {
 		loginLimiter:     NewIPRateLimiter(20, time.Minute),    // max 20 login attempts per minute per IP
 		signupLimiter:    NewIPRateLimiter(10, 10*time.Minute), // max 10 signups per 10 minutes per IP
 		assistantLimiter: NewIPRateLimiter(30, 10*time.Minute), // max 30 assistant messages per 10 minutes per user
+		resetLimiter:     NewIPRateLimiter(5, time.Hour),       // max 5 reset emails per hour per IP and per address
+		sendMail:         mailFromEnv(),
 		assets:           assets,
 	}
 	app.handler = withGzip(app.Mux)
@@ -237,8 +241,7 @@ func (app *App) routes() {
 
 	// Uploaded receipts & documents storage
 	// 0700: only the app user reads/writes; files are served through the
-	// authenticated HandleReceiptFile handler, not directly from disk.
-	_ = os.MkdirAll("uploads/receipts", 0700)
+	// authenticated HandleReceiptFile handler.
 	app.Mux.HandleFunc("/uploads/", app.HandleReceiptFile)
 
 	// Favicon
@@ -257,6 +260,8 @@ func (app *App) routes() {
 	app.Mux.HandleFunc("/", app.HandleHome)
 	app.Mux.HandleFunc("/login", app.HandleLogin)
 	app.Mux.HandleFunc("/sign-up", app.HandleSignUp)
+	app.Mux.HandleFunc("/forgot-password", app.HandleForgotPasswordPage)
+	app.Mux.HandleFunc("/reset-password", app.HandleResetPasswordPage)
 	app.Mux.HandleFunc("/dashboard", app.HandleDashboard)
 	app.Mux.HandleFunc("/transactions", app.HandleTransactionsPage)
 	app.Mux.HandleFunc("/debts", app.HandleDebts)
@@ -271,6 +276,9 @@ func (app *App) routes() {
 	app.Mux.HandleFunc("/api/signup", app.HandleSignupAPI)
 	app.Mux.HandleFunc("/api/login", app.HandleLoginAPI)
 	app.Mux.HandleFunc("/api/logout", app.HandleLogoutAPI)
+	app.Mux.HandleFunc("/api/password/forgot", app.HandleForgotPasswordAPI)
+	app.Mux.HandleFunc("/api/password/reset", app.HandleResetPasswordAPI)
+	app.Mux.HandleFunc("/api/user/delete", app.HandleDeleteUserAPI)
 
 	// Transaction APIs
 	app.Mux.HandleFunc("/api/transactions", app.HandleTransactions)
@@ -872,6 +880,10 @@ func (app *App) HandleAuto503020API(w http.ResponseWriter, r *http.Request) {
 
 	budgets, err := app.DB.Apply503020AutoBudget(username, baseIncome)
 	if err != nil {
+		if errors.Is(err, errIncomeNeeded) {
+			jsonError(w, err.Error(), http.StatusBadRequest)
+			return
+		}
 		log.Printf("apply auto 50/30/20 budget failed: %v", err)
 		jsonError(w, "internal error", http.StatusInternalServerError)
 		return
@@ -896,6 +908,7 @@ func (app *App) HandleAnalytics(w http.ResponseWriter, r *http.Request) {
 	}
 
 	txs, _ := app.DB.GetTransactions(username)
+	txs = withoutTransfers(txs)
 	now := time.Now()
 	var thisMonthIncome, thisMonthExpense float64
 	for _, t := range txs {
@@ -1203,10 +1216,15 @@ func (app *App) HandleExportCSV(w http.ResponseWriter, r *http.Request) {
 		if accName == "" {
 			accName = "Main Wallet"
 		}
+		// Labelled so that summing the income or expense rows matches the app.
+		txnType := t.Type
+		if t.IsTransfer {
+			txnType += " (transfer)"
+		}
 		writer.Write([]string{
 			strconv.Itoa(t.ID),
 			t.Date.Format("2006-01-02 15:04:05"),
-			t.Type,
+			txnType,
 			csvSafeCell(t.Category),
 			csvSafeCell(accName),
 			fmt.Sprintf("%.2f", t.Amount),
@@ -1228,12 +1246,29 @@ func (app *App) HandleCurrencyAPI(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	r.ParseMultipartForm(1 << 20)
-	curr := strings.TrimSpace(r.FormValue("currency"))
-	if curr == "" {
-		curr = "₦"
+	var curr string
+	if strings.Contains(r.Header.Get("Content-Type"), "application/json") {
+		var body struct {
+			Currency string `json:"currency"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			jsonError(w, "invalid request body", http.StatusBadRequest)
+			return
+		}
+		curr = strings.TrimSpace(body.Currency)
+	} else {
+		_ = r.ParseMultipartForm(1 << 20)
+		curr = strings.TrimSpace(r.FormValue("currency"))
 	}
-	_ = app.DB.SetCurrency(username, curr)
+	if !validCurrency(curr) {
+		jsonError(w, errUnknownCurrency.Error(), http.StatusBadRequest)
+		return
+	}
+	if err := app.DB.SetCurrency(username, curr); err != nil {
+		log.Printf("set currency failed: %v", err)
+		jsonError(w, "internal error", http.StatusInternalServerError)
+		return
+	}
 	jsonOK(w, map[string]string{"currency": curr})
 }
 
@@ -2307,11 +2342,8 @@ func (app *App) HandleAccountsAPI(w http.ResponseWriter, r *http.Request) {
 		curr := app.DB.GetCurrency(username)
 		totalBalance := 0.0
 		for _, a := range accounts {
-			if a.Type == "credit" {
-				totalBalance -= a.CurrentBalance
-			} else {
-				totalBalance += a.CurrentBalance
-			}
+			// Money owed on a credit card is already a negative balance.
+			totalBalance += a.CurrentBalance
 		}
 		jsonOK(w, map[string]any{
 			"accounts":      accounts,
@@ -3112,6 +3144,19 @@ func (app *App) HandleReceiptFile(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	var data []byte
+	err = app.DB.db.QueryRow("SELECT data FROM receipt_files WHERE file_path = ? AND username = ?", r.URL.Path, username).Scan(&data)
+	if err == nil {
+		http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(data))
+		return
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		log.Printf("receipt file load failed: %v", err)
+		http.Error(w, "failed to load receipt", http.StatusInternalServerError)
+		return
+	}
+	// Receipts uploaded by older versions are still on disk.
 	file, err := os.Open(filepath.Join("uploads", "receipts", name))
 	if err != nil {
 		http.NotFound(w, r)
@@ -3123,7 +3168,6 @@ func (app *App) HandleReceiptFile(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	w.Header().Set("Cache-Control", "private, no-store")
 	http.ServeContent(w, r, name, info.ModTime(), file)
 }
 
@@ -3145,6 +3189,20 @@ func receiptBodyError(w http.ResponseWriter, err error) {
 	}
 }
 
+// newReceiptPath returns a unique URL path for an uploaded receipt.
+func newReceiptPath(username, ext string) string {
+	cleanUser := strings.Map(func(r rune) rune {
+		if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '_' || r == '-' {
+			return r
+		}
+		return -1
+	}, username)
+	if cleanUser == "" {
+		cleanUser = "user"
+	}
+	return fmt.Sprintf("/uploads/receipts/receipt_%s_%d%s", cleanUser, time.Now().UnixNano(), ext)
+}
+
 func (app *App) HandleReceiptScanAPI(w http.ResponseWriter, r *http.Request) {
 	username, ok := app.getSessionUser(r)
 	if !ok {
@@ -3163,12 +3221,7 @@ func (app *App) HandleReceiptScanAPI(w http.ResponseWriter, r *http.Request) {
 	var manualMerchant string
 	var manualAmount float64
 	var manualCategory string
-	saved := false
-	defer func() {
-		if !saved && strings.HasPrefix(savedFilePath, "/uploads/receipts/") {
-			_ = os.Remove(filepath.Join("uploads", "receipts", filepath.Base(savedFilePath)))
-		}
-	}()
+	var fileData []byte
 
 	contentType := r.Header.Get("Content-Type")
 
@@ -3201,33 +3254,12 @@ func (app *App) HandleReceiptScanAPI(w http.ResponseWriter, r *http.Request) {
 			if !allowedExts[ext] {
 				ext = ".jpg"
 			}
-			cleanUser := strings.Map(func(r rune) rune {
-				if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '_' || r == '-' {
-					return r
-				}
-				return -1
-			}, username)
-			if cleanUser == "" {
-				cleanUser = "user"
-			}
-			safeName := fmt.Sprintf("receipt_%s_%d%s", cleanUser, time.Now().UnixNano(), ext)
-			diskPath := filepath.Join("uploads", "receipts", safeName)
-
-			out, err := os.OpenFile(diskPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+			fileData, err = io.ReadAll(file)
 			if err != nil {
-				jsonError(w, "failed to save receipt file", http.StatusInternalServerError)
+				jsonError(w, "failed to read receipt file", http.StatusBadRequest)
 				return
 			}
-			defer out.Close()
-			savedFilePath = "/uploads/receipts/" + safeName
-			if _, err := io.Copy(out, file); err != nil {
-				jsonError(w, "failed to write receipt file", http.StatusInternalServerError)
-				return
-			}
-			if err := out.Close(); err != nil {
-				jsonError(w, "failed to save receipt file", http.StatusInternalServerError)
-				return
-			}
+			savedFilePath = newReceiptPath(username, ext)
 		}
 	} else {
 		// JSON payload
@@ -3281,22 +3313,8 @@ func (app *App) HandleReceiptScanAPI(w http.ResponseWriter, r *http.Request) {
 				jsonError(w, "receipt file exceeds 10 MiB", http.StatusRequestEntityTooLarge)
 				return
 			}
-			cleanUser := strings.Map(func(r rune) rune {
-				if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '_' || r == '-' {
-					return r
-				}
-				return -1
-			}, username)
-			if cleanUser == "" {
-				cleanUser = "user"
-			}
-			safeName := fmt.Sprintf("receipt_%s_%d%s", cleanUser, time.Now().UnixNano(), ext)
-			diskPath := filepath.Join("uploads", "receipts", safeName)
-			savedFilePath = "/uploads/receipts/" + safeName
-			if err := os.WriteFile(diskPath, decoded, 0600); err != nil {
-				jsonError(w, "failed to save receipt file", http.StatusInternalServerError)
-				return
-			}
+			fileData = decoded
+			savedFilePath = newReceiptPath(username, ext)
 		}
 	}
 
@@ -3325,9 +3343,10 @@ func (app *App) HandleReceiptScanAPI(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Save to DB
-	receipt, err := app.DB.CreateReceipt(
+	receipt, err := app.DB.CreateReceiptWithFile(
 		username,
 		savedFilePath,
+		fileData,
 		originalFilename,
 		merchant,
 		totalAmount,
@@ -3343,7 +3362,6 @@ func (app *App) HandleReceiptScanAPI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	saved = true
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 	_ = json.NewEncoder(w).Encode(map[string]any{
@@ -3836,6 +3854,18 @@ func (app *App) HandleForecastIncomeByIDAPI(w http.ResponseWriter, r *http.Reque
 
 // ─── Step 12: AI Settings Handlers ───────────────────────────────────────────
 
+// keyFitsProvider guards against sending a saved key to the wrong company when
+// the user switches provider without entering a new key.
+func keyFitsProvider(key, provider string) bool {
+	switch strings.ToLower(strings.TrimSpace(provider)) {
+	case "gemini":
+		return !strings.HasPrefix(key, "sk-")
+	case "openai":
+		return !strings.HasPrefix(key, "AIza")
+	}
+	return true
+}
+
 func (app *App) HandleAISettingsAPI(w http.ResponseWriter, r *http.Request) {
 	username, ok := app.getSessionUser(r)
 	if !ok {
@@ -3879,6 +3909,10 @@ func (app *App) HandleAISettingsAPI(w http.ResponseWriter, r *http.Request) {
 		apiKey := strings.TrimSpace(req.APIKey)
 		if strings.Contains(apiKey, "••") && current != nil {
 			apiKey = current.APIKey
+			if !keyFitsProvider(apiKey, req.Provider) {
+				jsonError(w, "the saved key belongs to another provider, please enter a new one", http.StatusBadRequest)
+				return
+			}
 		}
 
 		if err := app.DB.SaveAISettings(username, req.Provider, apiKey, req.Model); err != nil {
@@ -3925,6 +3959,10 @@ func (app *App) HandleAITestKeyAPI(w http.ResponseWriter, r *http.Request) {
 		current, _ := app.DB.GetAISettings(username)
 		if current != nil {
 			apiKey = current.APIKey
+		}
+		if !keyFitsProvider(apiKey, req.Provider) {
+			jsonError(w, "the saved key belongs to another provider, please enter a new one", http.StatusBadRequest)
+			return
 		}
 	}
 	if apiKey == "" {

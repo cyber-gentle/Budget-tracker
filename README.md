@@ -88,9 +88,22 @@ This repository is pre-configured for instant **Vercel** serverless deployment w
    - `GEMINI_MODEL`: *(Optional)* overrides the assistant's Gemini model (default `gemini-3.8-flash`).
    - `GROQ_API_KEY`: *(Optional)* free Groq Cloud API key, used for server-side AI parsing and as the assistant's fallback (`llama-3.3-70b-versatile`, then `llama-3.1-8b-instant`)
    - `ALLOWED_ORIGINS`: *(Optional)* comma-separated exact origins allowed to call the API cross-origin (e.g. `https://app.example.com`). The app's own host and `spendly.app` are always allowed.
+   - `APP_BASE_URL`, `SMTP_HOST`, `MAIL_FROM`: *(Recommended)* turn on password reset by email. See [Password reset email](#password-reset-email).
 4. Click **Deploy**.
 
 Vercel will build the Go serverless function and launch your application at a permanent URL like `https://spendly.vercel.app`!
+
+### Password reset email
+
+Users can only reset a forgotten password when all of these are set; until then the
+"Forgot password?" page tells them it isn't available.
+
+- `APP_BASE_URL`: the public address of the app, e.g. `https://spendly.example.com` (HTTPS, except on localhost).
+- `SMTP_HOST` and `MAIL_FROM`: your mail provider's server and the sender address.
+- `SMTP_PORT`: *(Optional)* default `587` (STARTTLS); `465` uses TLS from the start.
+- `SMTP_USERNAME` and `SMTP_PASSWORD`: *(Optional)* sign-in details for the mail server.
+
+Links work once and expire after one hour.
 
 ### Reverse proxy configuration
 
@@ -101,7 +114,10 @@ example, `127.0.0.1/32,::1/128` for a local proxy). Only include ranges you cont
 the proxy must overwrite `X-Real-IP` and append or overwrite `X-Forwarded-For`.
 The application walks the forwarded chain from right to left to find the client.
 
-Receipt uploads accept files up to 10 MiB. Receipt URLs require the owner's
+Receipt uploads accept files up to 10 MiB, though your host may allow less (Vercel
+limits a request to about 4.5 MB). Files are stored in the database, so they are
+kept and backed up with everything else. Receipt URLs require the owner's
 session and are not publicly shareable. Selecting **Smart NLP (Offline)** keeps
-parsing local even when `GROQ_API_KEY` is configured; the server key is used only
-for the hybrid provider.
+the assistant local even when `GEMINI_API_KEY` or `GROQ_API_KEY` is configured: no
+chat or financial data is sent to a remote model. All other choices may use the
+server's keys, including as a fallback when a user's own key fails.

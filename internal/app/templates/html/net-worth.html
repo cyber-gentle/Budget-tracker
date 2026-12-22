@@ -157,6 +157,7 @@
             <div class="relative w-full h-64 sm:h-72">
                 <canvas id="netWorthChart"></canvas>
             </div>
+            <p id="net-worth-trend-note" class="hidden text-xs text-slate-500 dark:text-slate-400 mt-3">Your history starts this month. Spendly records your net worth when you open this page, so check in each month to build the chart.</p>
         </div>
 
         <!-- Assets & Liabilities Breakdown Ledger (Side by Side) -->
@@ -678,6 +679,7 @@
             if (!canvas) return;
             const ctx = canvas.getContext('2d');
             if (chartInstance) chartInstance.destroy();
+            document.getElementById('net-worth-trend-note').classList.toggle('hidden', (trendPoints || []).length > 1);
 
             const isDark = document.documentElement.classList.contains('dark');
             const labels = (trendPoints || []).map(p => p.label);

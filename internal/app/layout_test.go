@@ -53,9 +53,9 @@ func TestPagesRenderSharedLayout(t *testing.T) {
 func TestPagesUseCompiledCSSAndPinnedScripts(t *testing.T) {
 	app, token := assistantTestApp(t)
 	scriptTag := regexp.MustCompile(`<script[^>]+src="https?://[^"]+"[^>]*>`)
-	for _, page := range []string{"", "login", "sign-up", "dashboard", "transactions", "debts", "subscriptions", "goals", "reports", "net-worth", "receipts", "forecast"} {
+	for _, page := range []string{"", "login", "sign-up", "forgot-password", "reset-password", "dashboard", "transactions", "debts", "subscriptions", "goals", "reports", "net-worth", "receipts", "forecast"} {
 		req := httptest.NewRequest(http.MethodGet, "/"+page, nil)
-		if page != "" && page != "login" && page != "sign-up" {
+		if page != "" && page != "login" && page != "sign-up" && !strings.HasSuffix(page, "-password") {
 			req.AddCookie(&http.Cookie{Name: "session", Value: token})
 		}
 		rec := httptest.NewRecorder()
@@ -87,9 +87,9 @@ func TestPagesMeetBasicAccessibility(t *testing.T) {
 	app, token := assistantTestApp(t)
 	selectTag := regexp.MustCompile(`<select\b[^>]*>`)
 	idAttr := regexp.MustCompile(`\bid="([^"]+)"`)
-	for _, page := range []string{"", "login", "sign-up", "dashboard", "transactions", "debts", "subscriptions", "goals", "reports", "net-worth", "receipts", "forecast"} {
+	for _, page := range []string{"", "login", "sign-up", "forgot-password", "reset-password", "dashboard", "transactions", "debts", "subscriptions", "goals", "reports", "net-worth", "receipts", "forecast"} {
 		req := httptest.NewRequest(http.MethodGet, "/"+page, nil)
-		if page != "" && page != "login" && page != "sign-up" {
+		if page != "" && page != "login" && page != "sign-up" && !strings.HasSuffix(page, "-password") {
 			req.AddCookie(&http.Cookie{Name: "session", Value: token})
 		}
 		rec := httptest.NewRecorder()
