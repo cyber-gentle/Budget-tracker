@@ -1014,35 +1014,11 @@ func (s *DBStore) CalculateTotals(username string) (income, expense, balance flo
 	return income, expense, balance, nil
 }
 
+// GetCurrentMonthSpending returns this month's spending per category. It filters
+// dates in Go: comparing them as text in SQL dropped the 1st of the month and
+// let in the 1st of the next, because the stored and compared formats differ.
 func (s *DBStore) GetCurrentMonthSpending(username string) (map[string]float64, error) {
-	now := time.Now()
-	startOfMonth := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())
-	startOfNextMonth := startOfMonth.AddDate(0, 1, 0)
-
-	rows, err := s.db.Query(`
-		SELECT category, SUM(amount)
-		FROM transactions 
-		WHERE username = ? AND type = 'expense' AND is_transfer = 0 AND date >= ? AND date < ?
-		GROUP BY category`,
-		username, startOfMonth.Format(time.RFC3339), startOfNextMonth.Format(time.RFC3339))
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	res := make(map[string]float64)
-	for rows.Next() {
-		var cat string
-		var amt float64
-		if err := rows.Scan(&cat, &amt); err == nil {
-			res[cat] = amt
-		}
-	}
-	if err := rows.Err(); err != nil {
-		rows.Close()
-		return nil, err
-	}
-	return res, nil
+	return s.CategoryBreakdown(username, false)
 }
 
 func (s *DBStore) GetTrendsByTimeFrame(username, timeframe, startDateStr, endDateStr string) ([]MonthlySummary, error) {
