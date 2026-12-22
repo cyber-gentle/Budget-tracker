@@ -647,7 +647,8 @@ func (app *App) normalizeAssistantAction(username string, a *AssistantAction) (*
 			after, verb, out.Danger = g.SavedAmount-out.Amount, "Withdraw", true
 		}
 		out.Summary = fmt.Sprintf("%s %s %s goal \"%s\"", verb, money(out.Amount), map[bool]string{true: "from", false: "to"}[out.Kind == "goal_withdraw"], g.Name)
-		out.Details = []string{fmt.Sprintf("Saved: %s → %s of %s", money(g.SavedAmount), money(after), money(g.TargetAmount))}
+		out.Details = []string{fmt.Sprintf("Saved: %s → %s of %s", money(g.SavedAmount), money(after), money(g.TargetAmount)),
+			map[bool]string{true: "Goes back to your wallet", false: "Comes out of your wallet"}[out.Kind == "goal_withdraw"]}
 
 	case "debt_payment":
 		if err := needAmount(); err != nil {
@@ -732,10 +733,10 @@ func (app *App) executeAssistantAction(username string, a *AssistantAction) erro
 	case "set_budget":
 		return app.DB.SetBudget(username, a.Category, a.Amount)
 	case "goal_deposit":
-		_, err := app.DB.DepositToGoal(a.GoalID, username, a.Amount, "Via Spendly Assistant", false)
+		_, err := app.DB.DepositToGoal(a.GoalID, username, a.Amount, "Via Spendly Assistant", true)
 		return err
 	case "goal_withdraw":
-		_, err := app.DB.WithdrawFromGoal(a.GoalID, username, a.Amount, "Via Spendly Assistant", false)
+		_, err := app.DB.WithdrawFromGoal(a.GoalID, username, a.Amount, "Via Spendly Assistant", true)
 		return err
 	case "debt_payment":
 		_, err := app.DB.RecordDebtPayment(a.DebtID, username, a.Amount, now, true)

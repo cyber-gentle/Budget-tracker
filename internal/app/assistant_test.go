@@ -273,6 +273,9 @@ func TestAssistantConfirmActions(t *testing.T) {
 	if rec := confirm(AssistantAction{Kind: "goal_deposit", GoalID: goal.ID, Amount: 5000}); rec.Code != 200 {
 		t.Fatalf("deposit: %d %s", rec.Code, rec.Body)
 	}
+	if txs, _ := app.DB.GetTransactions("alice"); len(txs) == 0 || txs[0].GoalID != goal.ID || !txs[0].IsTransfer || txs[0].Amount != 5000 {
+		t.Fatalf("deposit did not leave the wallet as a transfer: %+v", txs)
+	}
 	if rec := confirm(AssistantAction{Kind: "goal_withdraw", GoalID: goal.ID, Amount: 9000}); rec.Code != 400 {
 		t.Fatal("withdrawing more than saved should be rejected")
 	}
