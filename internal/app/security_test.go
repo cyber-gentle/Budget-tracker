@@ -655,6 +655,7 @@ func TestTrustedProxyClientIP(t *testing.T) {
 		{"ipv6", "", "[2001:db8::1]:1234", "198.51.100.1", "", "2001:db8::1"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("VERCEL", "")
 			t.Setenv("TRUSTED_PROXY_CIDRS", tc.trusted)
 			r := httptest.NewRequest("POST", "/api/login", nil)
 			r.RemoteAddr = tc.peer
