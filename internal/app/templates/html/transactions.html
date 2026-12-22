@@ -511,6 +511,7 @@
         let selectedMonth = new Date().getMonth(); // 0-indexed
         let isAllTime = false;
         let pendingDeleteId = null;
+        let editingTags = ''; // this form has no tag field, so carry the saved tags through an edit
 
         const CATEGORIES = {
             food: { label: 'Food & Groceries', icon: '', type: 'expense' },
@@ -629,7 +630,7 @@
                 accounts.forEach(a => {
                     const opt = document.createElement('option');
                     opt.value = a.id;
-                    opt.textContent = `${a.name} (${fmtMoney(a.balance)})`;
+                    opt.textContent = `${a.name} (${fmtMoney(a.current_balance)})`;
                     filterAcc.appendChild(opt);
                 });
                 filterAcc.value = curVal || 'all';
@@ -640,7 +641,7 @@
                 accounts.forEach(a => {
                     const opt = document.createElement('option');
                     opt.value = a.id;
-                    opt.textContent = `${a.name} (${fmtMoney(a.balance)})`;
+                    opt.textContent = `${a.name} (${fmtMoney(a.current_balance)})`;
                     opt.style.backgroundColor = '#0d1627';
                     opt.style.color = '#ffffff';
                     opt.className = 'bg-surface-inset text-white';
@@ -687,6 +688,29 @@
                 currentFormType = 'expense';
             } else if (sel.value && CATEGORIES[sel.value]) {
                 currentFormType = CATEGORIES[sel.value].type || 'expense';
+            }
+        }
+
+        // Adds the user's own categories to the built-in ones above.
+        async function loadCategories() {
+            try {
+                const res = await fetch('/api/categories');
+                if (!res.ok) throw new Error('status ' + res.status);
+                const raw = await res.json();
+                for (const c of (Array.isArray(raw) ? raw : (raw.categories || []))) {
+                    const key = c.slug || c.key;
+                    if (key) CATEGORIES[key] = { label: c.name || c.label || key, icon: '', type: c.type };
+                }
+                const filter = document.getElementById('filter-category');
+                if (filter) {
+                    const known = new Set([...filter.options].map(o => o.value));
+                    for (const [key, meta] of Object.entries(CATEGORIES)) {
+                        if (!known.has(key)) filter.add(new Option(meta.label, key));
+                    }
+                }
+            } catch (err) {
+                console.error('Error loading categories:', err);
+                showToast('Could not load your categories', 'error');
             }
         }
 
@@ -890,6 +914,7 @@
 
             const txIdEl = document.getElementById('form-tx-id');
             if (txIdEl) txIdEl.value = '';
+            editingTags = '';
             const amtEl = document.getElementById('form-amount');
             if (amtEl) amtEl.value = '';
             const noteEl = document.getElementById('form-note');
@@ -939,6 +964,7 @@
 
             const txIdEl = document.getElementById('form-tx-id');
             if (txIdEl) txIdEl.value = tx.id;
+            editingTags = tx.tags || '';
             const editAmt = Number(tx.amount || 0);
             const amtEl = document.getElementById('form-amount');
             if (amtEl) {
@@ -955,6 +981,10 @@
             if (tx.category) {
                 const catEl = document.getElementById('form-category');
                 if (catEl) {
+                    // Keep a category that no longer exists instead of silently changing it.
+                    if (![...catEl.options].some(o => o.value === tx.category)) {
+                        catEl.add(new Option(tx.category, tx.category));
+                    }
                     catEl.value = tx.category;
                     if (CATEGORIES[tx.category]) {
                         currentFormType = CATEGORIES[tx.category].type || currentFormType;
@@ -1018,7 +1048,7 @@
             });
 
             updateMonthNavigator();
-            await loadAccounts();
+            await Promise.all([loadAccounts(), loadCategories()]);
             await loadTransactions();
 
             // Month Navigator Buttons
@@ -1099,6 +1129,7 @@
                 fd.set('type', currentFormType);
                 fd.set('note', note);
                 fd.set('category', category);
+                fd.set('tags', editingTags);
                 fd.set('account_id', accountId || 0);
                 fd.set('date', date);
 
