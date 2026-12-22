@@ -1371,8 +1371,9 @@
                                 <label
                                     class="block text-sm font-semibold text-slate-500 dark:text-slate-400 mb-1">Starting
                                     Balance (<span class="currency-label">₦</span>)</label>
-                                <input type="number" step="any" id="acc-init-bal" placeholder="0.00"
+                                <input type="number" step="any" id="acc-init-bal" aria-describedby="acc-init-help" placeholder="0.00"
                                     class="w-full h-9 px-3 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none focus:border-slate-900 dark:focus:border-slate-500 font-semibold">
+                                <p id="acc-init-help" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">For a credit card, enter what you owe as a negative number.</p>
                             </div>
                             <div>
                                 <label

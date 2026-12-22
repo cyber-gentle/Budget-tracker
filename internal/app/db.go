@@ -991,7 +991,8 @@ func (s *DBStore) SetBudget(username, category string, limit float64) error {
 // ─── Financial Calculations & Analytics ────────────────────────────────────
 
 // CalculateTotals returns all-time income and spending, which leave out
-// transfers, and the ledger balance, which includes them.
+// transfers, and the balance across all wallets, which includes transfers and
+// starting balances.
 func (s *DBStore) CalculateTotals(username string) (income, expense, balance float64, err error) {
 
 	rows, err := s.db.Query("SELECT type, is_transfer, COALESCE(SUM(amount), 0) FROM transactions WHERE username = ? GROUP BY type, is_transfer", username)
@@ -1024,7 +1025,12 @@ func (s *DBStore) CalculateTotals(username string) (income, expense, balance flo
 		rows.Close()
 		return 0, 0, 0, err
 	}
-	return income, expense, balance, nil
+
+	var starting float64
+	if err := s.db.QueryRow("SELECT COALESCE(SUM(initial_balance), 0) FROM accounts WHERE username = ?", username).Scan(&starting); err != nil {
+		return 0, 0, 0, err
+	}
+	return income, expense, balance + starting, nil
 }
 
 // GetCurrentMonthSpending returns this month's spending per category. It filters

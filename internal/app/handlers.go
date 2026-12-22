@@ -2338,11 +2338,8 @@ func (app *App) HandleAccountsAPI(w http.ResponseWriter, r *http.Request) {
 		curr := app.DB.GetCurrency(username)
 		totalBalance := 0.0
 		for _, a := range accounts {
-			if a.Type == "credit" {
-				totalBalance -= a.CurrentBalance
-			} else {
-				totalBalance += a.CurrentBalance
-			}
+			// Money owed on a credit card is already a negative balance.
+			totalBalance += a.CurrentBalance
 		}
 		jsonOK(w, map[string]any{
 			"accounts":      accounts,
