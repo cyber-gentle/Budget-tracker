@@ -9,7 +9,7 @@
     const SUGGESTIONS = [
         'How much did I spend this month?',
         'Am I over any budget?',
-        'What are my biggest expenses lately?',
+        'Create a savings goal',
         'Add 2000 lunch today',
     ];
 
@@ -82,7 +82,7 @@
 
     let history = loadHistory();
     let busy = false;
-    let pendingCard = null; // only the newest draft can be confirmed
+    let pending = []; // cards from the newest reply; only these can be confirmed
     let opener, panel, body, input, sendBtn;
 
     function scrollDown() { body.scrollTop = body.scrollHeight; }
@@ -93,7 +93,7 @@
 
     function renderWelcome() {
         body.appendChild(el('div', 'sa-msg sa-bot',
-            "Hi! I can explain your spending, budgets, goals, debts and bills, and help you plan. I'll only change your records after you confirm each change."));
+            "Hi! Ask me about your money, or tell me what to do: add or edit records, set budgets and goals, pay bills, split a cost, move money between wallets. Nothing changes until you confirm it."));
         const chips = el('div', 'sa-chips');
         SUGGESTIONS.forEach(s => {
             const c = el('button', 'sa-chip', s);
@@ -119,14 +119,38 @@
         saveHistory();
     }
 
+    function retireOldCards() {
+        pending.forEach(p => {
+            p.card.classList.add('sa-stale');
+            p.row.replaceChildren(el('span', 'sa-sub', 'Replaced by a newer draft.'));
+        });
+        pending = [];
+    }
+
+    // Changes that delete or settle something are always confirmed one by one.
+    function renderConfirmAll(group) {
+        const safe = group.filter(p => !p.danger);
+        if (safe.length < 2) return;
+        const left = () => safe.filter(p => pending.includes(p));
+        const all = el('button', 'sa-btn sa-btn-primary');
+        all.type = 'button';
+        const update = () => {
+            const n = left().length;
+            all.textContent = 'Confirm all ' + n;
+            if (n < 2) all.remove();
+        };
+        group.forEach(p => { p.settled = update; });
+        all.addEventListener('click', async () => {
+            all.disabled = true;
+            for (const p of left()) if (!await p.confirm()) break;
+            all.disabled = false;
+        });
+        update();
+        body.appendChild(all);
+    }
+
     function renderActionCard(action) {
-        if (pendingCard) {
-            pendingCard.classList.add('sa-stale');
-            const old = pendingCard.querySelector('.sa-card-actions');
-            if (old) old.replaceChildren(el('span', 'sa-sub', 'Replaced by a newer draft.'));
-        }
         const card = el('div', 'sa-card' + (action.danger ? ' sa-danger' : ''));
-        pendingCard = card;
         card.appendChild(el('div', 'sa-card-title', action.danger ? 'Please review carefully' : 'Confirm change'));
         card.appendChild(el('div', 'sa-card-summary', action.summary));
         if (Array.isArray(action.details) && action.details.length) {
@@ -135,16 +159,19 @@
             card.appendChild(ul);
         }
         const row = el('div', 'sa-card-actions');
-        const confirmLabel = action.kind === 'delete_transaction' ? 'Delete' : 'Confirm';
+        const confirmLabel = /^Delete /.test(action.summary) ? 'Delete' : 'Confirm';
         const ok = el('button', 'sa-btn ' + (action.danger ? 'sa-btn-danger' : 'sa-btn-primary'), confirmLabel);
         const no = el('button', 'sa-btn sa-btn-ghost', 'Cancel');
         ok.type = no.type = 'button';
+        const entry = { card, row, danger: !!action.danger, settled: () => { } };
+        const settle = () => { pending = pending.filter(p => p !== entry); entry.settled(); };
         no.addEventListener('click', () => {
-            if (pendingCard === card) pendingCard = null;
+            settle();
             row.replaceChildren(el('span', 'sa-sub', 'Cancelled. Nothing was changed.'));
             noteOutcome('[The user cancelled the draft: ' + action.summary + '. Nothing was changed.]');
         });
-        ok.addEventListener('click', async () => {
+        entry.confirm = async () => {
+            if (ok.disabled) return false;
             ok.disabled = no.disabled = true;
             ok.textContent = 'Saving…';
             try {
@@ -155,7 +182,7 @@
                 });
                 const data = await res.json().catch(() => ({}));
                 if (!res.ok) throw new Error(data.error || 'Not saved: something went wrong.');
-                if (pendingCard === card) pendingCard = null;
+                settle();
                 const done = el('span', 'sa-sub', '✓ Saved. ');
                 const refresh = el('a', null, 'Refresh page');
                 refresh.href = '#';
@@ -165,16 +192,21 @@
                 row.replaceChildren(done);
                 noteOutcome('[The app confirmed this change was saved: ' + action.summary + '.]');
                 window.dispatchEvent(new CustomEvent('spendly:data-changed', { detail: action }));
+                return true;
             } catch (err) {
                 ok.disabled = no.disabled = false;
                 ok.textContent = confirmLabel;
                 body.appendChild(el('div', 'sa-msg sa-err', err.message));
                 scrollDown();
+                return false;
             }
-        });
+        };
+        ok.addEventListener('click', entry.confirm);
         row.append(ok, no);
         card.appendChild(row);
         body.appendChild(card);
+        pending.push(entry);
+        return entry;
     }
 
     async function send(text) {
@@ -205,9 +237,11 @@
             renderMessage(botMsg);
             speak(data.reply);
             // Keep the draft in the conversation so follow-ups like "make it 4,500" have context.
-            if (data.action && data.action.summary) {
-                botMsg.content += '\n[Draft awaiting the user\'s confirmation: ' + data.action.summary + ']';
-                renderActionCard(data.action);
+            const drafts = (data.actions || [data.action]).filter(a => a && a.summary);
+            if (drafts.length) {
+                botMsg.content += '\n[Draft awaiting the user\'s confirmation: ' + drafts.map(a => a.summary).join('; ') + ']';
+                retireOldCards();
+                renderConfirmAll(drafts.map(renderActionCard));
             }
             history.push(botMsg);
             saveHistory();
