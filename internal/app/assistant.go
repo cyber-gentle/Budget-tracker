@@ -26,6 +26,7 @@ const (
 	assistantMaxMsgChars  = 1500
 	assistantMaxBodyBytes = 64 << 10
 	defaultGeminiModel    = "gemini-3.8-flash"
+	lightGeminiModel      = "gemini-3.5-flash-lite" // only tried by the connection test
 )
 
 type assistantMessage struct {
@@ -294,6 +295,14 @@ func failureReason(err error) string {
 		return "The chosen Gemini model isn't available."
 	case has("status 400"):
 		return "Gemini didn't accept the request."
+	case has("status 503"):
+		return "Google says Gemini is too busy right now. Please try again in a few minutes."
+	case has("status 5"):
+		return "Google had a problem on its side. Please try again in a few minutes."
+	case has("deadline exceeded", "timeout"):
+		return "Gemini took too long to answer. Please try again."
+	case has("returned no text"):
+		return "Gemini replied without an answer. Please try again."
 	}
 	return "Gemini isn't answering right now. Please try again in a moment."
 }
