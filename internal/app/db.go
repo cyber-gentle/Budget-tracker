@@ -2115,12 +2115,17 @@ func (s *DBStore) UpdateSubscription(id int, username, name string, amount float
 		status = "active"
 	}
 
-	_, err := s.db.Exec(
+	res, err := s.db.Exec(
 		"UPDATE subscriptions SET name = ?, amount = ?, category = ?, billing_cycle = ?, next_due_date = ?, status = ? WHERE id = ? AND username = ?",
 		name, amount, category, billingCycle, nextDueDate, status, id, username,
 	)
 	if err != nil {
 		return nil, err
+	}
+	if n, err := res.RowsAffected(); err != nil {
+		return nil, err
+	} else if n == 0 {
+		return nil, fmt.Errorf("subscription not found")
 	}
 
 	sub := &Subscription{
@@ -2519,12 +2524,17 @@ func (s *DBStore) UpdateGoal(id int, username, name string, targetAmount float64
 		status = "in_progress"
 	}
 
-	_, err := s.db.Exec(
+	res, err := s.db.Exec(
 		"UPDATE goals SET name = ?, target_amount = ?, target_date = ?, color = ?, emoji = ?, category = ?, status = ? WHERE id = ? AND username = ?",
 		name, targetAmount, targetDate, color, emoji, category, status, id, username,
 	)
 	if err != nil {
 		return nil, err
+	}
+	if n, err := res.RowsAffected(); err != nil {
+		return nil, err
+	} else if n == 0 {
+		return nil, fmt.Errorf("goal not found")
 	}
 
 	g := &Goal{
@@ -6203,6 +6213,8 @@ func (s *DBStore) GetRecurringIncomes(username string) ([]RecurringIncome, error
 	return incomes, nil
 }
 
+var errIncomeNotFound = errors.New("income not found")
+
 func (s *DBStore) UpdateRecurringIncome(id int, username, name, frequency, category, status string, amount float64, nextPayDate time.Time) error {
 
 	name = strings.TrimSpace(name)
@@ -6230,11 +6242,19 @@ func (s *DBStore) UpdateRecurringIncome(id int, username, name, frequency, categ
 		status = "active"
 	}
 
-	_, err := s.db.Exec(
+	res, err := s.db.Exec(
 		"UPDATE recurring_incomes SET name = ?, amount = ?, frequency = ?, next_pay_date = ?, category = ?, status = ? WHERE id = ? AND username = ?",
 		name, amount, frequency, nextPayDate, category, status, id, username,
 	)
-	return err
+	if err != nil {
+		return err
+	}
+	if n, err := res.RowsAffected(); err != nil {
+		return err
+	} else if n == 0 {
+		return errIncomeNotFound
+	}
+	return nil
 }
 
 func (s *DBStore) DeleteRecurringIncome(id int, username string) error {

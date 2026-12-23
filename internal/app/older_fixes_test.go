@@ -61,3 +61,16 @@ func TestRepaidSplitIsSettledAndOthersAreNot(t *testing.T) {
 		}
 	}
 }
+
+func TestUpdatingSomethingThatIsNotThereFails(t *testing.T) {
+	db := testStore(t)
+	if _, err := db.UpdateSubscription(99, "ada", "Netflix", 10, "bills", "monthly", time.Now(), "active"); err == nil {
+		t.Error("subscription: no error")
+	}
+	if _, err := db.UpdateGoal(99, "ada", "Trip", 10, nil, "", "", "", ""); err == nil {
+		t.Error("goal: no error")
+	}
+	if err := db.UpdateRecurringIncome(99, "ada", "Pay", "monthly", "", "", 10, time.Now()); err == nil {
+		t.Error("income: no error")
+	}
+}

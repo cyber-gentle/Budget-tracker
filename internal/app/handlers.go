@@ -3860,6 +3860,10 @@ func (app *App) HandleForecastIncomeByIDAPI(w http.ResponseWriter, r *http.Reque
 		}
 
 		if err := app.DB.UpdateRecurringIncome(id, username, req.Name, req.Frequency, req.Category, req.Status, req.Amount, payDate); err != nil {
+			if errors.Is(err, errIncomeNotFound) {
+				jsonError(w, err.Error(), http.StatusNotFound)
+				return
+			}
 			log.Printf("request failed: %v", err)
 			jsonError(w, "internal error", http.StatusInternalServerError)
 			return
