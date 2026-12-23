@@ -450,6 +450,13 @@ func (s *DBStore) Signup(username, email, password string, optFullName ...string
 	_, err = s.db.Exec("INSERT INTO users (username, full_name, email, password, currency, created_at) VALUES (?, ?, ?, ?, '₦', ?)",
 		username, fullName, email, hash, time.Now())
 	if err != nil {
+		// Someone else can take the name or email between the checks above and here.
+		if strings.Contains(err.Error(), "users.username") {
+			return fmt.Errorf("username already taken")
+		}
+		if strings.Contains(err.Error(), "users.email") {
+			return fmt.Errorf("email address already in use")
+		}
 		return err
 	}
 	// Create the starter wallets now rather than racing to create them on first page load.
