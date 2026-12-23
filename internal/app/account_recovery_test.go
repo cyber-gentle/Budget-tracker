@@ -49,8 +49,8 @@ func TestPasswordResetFlow(t *testing.T) {
 		t.Fatalf("no reset link in %q", body)
 	}
 	token, _, _ := strings.Cut(after, "\n")
-	if strings.Count(html, `href="https://money.example.com/reset-password#token=`+token+`"`) != 2 || strings.Contains(html, ">https://") {
-		t.Errorf("designed email should link the button and the backup text: %s", html)
+	if strings.Count(html, `href="https://money.example.com/reset-password#token=`+token+`"`) != 1 || strings.Contains(html, ">https://") {
+		t.Errorf("designed email should hold one link, with the address hidden: %s", html)
 	}
 	for _, s := range []string{body, html, known.Body.String()} {
 		if !strings.Contains(s, "10 minutes") {
