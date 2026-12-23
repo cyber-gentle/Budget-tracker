@@ -194,7 +194,7 @@
                     <h3 id="debt-modal-title" class="font-heading font-bold text-base text-slate-900 dark:text-white">Add Debt or Loan</h3>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Track a new amount owed or lent</p>
                 </div>
-                <button type="button" id="debt-modal-close" class="text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                <button aria-label="Close" type="button" id="debt-modal-close" class="text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                 </button>
             </div>
@@ -262,7 +262,7 @@
                     <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">Record Payment</h3>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5" id="payment-modal-subtitle">Log a repayment</p>
                 </div>
-                <button type="button" id="payment-modal-close" class="text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                <button aria-label="Close" type="button" id="payment-modal-close" class="text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                 </button>
             </div>
@@ -343,7 +343,7 @@
                     </h3>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Divide a group bill and generate tracked IOUs</p>
                 </div>
-                <button type="button" id="split-modal-close" class="text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                <button aria-label="Close" type="button" id="split-modal-close" class="text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                 </button>
             </div>
@@ -406,13 +406,13 @@
                     <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Split Method</label>
                     <div class="grid grid-cols-3 gap-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-semibold text-center">
                         <button type="button" data-mode="equal" class="split-mode-btn py-1.5 px-2 rounded-xl bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs cursor-pointer">
-                            Equal (÷)
+                            Equally
                         </button>
                         <button type="button" data-mode="exact" class="split-mode-btn py-1.5 px-2 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer">
-                            Exact ($)
+                            Exact amounts
                         </button>
                         <button type="button" data-mode="percent" class="split-mode-btn py-1.5 px-2 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer">
-                            Percent (%)
+                            By percent
                         </button>
                     </div>
                     <input type="hidden" id="split-mode-val" value="equal">
@@ -457,7 +457,7 @@
                         Cancel
                     </button>
                     <button type="submit" id="split-modal-submit" class="px-5 py-2 text-xs font-semibold btn-primary rounded-xl transition-all shadow-sm cursor-pointer flex items-center gap-1.5">
-                        <span>Create Split & Sync IOUs</span>
+                        <span>Split the bill</span>
                     </button>
                 </div>
             </form>
@@ -475,7 +475,7 @@
                     </h3>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5" id="settle-modal-desc">Clear balances and log transaction</p>
                 </div>
-                <button type="button" id="settle-modal-close" class="text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                <button aria-label="Close" type="button" id="settle-modal-close" class="text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                 </button>
             </div>

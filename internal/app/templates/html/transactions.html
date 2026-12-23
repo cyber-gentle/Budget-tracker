@@ -54,16 +54,6 @@
                 <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">All your money in and out. Tap one to change it.</p>
             </div>
             <div class="flex items-center gap-2 w-full sm:w-auto">
-                <button type="button" id="btn-export"
-                    class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer shadow-xs">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2.5">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                        <polyline points="7 10 12 15 17 10" />
-                        <line x1="12" x2="12" y1="15" y2="3" />
-                    </svg>
-                    <span>Export</span>
-                </button>
                 <button type="button" id="btn-open-add" onclick="openAddModal()" class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-bold btn-primary rounded-xl transition-all shadow-sm cursor-pointer">
                     <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
                     <span>Add Transaction</span>
@@ -110,7 +100,7 @@
                     <input type="text" id="tx-search" placeholder="Search transactions..."
                         class="w-full pl-9 pr-8 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-500 rounded-xl focus:outline-none focus:border-slate-900 dark:focus:border-slate-500 font-medium"
                         style="padding-left: 2.25rem;">
-                    <button type="button" id="btn-clear-search"
+                    <button aria-label="Clear search" type="button" id="btn-clear-search"
                         class="hidden absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer">
                         ✕
                     </button>
