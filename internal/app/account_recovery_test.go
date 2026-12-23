@@ -3,8 +3,12 @@ package app
 import (
 	"bufio"
 	"encoding/json"
+	"io"
+	"mime"
+	"mime/multipart"
 	"net"
 	"net/http/httptest"
+	"net/mail"
 	"os"
 	"strings"
 	"testing"
@@ -28,9 +32,9 @@ func recoveryTestApp(t *testing.T) (*App, func(path, user string, body map[strin
 func TestPasswordResetFlow(t *testing.T) {
 	app, post := recoveryTestApp(t)
 	t.Setenv("APP_BASE_URL", "https://money.example.com")
-	var to, body string
+	var to, body, html string
 	sent := 0
-	app.sendMail = func(rcpt, _, b string) error { to, body, sent = rcpt, b, sent+1; return nil }
+	app.sendMail = func(rcpt, _, b, h string) error { to, body, html, sent = rcpt, b, h, sent+1; return nil }
 
 	known := post("/api/password/forgot", "", map[string]string{"email": "Alice@Example.com"})
 	if known.Code != 200 || sent != 1 || to != "alice@example.com" {
@@ -45,6 +49,19 @@ func TestPasswordResetFlow(t *testing.T) {
 		t.Fatalf("no reset link in %q", body)
 	}
 	token, _, _ := strings.Cut(after, "\n")
+	if strings.Count(html, `href="https://money.example.com/reset-password#token=`+token+`"`) != 2 || strings.Contains(html, ">https://") {
+		t.Errorf("designed email should link the button and the backup text: %s", html)
+	}
+	for _, s := range []string{body, html, known.Body.String()} {
+		if !strings.Contains(s, "10 minutes") {
+			t.Errorf("no expiry in %q", s)
+		}
+	}
+	var expires int64
+	app.DB.db.QueryRow("SELECT expires_at FROM password_resets").Scan(&expires)
+	if left := time.Until(time.Unix(expires, 0)); left > 10*time.Minute || left < 9*time.Minute {
+		t.Errorf("link lasts %v", left)
+	}
 	var stored int
 	if err := app.DB.db.QueryRow("SELECT COUNT(*) FROM password_resets WHERE token_hash = ?", token).Scan(&stored); err != nil || stored != 0 {
 		t.Fatalf("token stored in the clear (%d, %v)", stored, err)
@@ -93,7 +110,7 @@ func TestPasswordResetExpiryAndSetup(t *testing.T) {
 	if page := receiptRequest(app, "GET", "/forgot-password", "", "", nil).Body.String(); !strings.Contains(page, "available yet") || strings.Contains(page, "forgot-form") {
 		t.Error("page offers a reset that can't work")
 	}
-	app.sendMail = func(string, string, string) error { return nil }
+	app.sendMail = func(string, string, string, string) error { return nil }
 	for env, want := range map[string]bool{"https://a.example": true, "http://localhost:8080": true, "http://a.example": false, "a.example": false, "": false} {
 		t.Setenv("APP_BASE_URL", env)
 		if got := app.passwordResetEnabled(); got != want {
@@ -148,7 +165,7 @@ func TestSendMail(t *testing.T) {
 		}
 	}()
 	host, port, _ := net.SplitHostPort(ln.Addr().String())
-	if err := sendMail(host, port, "", "", "Spendly <no-reply@example.com>", "ada@example.com", "Hi", "line one\nline two"); err != nil {
+	if err := sendMail(host, port, "", "", "Spendly <no-reply@example.com>", "ada@example.com", "Hi", "line one\nline two", "<p>"+strings.Repeat("₦ long ", 300)+"</p>"); err != nil {
 		t.Fatal(err)
 	}
 	select {
@@ -158,10 +175,33 @@ func TestSendMail(t *testing.T) {
 				t.Errorf("missing %q in %q", want, s)
 			}
 		}
+		// Read it back the way an email app does.
+		_, raw, _ := strings.Cut(s, "DATA\n")
+		raw, _, _ = strings.Cut(raw, "\n.\n")
+		m, err := mail.ReadMessage(strings.NewReader(raw))
+		if err != nil {
+			t.Fatal(err)
+		}
+		kind, params, _ := mime.ParseMediaType(m.Header.Get("Content-Type"))
+		parts := multipart.NewReader(m.Body, params["boundary"])
+		for _, want := range []string{"line two", strings.Repeat("₦ long ", 300) + "</p>"} {
+			p, err := parts.NextPart()
+			if err != nil {
+				t.Fatal(kind, err)
+			}
+			if b, _ := io.ReadAll(p); !strings.Contains(string(b), want) {
+				t.Errorf("%s part damaged: %q", p.Header.Get("Content-Type"), b)
+			}
+		}
+		for _, line := range strings.Split(raw, "\n") {
+			if len(line) > 200 {
+				t.Errorf("line of %d characters", len(line))
+			}
+		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("no mail received")
 	}
-	if err := sendMail(host, port, "", "", "a@example.com", "x@example.com\r\nBcc: y@example.com", "Hi", ""); err == nil || !strings.Contains(err.Error(), "recipient") {
+	if err := sendMail(host, port, "", "", "a@example.com", "x@example.com\r\nBcc: y@example.com", "Hi", "", ""); err == nil || !strings.Contains(err.Error(), "recipient") {
 		t.Errorf("recipient with a line break: %v", err)
 	}
 }

@@ -1,0 +1,27 @@
+{{/* The password recovery email. Email apps need tables and inline styles. */}}<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Reset your Spendly password</title></head>
+<body style="margin:0;padding:0;background-color:#f1f5f3;">
+<div style="display:none;max-height:0;overflow:hidden;">Choose a new password. This link expires in {{.Minutes}} minutes.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f1f5f3;">
+<tr><td align="center" style="padding:32px 16px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background-color:#ffffff;border-radius:16px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#1e293b;">
+    <tr><td style="background-color:#084A30;padding:24px 32px;font-size:22px;font-weight:bold;color:#ffffff;">Spendly</td></tr>
+    <tr><td style="padding:32px;font-size:16px;line-height:1.6;">
+      <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;color:#0f172a;">Reset your password</h1>
+      <p style="margin:0 0 16px;">Hello,</p>
+      <p style="margin:0 0 24px;">We received a request to reset the password for your Spendly account. Select the button below to choose a new one.</p>
+      <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 24px;"><tr><td style="background-color:#0B5D3B;border-radius:10px;">
+        <a href="{{.Link}}" style="display:inline-block;padding:14px 28px;font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none;">Reset password</a>
+      </td></tr></table>
+      <p style="margin:0 0 16px;">For your security, this link can be used once and expires in {{.Minutes}} minutes. Changing your password signs you out on all devices.</p>
+      <p style="margin:0 0 24px;"><strong>Didn't request this?</strong> You can safely ignore this email. Your password has not changed.</p>
+      <p style="margin:0;">Kind regards,<br>The Spendly team</p>
+    </td></tr>
+    <tr><td style="padding:20px 32px;border-top:1px solid #e2e8f0;font-size:13px;line-height:1.5;color:#526072;">
+      Button not working? <a href="{{.Link}}" style="color:#0B5D3B;font-weight:bold;">Open the password reset page</a>.<br>
+      Never share this email. Spendly will never ask you for your password.
+    </td></tr>
+  </table>
+</td></tr></table>
+</body></html>
