@@ -1,0 +1,25 @@
+name: Is Spendly up?
+
+# Opens the live site's health check, which also reads the database. When it
+# keeps failing this run fails, and GitHub emails the owner. GitHub pauses
+# scheduled runs after 60 days without repository activity.
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: uptime
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Spendly answers and can read its records
+        run: |
+          curl --silent --show-error --fail --output /dev/null \
+            --max-time 30 --retry 3 --retry-delay 20 --retry-all-errors \
+            https://spendli.vercel.app/healthz
