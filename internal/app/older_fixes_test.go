@@ -125,3 +125,11 @@ func TestEditingWithAWrongDateFails(t *testing.T) {
 		}
 	}
 }
+
+func TestCreatedAnswersAreJSON(t *testing.T) {
+	app := receiptTestApp(t)
+	w := receiptRequest(app, "POST", "/api/goals", "alice", "application/x-www-form-urlencoded", []byte("name=Trip&target_amount=100"))
+	if w.Code != 201 || w.Header().Get("Content-Type") != "application/json" {
+		t.Errorf("%d %q %s", w.Code, w.Header().Get("Content-Type"), w.Body)
+	}
+}
