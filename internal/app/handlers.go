@@ -363,10 +363,7 @@ func (app *App) routes() {
 	app.Mux.HandleFunc("/api/assistant/settings", app.HandleAssistantSettings)
 
 	// Health check
-	app.Mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusOK)
-		w.Write([]byte("ok"))
-	})
+	app.Mux.HandleFunc("/healthz", app.healthCheck())
 }
 
 // renderTemplate executes an embedded template.

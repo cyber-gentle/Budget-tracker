@@ -3,7 +3,9 @@ package app
 import (
 	"bytes"
 	"encoding/json"
+	"log"
 	"net/http"
+	"runtime/debug"
 	"sync"
 )
 
@@ -20,6 +22,19 @@ func (c *captured) Header() http.Header         { return c.header }
 func (c *captured) WriteHeader(status int)      { c.status = status }
 func (c *captured) Write(b []byte) (int, error) { return c.body.Write(b) }
 
+// serve runs a handler and turns a panic into a 500. The server only does this for
+// its own goroutines; in any other one a panic would stop the whole program.
+func (c *captured) serve(h http.HandlerFunc, r *http.Request) {
+	defer func() {
+		if err := recover(); err != nil {
+			log.Printf("panic serving %s: %v\n%s", r.URL.Path, err, debug.Stack())
+			*c = *newCaptured()
+			http.Error(c, "internal server error", http.StatusInternalServerError)
+		}
+	}()
+	h(c, r)
+}
+
 // withData serves a page together with the answers to the API calls it makes on
 // opening, so the real figures are there from the start instead of zeros that
 // change a moment later. js/preload.js hands them to the page's own fetch calls.
@@ -32,7 +47,7 @@ func (app *App) withData(page http.HandlerFunc, paths ...string) http.HandlerFun
 		var wg sync.WaitGroup
 		html, answers := newCaptured(), make([]*captured, len(paths))
 		wg.Add(1)
-		go func() { defer wg.Done(); page(html, r) }()
+		go func() { defer wg.Done(); html.serve(page, r) }()
 		for i, path := range paths {
 			answers[i] = newCaptured()
 			req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, path, nil)
@@ -43,7 +58,7 @@ func (app *App) withData(page http.HandlerFunc, paths ...string) http.HandlerFun
 			req.Header = r.Header.Clone()
 			req.RemoteAddr, req.Host = r.RemoteAddr, r.Host
 			wg.Add(1)
-			go func() { defer wg.Done(); app.Mux.ServeHTTP(answers[i], req) }()
+			go func() { defer wg.Done(); answers[i].serve(app.Mux.ServeHTTP, req) }()
 		}
 		wg.Wait()
 
