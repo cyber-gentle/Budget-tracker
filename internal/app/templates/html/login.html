@@ -6,8 +6,10 @@
 </head>
 <body class="bg-offwhite dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans min-h-screen flex flex-col antialiased">
 {{template "public-header" ""}}
-    <main class="flex-1 w-full max-w-[440px] mx-auto px-4 py-8 sm:py-14">
-        <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 sm:p-8">
+<div class="flex-1 flex flex-col lg:grid lg:grid-cols-2">
+{{template "auth-side" "Your money, all in one place."}}
+    <main class="w-full max-w-[440px] mx-auto px-4 pb-10 -mt-14 lg:mt-0 lg:py-10 lg:self-center">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 sm:p-8 shadow-lg shadow-slate-900/5">
             <h1 class="font-heading text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">Welcome back</h1>
             <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 mb-6">Sign in to see your money.</p>
             <form action="/api/login" method="POST" class="space-y-4" data-login-form>
@@ -30,6 +32,7 @@
         </div>
         <p class="text-center text-sm text-slate-600 dark:text-slate-400 mt-6">New to Spendly? <a href="/sign-up" class="tap-target font-bold text-emerald-700 dark:text-emerald-400 hover:underline">Create an account</a></p>
     </main>
+</div>
 
     <script>
         document.querySelectorAll('[data-show]').forEach(btn => btn.addEventListener('click', () => {
