@@ -229,10 +229,8 @@
             </div>
         </section>
 
-        <!-- Secondary Analytics (Grid: Wallet Outflows 6 cols, Tag Analytics 6 cols) -->
-        <section class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-            
-            <!-- Outflows by Wallet / Account -->
+        <!-- Shown only when money was spent from two or more wallets -->
+        <section id="wallet-spending" class="hidden">
             <div class="card-box bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xs transition-colors space-y-3">
                 <div class="flex items-center justify-between">
                     <div>
@@ -246,22 +244,6 @@
                     <div class="flex items-center gap-3"><div class="skeleton w-8 h-8 rounded-full shrink-0"></div><div class="skeleton h-3 w-2/5"></div><div class="skeleton h-3 w-14 ml-auto"></div></div>
                 </div>
             </div>
-
-            <!-- Top Tags Spending Cloud -->
-            <div class="card-box bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xs transition-colors space-y-3">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <h3 class="font-heading text-sm font-bold text-slate-900 dark:text-white">Spending by Tag</h3>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">What you spent under each #tag</p>
-                    </div>
-                </div>
-                <div id="tags-report-cloud" class="flex flex-wrap gap-2 pt-1">
-                    <div class="skeleton h-7 w-24 rounded-full"></div>
-                    <div class="skeleton h-7 w-16 rounded-full"></div>
-                    <div class="skeleton h-7 w-20 rounded-full"></div>
-                    <div class="skeleton h-7 w-14 rounded-full"></div>
-                </div>
-            </div>
         </section>
     </main>
 
@@ -270,8 +252,6 @@
         <p>Spendly &copy; 2026. Know where your money goes.</p>
     </footer>
 
-    <!-- Toast Notifications -->
-    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- Application Logic -->
     
@@ -525,8 +505,6 @@
             // 4. Wallet Distribution
             renderAccountDistribution(rep.account_distribution || [], k.total_expense || 0);
 
-            // 5. Tag Analytics
-            renderTagAnalytics(rep.tags_analytics || []);
         }
 
         // HTML5 Canvas Cash Flow Bar & Line Chart
@@ -715,10 +693,9 @@
             const listEl = document.getElementById('account-report-list');
             if (!listEl) return;
 
-            if (!accounts || accounts.length === 0) {
-                listEl.innerHTML = '<p class="text-xs text-slate-500 dark:text-slate-400 text-center py-4">No wallet activity in this period.</p>';
-                return;
-            }
+            const compare = accounts.filter(a => a.expense > 0).length > 1;
+            document.getElementById('wallet-spending').classList.toggle('hidden', !compare);
+            if (!compare) return;
 
             listEl.innerHTML = accounts.map(a => `
                 <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800/80 space-y-1.5">
@@ -735,25 +712,6 @@
                     <div class="w-full bg-slate-200/60 dark:bg-slate-700 h-1.5 rounded-full overflow-hidden">
                         <div class="h-full rounded-full transition-all duration-300 bg-emerald-500" style="width: ${a.percentage}%;"></div>
                     </div>
-                </div>
-            `).join('');
-        }
-
-        // Render Tag Analytics
-        function renderTagAnalytics(tags) {
-            const container = document.getElementById('tags-report-cloud');
-            if (!container) return;
-
-            if (!tags || tags.length === 0) {
-                container.innerHTML = '<p class="text-xs text-slate-500 dark:text-slate-400 text-center w-full py-4">No tagged expenses found in this period.</p>';
-                return;
-            }
-
-            container.innerHTML = tags.map(t => `
-                <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60 transition-transform hover:scale-105">
-                    <span class="text-xs font-bold text-slate-700 dark:text-slate-300">#${esc(t.tag)}</span>
-                    <span class="text-xs font-bold text-slate-900 dark:text-white">${fmtMoney(t.amount)}</span>
-                    <span class="text-xs font-bold px-1.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">${t.count}</span>
                 </div>
             `).join('');
         }

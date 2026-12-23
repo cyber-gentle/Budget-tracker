@@ -612,8 +612,7 @@
         micBtn = el('button', 'sa-btn sa-btn-ghost sa-mic', '');
         micBtn.type = 'button';
         micBtn.title = SR ? 'Speak your question' : "Voice input isn't available in this browser";
-        micBtn.setAttribute('aria-label', 'Speak your question');
-        micBtn.setAttribute('aria-pressed', 'false');
+        setMicState(false);
         micBtn.addEventListener('click', toggleListening);
         foot.append(input, micBtn, sendBtn);
         chatFoot = foot;

@@ -33,9 +33,6 @@
 <body
     class="bg-offwhite dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col antialiased transition-colors duration-200">
 
-    <!-- Toast Notification Container -->
-    <div id="toast-container"
-        class="fixed top-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2"></div>
 
 <!-- Navigation Header -->
     {{template "app-header" (layout "transactions" .)}}
@@ -390,10 +387,6 @@
         class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs hidden p-4">
         <div
             class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-sm p-6 shadow-2xl space-y-4 text-center">
-            <div
-                class="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 flex items-center justify-center mx-auto text-xl font-bold">
-
-            </div>
             <div>
                 <h3 class="font-heading font-extrabold text-base text-slate-900 dark:text-white">Delete Transaction?
                 </h3>
@@ -460,7 +453,6 @@
             refunds: { label: 'Refunds & Returns', icon: '', type: 'income' }
         };
 
-        // Toast: shared showToast(msg, type) from js/layout.js
 
         function fmtMoney(amount) {
             if (amount === null || amount === undefined || isNaN(Number(amount))) return currentCurrency + '0.00';
@@ -611,7 +603,7 @@
                 }
             } catch (err) {
                 console.error('Error loading categories:', err);
-                showToast('Could not load your categories', 'error');
+                showToast('Could not load your categories. Refresh to try again.', 'error');
             }
         }
 
@@ -839,7 +831,7 @@
 
             if (!tx) {
                 console.warn('Transaction not found for ID:', id);
-                showToast('Transaction details could not be found', 'error');
+                showToast('Could not open this transaction. Refresh the page and try again.', 'error');
                 return;
             }
 
@@ -899,16 +891,16 @@
             try {
                 const res = await fetch('/api/transactions/' + pendingDeleteId, { method: 'DELETE' });
                 if (res.ok) {
-                    showToast('Transaction deleted!');
+                    showToast('Transaction deleted');
                     document.getElementById('delete-modal').classList.add('hidden');
                     pendingDeleteId = null;
                     await loadTransactions();
                     await loadAccounts();
                 } else {
-                    showToast('Failed to delete transaction', 'error');
+                    showToast('Could not delete the transaction. Please try again.', 'error');
                 }
             } catch (err) {
-                showToast('Network error', 'error');
+                showToast('No connection. Check your internet and try again.', 'error');
             }
         }
 
@@ -1000,7 +992,7 @@
                 const date = document.getElementById('form-date').value;
 
                 if (!amount || amount <= 0) {
-                    showToast('Please enter a valid amount', 'error');
+                    showToast('Enter an amount first', 'error');
                     return;
                 }
 
@@ -1019,16 +1011,16 @@
                     const res = await fetch(url, { method, body: fd });
 
                     if (res.ok) {
-                        showToast(id ? 'Transaction updated!' : 'Transaction created!');
+                        showToast(id ? 'Changes saved' : 'Transaction added');
                         closeTxModal();
                         await loadTransactions();
                         await loadAccounts();
                     } else {
                         const errData = await res.json().catch(() => ({}));
-                        showToast(errData.error || 'Failed to save transaction', 'error');
+                        showToast(errData.error || 'Could not save the transaction. Please try again.', 'error');
                     }
                 } catch (err) {
-                    showToast('Network error', 'error');
+                    showToast('No connection. Check your internet and try again.', 'error');
                 }
             });
 
@@ -1052,7 +1044,7 @@
                         applyFilters();
                     }
                 } catch (err) {
-                    showToast('Failed to change currency', 'error');
+                    showToast('Could not change the currency. Please try again.', 'error');
                 }
             });
 

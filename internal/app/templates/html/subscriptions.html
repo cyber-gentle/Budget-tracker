@@ -11,8 +11,6 @@
 </head>
 <body class="bg-offwhite dark:bg-slate-950 min-h-screen text-slate-800 dark:text-slate-100 flex flex-col antialiased selection:bg-slate-200 dark:selection:bg-slate-800 transition-colors duration-200">
 
-    <!-- Toast Notification Container -->
-    <div id="toast-container" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2"></div>
 
 <!-- Navigation Header -->
     {{template "app-header" (layout "subscriptions" .)}}
@@ -185,7 +183,6 @@
         let activeFilter = 'all';
         let currentCurrency = '{{.Currency}}';
 
-        // Toast: shared showToast(msg, type) from js/layout.js
 
 
         // ─── Unified Spendly Header & Profile Controller ────────────────────────
@@ -204,7 +201,7 @@
                 if (res.ok) {
                     currentCurrency = newCurr;
                     loadSubscriptions();
-                    showToast(`Currency updated to ${newCurr}`);
+                    showToast(`Currency changed to ${newCurr}`);
                 }
             } catch (e) {}
         });
@@ -441,13 +438,13 @@
                 if (res.ok) {
                     modalEl.classList.add('hidden');
                     loadSubscriptions();
-                    showToast(id ? 'Subscription updated' : 'Subscription added');
+                    showToast(id ? 'Changes saved' : 'Bill added');
                 } else {
                     const err = await res.json();
-                    showToast(err.error || 'Failed to save subscription', 'error');
+                    showToast(err.error || 'Could not save the bill. Please try again.', 'error');
                 }
             } catch (err) {
-                showToast('Network error', 'error');
+                showToast('No connection. Check your internet and try again.', 'error');
             }
         });
 
@@ -459,10 +456,10 @@
                     loadSubscriptions();
                     showToast(`Deleted ${name}`);
                 } else {
-                    showToast('Failed to delete', 'error');
+                    showToast('Could not delete it. Please try again.', 'error');
                 }
             } catch (e) {
-                showToast('Network error', 'error');
+                showToast('No connection. Check your internet and try again.', 'error');
             }
         }
 
@@ -472,13 +469,13 @@
                 if (res.ok) {
                     const data = await res.json();
                     loadSubscriptions();
-                    showToast(`Paid ${name}! Logged expense and advanced next due date to ${data.subscription.due_date_fmt}`);
+                    showToast(`${name} marked as paid. Next due ${parseDay(data.subscription.due_date_fmt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`);
                 } else {
                     const err = await res.json();
-                    showToast(err.error || 'Failed to record payment', 'error');
+                    showToast(err.error || 'Could not record the payment. Please try again.', 'error');
                 }
             } catch (e) {
-                showToast('Network error', 'error');
+                showToast('No connection. Check your internet and try again.', 'error');
             }
         }
 

@@ -1,0 +1,73 @@
+package app
+
+import (
+	"bytes"
+	"encoding/json"
+	"net/http"
+	"sync"
+)
+
+// captured is an http.ResponseWriter that keeps the response in memory.
+type captured struct {
+	header http.Header
+	status int
+	body   bytes.Buffer
+}
+
+func newCaptured() *captured { return &captured{header: http.Header{}, status: http.StatusOK} }
+
+func (c *captured) Header() http.Header         { return c.header }
+func (c *captured) WriteHeader(status int)      { c.status = status }
+func (c *captured) Write(b []byte) (int, error) { return c.body.Write(b) }
+
+// withData serves a page together with the answers to the API calls it makes on
+// opening, so the real figures are there from the start instead of zeros that
+// change a moment later. js/preload.js hands them to the page's own fetch calls.
+func (app *App) withData(page http.HandlerFunc, paths ...string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if _, ok := app.getSessionUser(r); !ok || r.Method != http.MethodGet {
+			page(w, r)
+			return
+		}
+		var wg sync.WaitGroup
+		html, answers := newCaptured(), make([]*captured, len(paths))
+		wg.Add(1)
+		go func() { defer wg.Done(); page(html, r) }()
+		for i, path := range paths {
+			answers[i] = newCaptured()
+			req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, path, nil)
+			if err != nil {
+				answers[i].status = http.StatusInternalServerError
+				continue
+			}
+			req.Header = r.Header.Clone()
+			req.RemoteAddr, req.Host = r.RemoteAddr, r.Host
+			wg.Add(1)
+			go func() { defer wg.Done(); app.Mux.ServeHTTP(answers[i], req) }()
+		}
+		wg.Wait()
+
+		for k, v := range html.header {
+			w.Header()[k] = v
+		}
+		body := html.body.Bytes()
+		if html.status == http.StatusOK {
+			// Anything that failed is left out; the page then asks for it itself.
+			data := map[string]json.RawMessage{}
+			for i, a := range answers {
+				if a.status == http.StatusOK && json.Valid(a.body.Bytes()) {
+					data[paths[i]] = a.body.Bytes()
+				}
+			}
+			// Marshal escapes <, > and &, so user text cannot end the script tag.
+			if raw, err := json.Marshal(data); err == nil {
+				tag := append([]byte(`<script type="application/json" id="page-data">`), raw...)
+				body = bytes.Replace(body, []byte("</head>"), append(tag, "</script>\n<script>document.documentElement.classList.add('page-filling')</script>\n</head>"...), 1)
+			}
+			// The page now holds personal figures and must be fresh every time.
+			w.Header().Set("Cache-Control", "private, no-store")
+		}
+		w.WriteHeader(html.status)
+		_, _ = w.Write(body)
+	}
+}
