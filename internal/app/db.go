@@ -4674,34 +4674,31 @@ func (s *DBStore) getSplitParticipantsLocked(splitID int) ([]SplitParticipant, e
 }
 
 func (s *DBStore) DeleteSplit(id int, username string) (bool, error) {
-	// Only delete children if the split actually belongs to this user: a bare
-	// child delete would let any caller wipe another user's participant rows
-	// by guessing their split ID (the debts delete below is username-scoped too).
-	res, err := s.db.Exec("DELETE FROM splits WHERE id = ? AND username = ?", id, username)
-	if err != nil {
-		return false, err
-	}
-	affected, err := res.RowsAffected()
-	if err != nil {
-		return false, err
-	}
-	if affected == 0 {
-		return false, nil
-	}
-
+	// All or nothing. Nothing is removed unless the split belongs to this user:
+	// the participants carry no owner check of their own.
 	tx, err := s.db.Begin()
 	if err != nil {
 		return false, err
 	}
 	defer tx.Rollback()
 
+	res, err := tx.Exec("DELETE FROM splits WHERE id = ? AND username = ?", id, username)
+	if err != nil {
+		return false, err
+	}
+	if affected, err := res.RowsAffected(); err != nil || affected == 0 {
+		return false, err
+	}
 	if _, err := tx.Exec("DELETE FROM debts WHERE split_id = ? AND username = ?", id, username); err != nil {
 		return false, err
 	}
 	if _, err := tx.Exec("DELETE FROM split_participants WHERE split_id = ?", id); err != nil {
 		return false, err
 	}
-	return true, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 // GetSettlementOverview aggregates debts by contact to calculate mutual net balances.
