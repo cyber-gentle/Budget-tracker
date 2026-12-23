@@ -143,10 +143,13 @@ func TestExtensionCORSHeaders(t *testing.T) {
 		if !strings.HasPrefix(csp, want) {
 			t.Fatalf("CSP = %q, want prefix %q", csp, want)
 		}
-		for _, required := range []string{"default-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "script-src 'self' https://cdn.jsdelivr.net"} {
+		for _, required := range []string{"default-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "script-src 'self' https://cdn.jsdelivr.net", "'wasm-unsafe-eval'"} {
 			if !strings.Contains(csp, required) {
 				t.Fatalf("CSP missing %q: %q", required, csp)
 			}
+		}
+		if strings.Contains(csp, "'unsafe-eval'") {
+			t.Fatalf("CSP must not allow eval: %q", csp)
 		}
 	})
 
