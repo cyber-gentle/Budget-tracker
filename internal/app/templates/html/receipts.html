@@ -332,25 +332,6 @@
 
         
         // ─── Unified Spendly Header & Profile Controller ────────────────────────
-        
-
-
-        // Currency change
-        const currencySelect = document.getElementById('currency-select');
-        if (currencySelect) {
-            currencySelect.addEventListener('change', async (e) => {
-                const newCurr = e.target.value;
-                try {
-                    await fetch('/api/currency', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ currency: newCurr })
-                    });
-                    location.reload();
-                } catch (err) {}
-            });
-        }
-
 
         // Drag & Drop handlers
         if (dropzone) {

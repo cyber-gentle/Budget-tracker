@@ -36,7 +36,7 @@ func TestCurrencyAPI(t *testing.T) {
 	}
 	// Every currency the pages offer must be accepted.
 	page := receiptRequest(app, "GET", "/debts", "alice", "", nil).Body.String()
-	_, sel, _ := strings.Cut(page, `id="currency-select"`)
+	_, sel, _ := strings.Cut(page, `id="profile-currency"`)
 	sel, _, _ = strings.Cut(sel, "</select>")
 	opts := strings.Split(sel, `<option value="`)[1:]
 	if len(opts) < 4 {

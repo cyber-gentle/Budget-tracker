@@ -431,25 +431,6 @@
 
         
         // ─── Unified Spendly Header & Profile Controller ────────────────────────
-        
-
-
-        const currSelect = document.getElementById('currency-select');
-        if (currSelect) {
-            currSelect.addEventListener('change', async () => {
-                const newCurr = currSelect.value;
-                try {
-                    await fetch('/api/currency', {
-                        method: 'POST',
-                        headers: {'Content-Type': 'application/json'},
-                        body: JSON.stringify({ currency: newCurr })
-                    });
-                    location.reload();
-                } catch (e) {
-                    console.error('Failed to change currency:', e);
-                }
-            });
-        }
 
         // ─── Canvas Chart Drawing Engine ───────────────────────────────────────
         const canvas = document.getElementById('forecastChart');

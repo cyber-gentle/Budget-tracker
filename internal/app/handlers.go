@@ -258,6 +258,8 @@ func (app *App) routes() {
 		w.Write(data)
 	})
 
+	app.pwaRoutes()
+
 	// Pages
 	app.Mux.HandleFunc("/", app.HandleHome)
 	app.Mux.HandleFunc("/login", app.HandleLogin)

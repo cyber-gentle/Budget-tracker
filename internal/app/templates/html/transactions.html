@@ -1026,27 +1026,6 @@
 
             
         // ─── Unified Spendly Header & Profile Controller ────────────────────────
-        
-
-
-            // Currency Selector
-            document.getElementById('currency-select')?.addEventListener('change', async (e) => {
-                const newCurr = e.target.value;
-                const fd = new FormData();
-                fd.set('currency', newCurr);
-                try {
-                    const res = await fetch('/api/currency', { method: 'POST', body: fd });
-                    if (res.ok) {
-                        currentCurrency = newCurr;
-                        document.querySelectorAll('.currency-label').forEach(el => el.textContent = newCurr);
-                        showToast(`Currency changed to ${newCurr}`);
-                        await loadAccounts();
-                        applyFilters();
-                    }
-                } catch (err) {
-                    showToast('Could not change the currency. Please try again.', 'error');
-                }
-            });
 
             // User dropdown handled by unified header
 
