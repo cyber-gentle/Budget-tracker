@@ -1,6 +1,7 @@
 package app
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"crypto/tls"
 	"database/sql"
@@ -9,10 +10,13 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"mime/multipart"
+	"mime/quotedprintable"
 	"net"
 	"net/http"
 	"net/mail"
 	"net/smtp"
+	"net/textproto"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -22,7 +26,7 @@ import (
 
 // ─── Password reset ─────────────────────────────────────────────────────────
 
-const passwordResetTTL = time.Hour
+const passwordResetTTL = 10 * time.Minute
 
 var (
 	errResetInvalid  = errors.New("this reset link is invalid or has expired, please request a new one")
@@ -106,8 +110,8 @@ func (s *DBStore) ResetPassword(token, newPass string) error {
 	return tx.Commit()
 }
 
-// mailSender delivers one plain-text email.
-type mailSender func(to, subject, body string) error
+// mailSender delivers one email, as plain text and as a designed version.
+type mailSender func(to, subject, text, html string) error
 
 // mailFromEnv returns nil unless SMTP_HOST and MAIL_FROM are set.
 func mailFromEnv() mailSender {
@@ -120,12 +124,38 @@ func mailFromEnv() mailSender {
 		port = "587"
 	}
 	user, pass := os.Getenv("SMTP_USERNAME"), os.Getenv("SMTP_PASSWORD")
-	return func(to, subject, body string) error {
-		return sendMail(host, port, user, pass, from, to, subject, body)
+	return func(to, subject, text, html string) error {
+		return sendMail(host, port, user, pass, from, to, subject, text, html)
 	}
 }
 
-func sendMail(host, port, user, pass, from, to, subject, body string) error {
+// mailBody packs both versions of an email; the reader's app shows the last one it
+// supports. Quoted-printable keeps lines within what mail servers accept.
+func mailBody(text, html string) (contentType string, body []byte, err error) {
+	var buf bytes.Buffer
+	parts := multipart.NewWriter(&buf)
+	for _, p := range []struct{ kind, content string }{{"text/plain", text}, {"text/html", html}} {
+		w, err := parts.CreatePart(textproto.MIMEHeader{
+			"Content-Type": {p.kind + "; charset=utf-8"}, "Content-Transfer-Encoding": {"quoted-printable"},
+		})
+		if err != nil {
+			return "", nil, err
+		}
+		q := quotedprintable.NewWriter(w)
+		if _, err := q.Write([]byte(p.content)); err != nil {
+			return "", nil, err
+		}
+		if err := q.Close(); err != nil {
+			return "", nil, err
+		}
+	}
+	if err := parts.Close(); err != nil {
+		return "", nil, err
+	}
+	return `multipart/alternative; boundary="` + parts.Boundary() + `"`, buf.Bytes(), nil
+}
+
+func sendMail(host, port, user, pass, from, to, subject, text, html string) error {
 	// Parsing rejects line breaks, which could otherwise add headers or recipients.
 	fromAddr, err := mail.ParseAddress(from)
 	if err != nil {
@@ -134,6 +164,10 @@ func sendMail(host, port, user, pass, from, to, subject, body string) error {
 	toAddr, err := mail.ParseAddress(to)
 	if err != nil {
 		return fmt.Errorf("recipient: %w", err)
+	}
+	contentType, body, err := mailBody(text, html)
+	if err != nil {
+		return err
 	}
 
 	conn, err := net.DialTimeout("tcp", net.JoinHostPort(host, port), 10*time.Second)
@@ -178,8 +212,8 @@ func sendMail(host, port, user, pass, from, to, subject, body string) error {
 	if err != nil {
 		return err
 	}
-	msg := fmt.Sprintf("From: %s\r\nTo: %s\r\nSubject: %s\r\nDate: %s\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n%s\r\n",
-		fromAddr, toAddr, subject, time.Now().Format(time.RFC1123Z), strings.ReplaceAll(body, "\n", "\r\n"))
+	msg := fmt.Sprintf("From: %s\r\nTo: %s\r\nSubject: %s\r\nDate: %s\r\nMIME-Version: 1.0\r\nContent-Type: %s\r\n\r\n%s\r\n",
+		fromAddr, toAddr, subject, time.Now().Format(time.RFC1123Z), contentType, body)
 	if _, err := w.Write([]byte(msg)); err != nil {
 		return err
 	}
@@ -208,6 +242,31 @@ func (app *App) HandleForgotPasswordPage(w http.ResponseWriter, r *http.Request)
 
 func (app *App) HandleResetPasswordPage(w http.ResponseWriter, r *http.Request) {
 	app.renderTemplate(w, "reset-password.html", nil)
+}
+
+const resetMinutes = int(passwordResetTTL / time.Minute)
+
+// resetEmail writes the recovery email in both versions.
+func (app *App) resetEmail(link string) (text, html string, err error) {
+	var b bytes.Buffer
+	if err := app.Tmpl.ExecuteTemplate(&b, "email-reset.html", map[string]any{"Link": link, "Minutes": resetMinutes}); err != nil {
+		return "", "", err
+	}
+	text = fmt.Sprintf(`Hello,
+
+We received a request to reset the password for your Spendly account. Open this link to choose a new one:
+
+%s
+
+For your security, this link can be used once and expires in %d minutes. Changing your password signs you out on all devices.
+
+Didn't request this? You can safely ignore this email. Your password has not changed.
+
+Kind regards,
+The Spendly team
+
+Never share this email. Spendly will never ask you for your password.`, link, resetMinutes)
+	return text, b.String(), nil
 }
 
 func (app *App) HandleForgotPasswordAPI(w http.ResponseWriter, r *http.Request) {
@@ -245,14 +304,17 @@ func (app *App) HandleForgotPasswordAPI(w http.ResponseWriter, r *http.Request) 
 	if token != "" {
 		// The token sits after "#", which browsers never send to servers, so it
 		// stays out of access logs and Referer headers.
-		body := fmt.Sprintf("Someone asked to reset the password for your Spendly account.\n\nTo choose a new password, open this link within one hour:\n%s/reset-password#token=%s\n\nIf this wasn't you, ignore this email. Your password has not changed.", appBaseURL(), token)
-		if err := app.sendMail(email, "Reset your Spendly password", body); err != nil {
+		text, html, err := app.resetEmail(appBaseURL() + "/reset-password#token=" + token)
+		if err == nil {
+			err = app.sendMail(email, "Reset your Spendly password", text, html)
+		}
+		if err != nil {
 			log.Printf("password reset email failed: %v", err)
 			jsonError(w, "we couldn't send the email, please try again in a few minutes", http.StatusBadGateway)
 			return
 		}
 	}
-	jsonOK(w, map[string]string{"message": "If an account uses that email, a reset link is on its way. It works for one hour."})
+	jsonOK(w, map[string]string{"message": fmt.Sprintf("If an account uses that email, a reset link is on its way. It works for %d minutes.", resetMinutes)})
 }
 
 func (app *App) HandleResetPasswordAPI(w http.ResponseWriter, r *http.Request) {

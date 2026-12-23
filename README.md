@@ -104,7 +104,7 @@ Users can only reset a forgotten password when all of these are set; until then 
 - `SMTP_PORT`: *(Optional)* default `587` (STARTTLS); `465` uses TLS from the start.
 - `SMTP_USERNAME` and `SMTP_PASSWORD`: *(Optional)* sign-in details for the mail server.
 
-Links work once and expire after one hour.
+Links work once and expire after 10 minutes.
 
 ### Reverse proxy configuration
 
