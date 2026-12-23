@@ -12,10 +12,16 @@ async function receiptImageDataURL(source) {
 }
 
 async function readReceiptFile(file, progress) {
-    if (file.size > 10 * 1024 * 1024) throw new Error('Choose a receipt smaller than 10 MiB.');
+    if (file.size > 10 * 1024 * 1024) throw new Error('Choose a receipt smaller than 10 MB.');
     const recognize = async image => {
-        if (!window.Tesseract) throw new Error('The OCR engine could not load. Check your connection and try again.');
-        return (await Tesseract.recognize(image, 'eng')).data.text;
+        if (!window.Tesseract) throw new Error('The receipt reader could not load. Check your connection and try again.');
+        // The reader can stall without reporting an error, so never wait forever.
+        let timer;
+        const tooLong = new Promise((_, reject) => {
+            timer = setTimeout(() => reject(new Error('Reading the receipt took too long. Check your connection and try again.')), 90000);
+        });
+        try { return (await Promise.race([Tesseract.recognize(image, 'eng'), tooLong])).data.text; }
+        finally { clearTimeout(timer); }
     };
     if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
         progress('Reading PDF…', 30);

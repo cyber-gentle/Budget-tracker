@@ -221,7 +221,9 @@ func (app *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// locked down, and forms may only post back to the app.
 	// tessdata.projectnaptha.com serves Tesseract's OCR language data;
 	// blob: is how tesseract.js wraps its cross-origin worker.
-	csp += "; default-src 'self'; script-src 'self' https://cdn.jsdelivr.net blob: 'unsafe-inline'; worker-src 'self' https://cdn.jsdelivr.net blob:; connect-src 'self' https://cdn.jsdelivr.net https://tessdata.projectnaptha.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; form-action 'self'; object-src 'none'; base-uri 'self'"
+	// 'wasm-unsafe-eval' lets the receipt reader (WebAssembly) start; it does not
+	// allow eval() of JavaScript.
+	csp += "; default-src 'self'; script-src 'self' https://cdn.jsdelivr.net blob: 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' https://cdn.jsdelivr.net blob:; connect-src 'self' https://cdn.jsdelivr.net https://tessdata.projectnaptha.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; form-action 'self'; object-src 'none'; base-uri 'self'"
 	w.Header().Set("Content-Security-Policy", csp+";")
 
 	if r.Method == http.MethodOptions {
