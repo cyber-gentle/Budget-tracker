@@ -320,6 +320,7 @@ func (app *App) routes() {
 	// Budgets, Analytics, Reports, Export, Currency APIs
 	app.Mux.HandleFunc("/api/budgets", app.HandleBudgets)
 	app.Mux.HandleFunc("/api/budgets/smart", app.HandleSmartBudgetsAPI)
+	app.Mux.HandleFunc("/api/notifications", app.HandleNotificationsAPI)
 	app.Mux.HandleFunc("/api/budgets/auto-503020", app.HandleAuto503020API)
 	app.Mux.HandleFunc("/api/analytics", app.HandleAnalytics)
 	app.Mux.HandleFunc("/api/reports", app.HandleReportsAPI)
