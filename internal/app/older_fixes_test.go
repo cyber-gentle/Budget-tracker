@@ -97,11 +97,11 @@ func TestOneNetWorthRecordADay(t *testing.T) {
 func TestImpossibleAmountsAreRefused(t *testing.T) {
 	app := receiptTestApp(t)
 	for path, body := range map[string]string{
-		"/api/net-worth/custom":   `{"name":"House","type":"asset","amount":1e308}`,
-		"/api/forecast/settings":  `{"safety_buffer":1e308}`,
-		"/api/forecast/simulate":  `{"planned_expense_amount":1e308}`,
-		"/api/forecast/incomes":   `{"name":"Pay","frequency":"monthly","amount":1e308}`,
-		"/api/splits":             `{"title":"Lunch","total_amount":1e308,"payer_is_user":true,"participants":[{"name":"You","is_user":true,"share_amount":1e308},{"name":"Ben","share_amount":0}]}`,
+		"/api/net-worth/custom":  `{"name":"House","type":"asset","amount":1e308}`,
+		"/api/forecast/settings": `{"safety_buffer":1e308}`,
+		"/api/forecast/simulate": `{"planned_expense_amount":1e308}`,
+		"/api/forecast/incomes":  `{"name":"Pay","frequency":"monthly","amount":1e308}`,
+		"/api/splits":            `{"title":"Lunch","total_amount":1e308,"payer_is_user":true,"participants":[{"name":"You","is_user":true,"share_amount":1e308},{"name":"Ben","share_amount":0}]}`,
 	} {
 		if w := receiptRequest(app, "POST", path, "alice", "application/json", []byte(body)); w.Code != 400 {
 			t.Errorf("%s: %d %s", path, w.Code, w.Body)
@@ -131,5 +131,19 @@ func TestCreatedAnswersAreJSON(t *testing.T) {
 	w := receiptRequest(app, "POST", "/api/goals", "alice", "application/x-www-form-urlencoded", []byte("name=Trip&target_amount=100"))
 	if w.Code != 201 || w.Header().Get("Content-Type") != "application/json" {
 		t.Errorf("%d %q %s", w.Code, w.Header().Get("Content-Type"), w.Body)
+	}
+}
+
+func TestReceiptScansAreLimited(t *testing.T) {
+	app := receiptTestApp(t)
+	var last int
+	for range 31 {
+		last = receiptRequest(app, "POST", "/api/receipts/scan", "alice", "text/plain", nil).Code
+	}
+	if last != 429 {
+		t.Errorf("scan 31: %d, want 429", last)
+	}
+	if w := receiptRequest(app, "POST", "/api/receipts/scan", "bob", "text/plain", nil); w.Code == 429 {
+		t.Error("bob is blocked by alice's scans")
 	}
 }

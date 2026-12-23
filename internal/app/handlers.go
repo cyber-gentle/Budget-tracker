@@ -36,10 +36,12 @@ type App struct {
 	signupLimiter *IPRateLimiter
 	// assistantLimiter is keyed by username, not IP: it meters the shared free AI key per account.
 	assistantLimiter *IPRateLimiter
-	resetLimiter     *IPRateLimiter
-	sendMail         mailSender // nil when email is not configured
-	assets           *assetStore
-	handler          http.Handler // Mux wrapped with response compression
+	// receiptLimiter is keyed by username: each scan can store up to 10 MiB.
+	receiptLimiter *IPRateLimiter
+	resetLimiter   *IPRateLimiter
+	sendMail       mailSender // nil when email is not configured
+	assets         *assetStore
+	handler        http.Handler // Mux wrapped with response compression
 }
 
 // allowedExtensionOrigins returns the explicitly allowlisted browser-extension
@@ -163,6 +165,7 @@ func NewApp(db *DBStore) *App {
 		loginLimiter:     NewSharedRateLimiter(db, "login", 20, time.Minute),        // max 20 failed logins per minute per IP
 		signupLimiter:    NewSharedRateLimiter(db, "signup", 10, 10*time.Minute),    // max 10 signups per 10 minutes per IP
 		assistantLimiter: NewSharedRateLimiter(db, "assistant", 30, 10*time.Minute), // max 30 assistant messages per 10 minutes per user
+		receiptLimiter:   NewSharedRateLimiter(db, "receipt", 30, 10*time.Minute),   // max 30 receipt scans per 10 minutes per user
 		resetLimiter:     NewSharedRateLimiter(db, "reset", 5, time.Hour),           // max 5 reset emails per hour per IP and per address
 		sendMail:         mailFromEnv(),
 		assets:           assets,
@@ -3242,6 +3245,11 @@ func (app *App) HandleReceiptScanAPI(w http.ResponseWriter, r *http.Request) {
 
 	if r.Method != http.MethodPost {
 		jsonError(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	if !app.receiptLimiter.Allow(username) {
+		jsonError(w, "too many receipts at once, please wait a few minutes", http.StatusTooManyRequests)
 		return
 	}
 
