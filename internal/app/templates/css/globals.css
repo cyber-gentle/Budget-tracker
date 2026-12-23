@@ -189,3 +189,12 @@ main,
 .keyboard-open .bottom-nav {
     display: none;
 }
+
+/* A page being filled with the figures sent along with it (js/preload.js) */
+.page-filling body {
+    visibility: hidden;
+}
+/* ...and shown all at once, without parts fading in one after another */
+.page-still * {
+    transition: none !important;
+}
