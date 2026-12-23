@@ -273,7 +273,8 @@ func (app *App) HandleAssistantChat(w http.ResponseWriter, r *http.Request) {
 		jsonError(w, "failed to load AI settings", http.StatusInternalServerError)
 		return
 	}
-	for _, p := range assistantProviders(settings) {
+	why := "AI isn't connected on this site yet (no AI key is set)"
+	for i, p := range assistantProviders(settings) {
 		sess := &assistantSession{app: app, username: username, curr: curr, now: app.DB.now(username)}
 		prompt, tools := system, assistantTools
 		if p.Name() == "groq:"+GroqFallbackModel {
@@ -282,6 +283,9 @@ func (app *App) HandleAssistantChat(w http.ResponseWriter, r *http.Request) {
 		reply, err := p.Run(prompt, history, tools, sess.exec)
 		if err != nil {
 			log.Printf("[Assistant] %s failed: %v", p.Name(), err)
+			if i == 0 { // the main model; the others are backups
+				why = failureReason(err)
+			}
 			continue
 		}
 		var first *AssistantAction
@@ -292,7 +296,7 @@ func (app *App) HandleAssistantChat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	reply := app.localAssistantReply(username, history[len(history)-1].Content, settings.offline())
+	reply := app.localAssistantReply(username, history[len(history)-1].Content, settings.offline(), why)
 	if lang != "en" {
 		// The offline fallback only speaks English; say so rather than silently switching.
 		reply.Reply = fmt.Sprintf("(Offline mode only supports English, not %s.) %s", assistantLanguages[lang], reply.Reply)
@@ -300,12 +304,37 @@ func (app *App) HandleAssistantChat(w http.ResponseWriter, r *http.Request) {
 	jsonOK(w, reply)
 }
 
+// failureReason says in plain words why the AI service did not answer. The full
+// error goes to the log only.
+func failureReason(err error) string {
+	text := strings.ToLower(err.Error())
+	has := func(parts ...string) bool {
+		for _, p := range parts {
+			if strings.Contains(text, p) {
+				return true
+			}
+		}
+		return false
+	}
+	switch {
+	case has("status 429"):
+		return "The AI service's usage limit is used up for now"
+	case has("status 401", "status 403", "api key not valid", "api_key_invalid"):
+		return "The AI service refused this site's AI key"
+	case has("status 404"):
+		return "The chosen AI model isn't available"
+	case has("status 400"):
+		return "The AI service didn't accept the request"
+	}
+	return "The AI service is unavailable right now"
+}
+
 // localAssistantReply keeps the assistant useful when no model is reachable or
 // the user chose offline mode: it still recognises new transactions and reports
 // this month's headline figure.
-func (app *App) localAssistantReply(username, text string, offline bool) AssistantReply {
-	draftIntro := "The AI service is unavailable right now, but that looks like a transaction."
-	summaryIntro := "The AI service is unavailable right now, so I can't answer that properly."
+func (app *App) localAssistantReply(username, text string, offline bool, why string) AssistantReply {
+	draftIntro := why + ", but that looks like a transaction."
+	summaryIntro := why + ", so I can't answer that properly."
 	if offline {
 		draftIntro = "That looks like a transaction."
 		summaryIntro = "You're in offline mode, so I can only record transactions and give this month's total. You can turn AI back on in AI settings on the dashboard."

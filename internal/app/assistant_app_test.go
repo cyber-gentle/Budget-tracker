@@ -350,3 +350,20 @@ func TestAssistantToolSchemas(t *testing.T) {
 		}
 	}
 }
+
+func TestAssistantSaysWhyAIIsNotAnswering(t *testing.T) {
+	app, token := assistantTestApp(t)
+	ask := func() string { return chat(t, app, token, user("how am I doing?")).Reply }
+	if got := ask(); !strings.Contains(got, "no AI key is set") {
+		t.Errorf("no key: %s", got)
+	}
+	for status, want := range map[int]string{429: "usage limit", 401: "refused", 403: "refused", 404: "model", 400: "accept", 503: "unavailable right now"} {
+		useFakeGemini(t, &fakeModel{status: status})
+		if got := ask(); !strings.Contains(got, want) || strings.Contains(got, "status") {
+			t.Errorf("%d: %s", status, got)
+		}
+	}
+	if got := failureReason(fmt.Errorf(`status 400: {"message":"API key not valid."}`)); !strings.Contains(got, "refused") {
+		t.Errorf("bad key: %s", got)
+	}
+}
