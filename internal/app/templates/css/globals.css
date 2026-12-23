@@ -22,7 +22,7 @@ html {
 
 body {
     font-family: var(--font-body);
-    background-color: #F8FAFC;
+    background-color: #F4F7F5;
     color: #0F172A;
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;

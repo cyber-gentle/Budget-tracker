@@ -1,4 +1,4 @@
-// Spendly Assistant: floating chat over the signed-in user's own finances.
+// Spendly Assistant: chat over the signed-in user's own finances.
 // Proposed changes are shown as a card and only saved after the user taps Confirm.
 (function () {
     if (window.__spendlyAssistant) return;
@@ -14,11 +14,6 @@
     ];
 
     const css = `
-    .sa-fab{position:fixed;right:16px;bottom:calc(160px + env(safe-area-inset-bottom, 0px));z-index:40;width:52px;height:52px;border-radius:16px;border:0;cursor:pointer;
-      background:linear-gradient(135deg,#10B981,#0d9488);color:#fff;font-size:22px;box-shadow:0 8px 24px rgba(16,185,129,.35);
-      display:flex;align-items:center;justify-content:center;transition:transform .15s}
-    .sa-fab:hover{transform:scale(1.06)} .sa-fab:active{transform:scale(.96)}
-    @media (min-width:1024px){.sa-fab{right:24px;bottom:24px}}
     .sa-panel{position:fixed;z-index:60;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom, 0px));height:min(78vh,620px);display:none;flex-direction:column;
       background:#fff;color:#0f172a;border:1px solid #e2e8f0;border-radius:20px;box-shadow:0 20px 50px rgba(15,23,42,.25);overflow:hidden;
       font-family:inherit;font-size:13px}
@@ -30,11 +25,11 @@
     .sa-icon-btn:hover{background:#f1f5f9}
     .sa-body{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
     .sa-msg{max-width:85%;padding:8px 11px;border-radius:14px;white-space:pre-wrap;word-wrap:break-word;line-height:1.45}
-    .sa-user{align-self:flex-end;background:#10B981;color:#fff;border-bottom-right-radius:4px}
+    .sa-user{align-self:flex-end;background:#1F8A5B;color:#fff;border-bottom-right-radius:4px}
     .sa-bot{align-self:flex-start;background:#f1f5f9;color:#0f172a;border-bottom-left-radius:4px}
     .sa-err{align-self:flex-start;background:#fff1f2;color:#be123c}
     .sa-card{align-self:stretch;border:1px solid #a7f3d0;background:#ecfdf5;border-radius:14px;padding:10px 12px}
-    .sa-card-title{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#047857;margin-bottom:4px}
+    .sa-card-title{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#0B5D3B;margin-bottom:4px}
     .sa-card-actions{display:flex;gap:8px;margin-top:8px}
     .sa-card-summary{font-weight:700}
     .sa-card-details{margin:6px 0 0;padding-left:16px;color:#334155}
@@ -44,15 +39,15 @@
     .sa-btn-danger{background:#e11d48;color:#fff} .sa-btn-danger:hover{background:#be123c}
     .sa-card.sa-stale{opacity:.55}
     .sa-btn{border:0;border-radius:10px;padding:6px 12px;font-weight:700;font-size:12px;cursor:pointer}
-    .sa-btn-primary{background:#10B981;color:#fff} .sa-btn-primary:hover{background:#059669}
+    .sa-btn-primary{background:#1F8A5B;color:#fff} .sa-btn-primary:hover{background:#0B5D3B}
     .sa-btn-ghost{background:transparent;color:#475569;border:1px solid #cbd5e1}
     .sa-btn:disabled{opacity:.6;cursor:default}
     .sa-chips{display:flex;flex-wrap:wrap;gap:6px}
     .sa-chip{border:1px solid #e2e8f0;background:#fff;color:#334155;border-radius:999px;padding:5px 10px;font-size:12px;cursor:pointer}
-    .sa-chip:hover{border-color:#10B981;color:#047857}
+    .sa-chip:hover{border-color:#1F8A5B;color:#0B5D3B}
     .sa-foot{display:flex;gap:8px;padding:10px;border-top:1px solid #e2e8f0}
     .sa-input{flex:1;border:1px solid #cbd5e1;border-radius:12px;padding:8px 10px;font:inherit;background:#fff;color:inherit;resize:none;max-height:90px}
-    .sa-input:focus{outline:2px solid #10B981;outline-offset:-1px}
+    .sa-input:focus{outline:2px solid #1F8A5B;outline-offset:-1px}
     .sa-typing{align-self:flex-start;color:#64748b;font-size:12px;padding:2px 4px}
     html.dark .sa-panel{background:#0f172a;color:#e2e8f0;border-color:#1e293b}
     html.dark .sa-head,html.dark .sa-foot{border-color:#1e293b}
@@ -88,7 +83,7 @@
     let history = loadHistory();
     let busy = false;
     let pendingCard = null; // only the newest draft can be confirmed
-    let fab, panel, body, input, sendBtn;
+    let opener, panel, body, input, sendBtn;
 
     function scrollDown() { body.scrollTop = body.scrollHeight; }
 
@@ -164,7 +159,7 @@
                 const done = el('span', 'sa-sub', '✓ Saved. ');
                 const refresh = el('a', null, 'Refresh page');
                 refresh.href = '#';
-                refresh.style.cssText = 'color:#10B981;font-weight:700';
+                refresh.style.cssText = 'color:#1F8A5B;font-weight:700';
                 refresh.addEventListener('click', e => { e.preventDefault(); location.reload(); });
                 done.appendChild(refresh);
                 row.replaceChildren(done);
@@ -230,11 +225,11 @@
 
     let languageLoaded = false;
     function open() {
-        panel.classList.add('sa-open'); fab.style.display = 'none'; input.focus(); scrollDown();
+        opener = document.activeElement; panel.classList.add('sa-open'); input.focus(); scrollDown();
         if (!languageLoaded) { languageLoaded = true; loadLanguage(); }
     }
     function close() {
-        panel.classList.remove('sa-open'); fab.style.display = '';
+        panel.classList.remove('sa-open'); if (opener) opener.focus();
         stopSpeaking();
         if (recognition) recognition.abort();
     }
@@ -571,12 +566,7 @@
     .sa-mic-on{background:#e11d48;border-color:#e11d48;color:#fff}
     html.dark .sa-mem{border-color:#334155}`));
 
-        fab = el('button', 'sa-fab', '');
-        fab.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4Z"/></svg>';
-        fab.type = 'button';
-        fab.title = 'Ask Spendly Assistant';
-        fab.setAttribute('aria-label', 'Open Spendly Assistant');
-        fab.addEventListener('click', open);
+        document.querySelectorAll('[data-open-assistant]').forEach(b => b.addEventListener('click', open));
 
         panel = el('div', 'sa-panel');
         panel.setAttribute('role', 'dialog');
@@ -630,7 +620,7 @@
         manageView = el('div', 'sa-manage');
 
         panel.append(head, body, manageView, foot);
-        document.body.append(fab, panel);
+        document.body.append(panel);
         document.addEventListener('keydown', e => {
             if (e.key === 'Escape' && panel.classList.contains('sa-open')) close();
         });

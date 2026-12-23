@@ -18,8 +18,13 @@ module.exports = {
         heading: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
       },
       colors: {
-        offwhite: '#F8FAFC',
-        brand: { 50: '#F0FDF4', 500: '#10B981', 600: '#059669', 900: '#064E3B' },
+        offwhite: '#F4F7F5',
+        // Spendly's forest green. It replaces Tailwind's emerald, so every
+        // emerald-* class in the templates is this brand colour.
+        emerald: {
+          50: '#EEF7F2', 100: '#D6ECDF', 200: '#AFD9C2', 300: '#7DC2A0', 400: '#4FB084',
+          500: '#1F8A5B', 600: '#12724A', 700: '#0B5D3B', 800: '#084A30', 900: '#063A26', 950: '#04241A',
+        },
         // Dark-mode surfaces that sat between slate-900 and slate-950.
         // inset = form fields/segmented controls, deep = modal panels,
         // raised = hero/featured cards on the slate-950 page background.

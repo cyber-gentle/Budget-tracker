@@ -45,7 +45,7 @@
 
     <!-- Main Container -->
     <main
-        class="max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 py-4 sm:py-8 space-y-4 sm:space-y-6 pb-36 lg:pb-12 flex-1 w-full">
+        class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-4 sm:space-y-6 pb-36 lg:pb-12 flex-1 w-full">
 
         <!-- Page Header & Action Toolbar -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
@@ -73,7 +73,7 @@
                     </svg>
                     <span>Export</span>
                 </button>
-                <button type="button" id="btn-open-add" onclick="openAddModal()" class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-bold text-slate-950 bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300 rounded-xl transition-all shadow-sm cursor-pointer">
+                <button type="button" id="btn-open-add" onclick="openAddModal()" class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-bold btn-primary rounded-xl transition-all shadow-sm cursor-pointer">
                     <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
                     <span>Add Transaction</span>
                 </button>
@@ -87,36 +87,36 @@
                 class="flex items-center justify-between gap-2 flex-wrap mb-3 pb-3 border-b border-slate-100 dark:border-slate-800">
                 <div class="flex items-center gap-2 flex-wrap">
                     <span
-                        class="text-[11px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Filtered
+                        class="text-xs sm:text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Filtered
                         Period:</span>
                     <span id="period-display-label"
                         class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">This Month</span>
                     <span id="tx-count-pill"
-                        class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">0
+                        class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">0
                         transactions</span>
                 </div>
-                <div class="text-[11px] text-slate-500 dark:text-slate-400" id="period-date-range"></div>
+                <div class="text-xs text-slate-500 dark:text-slate-400" id="period-date-range"></div>
             </div>
 
             <!-- Financial Metrics Grid: 2 columns on mobile (Net Cash Flow spans 2), 3 columns on sm+ -->
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-4">
                 <div
                     class="col-span-1 bg-slate-50/80 dark:bg-slate-800/60 p-2.5 sm:p-4 rounded-xl border border-slate-100 dark:border-slate-800">
-                    <span class="text-[10px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 block">Total
+                    <span class="text-xs sm:text-xs font-semibold text-slate-500 dark:text-slate-400 block">Total
                         Inflow</span>
                     <p class="font-heading text-xs sm:text-lg md:text-xl font-black text-emerald-700 dark:text-emerald-400 mt-0.5 break-words"
                         id="kpi-inflow">+₦0.00</p>
                 </div>
                 <div
                     class="col-span-1 bg-slate-50/80 dark:bg-slate-800/60 p-2.5 sm:p-4 rounded-xl border border-slate-100 dark:border-slate-800">
-                    <span class="text-[10px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 block">Total
+                    <span class="text-xs sm:text-xs font-semibold text-slate-500 dark:text-slate-400 block">Total
                         Outflow</span>
                     <p class="font-heading text-xs sm:text-lg md:text-xl font-black text-rose-700 dark:text-rose-400 mt-0.5 break-words"
                         id="kpi-outflow">-₦0.00</p>
                 </div>
                 <div
                     class="col-span-2 sm:col-span-1 bg-slate-50/80 dark:bg-slate-800/60 p-2.5 sm:p-4 rounded-xl border border-slate-100 dark:border-slate-800">
-                    <span class="text-[10px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 block">Net Cash
+                    <span class="text-xs sm:text-xs font-semibold text-slate-500 dark:text-slate-400 block">Net Cash
                         Flow</span>
                     <p class="font-heading text-xs sm:text-lg md:text-xl font-black text-slate-900 dark:text-white mt-0.5 break-words"
                         id="kpi-net">₦0.00</p>
@@ -172,7 +172,7 @@
                         </svg>
                     </button>
                     <button type="button" id="btn-all-time"
-                        class="tap-target text-[10px] font-bold px-2 py-0.5 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700 transition-colors cursor-pointer ml-1"
+                        class="tap-target text-xs font-bold px-2 py-0.5 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700 transition-colors cursor-pointer ml-1"
                         title="Toggle all historical transactions">All</button>
                 </div>
 
@@ -219,17 +219,17 @@
             <div
                 class="grid grid-cols-2 gap-2 sm:gap-3 pt-2 border-t border-slate-100 dark:border-slate-800/80 items-center">
                 <div class="flex items-center gap-1 min-w-0">
-                    <span class="text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0">Wallet:</span>
+                    <span class="text-xs sm:text-xs font-semibold text-slate-500 dark:text-slate-400 shrink-0">Wallet:</span>
                     <select id="filter-account" aria-label="Filter by wallet"
-                        class="w-full px-1.5 sm:px-2 py-1 text-[10px] sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none cursor-pointer font-medium truncate [color-scheme:dark]">
+                        class="w-full px-1.5 sm:px-2 py-1 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none cursor-pointer font-medium truncate [color-scheme:dark]">
                         <option value="all">All Wallets</option>
                     </select>
                 </div>
 
                 <div class="flex items-center gap-1 min-w-0">
-                    <span class="text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0">Sort:</span>
+                    <span class="text-xs sm:text-xs font-semibold text-slate-500 dark:text-slate-400 shrink-0">Sort:</span>
                     <select id="sort-order" aria-label="Sort order"
-                        class="w-full px-1.5 sm:px-2 py-1 text-[10px] sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none cursor-pointer font-medium truncate [color-scheme:dark]">
+                        class="w-full px-1.5 sm:px-2 py-1 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none cursor-pointer font-medium truncate [color-scheme:dark]">
                         <option value="date-desc">Newest First</option>
                         <option value="date-asc">Oldest First</option>
                         <option value="amount-desc">Highest Amount</option>
@@ -245,7 +245,7 @@
 
             <!-- Table Header (Desktop Only) -->
             <div
-                class="hidden md:grid grid-cols-12 gap-3 px-5 py-3 bg-slate-50/80 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                class="hidden md:grid grid-cols-12 gap-3 px-5 py-3 bg-slate-50/80 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-800 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 <div class="col-span-2">Date</div>
                 <div class="col-span-3">Category & Note</div>
                 <div class="col-span-3">Wallet / Account</div>
@@ -281,17 +281,6 @@
 
     <!-- ─── Fixed Mobile Bottom Navigation Bar ────────────────────────────── -->
     {{template "bottom-nav" (layout "transactions" .)}}
-
-    <!-- Mobile Floating Action Button (FAB) -->
-    <button type="button" id="btn-mobile-fab" onclick="openAddModal()"
-        class="lg:hidden fixed right-4 bottom-20 above-bottom-nav z-40 w-[58px] h-[58px] rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300 text-slate-950 font-black flex items-center justify-center shadow-xl shadow-emerald-500/40 active:scale-90 transition-all cursor-pointer"
-        title="Add Transaction" aria-label="Add Transaction">
-        <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none"
-            stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M5 12h14" />
-            <path d="M12 5v14" />
-        </svg>
-    </button>
 
     <!-- ─── Add / Edit Transaction Modal ────────────────────────────────────── -->
     <div id="tx-modal"
@@ -582,14 +571,14 @@
                 if (labelEl) labelEl.textContent = 'All Time';
                 if (periodLabel) periodLabel.textContent = 'All Recorded History';
                 if (allBtn) {
-                    allBtn.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-xl btn-primary transition-colors cursor-pointer ml-1';
+                    allBtn.className = 'text-xs font-extrabold px-2 py-0.5 rounded-xl btn-primary transition-colors cursor-pointer ml-1';
                 }
                 if (dateRangeEl) dateRangeEl.textContent = 'All dates included';
                 return;
             }
 
             if (allBtn) {
-                allBtn.className = 'text-[10px] font-bold px-2 py-0.5 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700 transition-colors cursor-pointer ml-1';
+                allBtn.className = 'text-xs font-bold px-2 py-0.5 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700 transition-colors cursor-pointer ml-1';
             }
 
             const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -852,8 +841,8 @@
                             <p class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate leading-tight">
                                 ${esc(tx.note || meta.label)}
                             </p>
-                            <div class="flex items-center gap-1.5 mt-1 text-[10px] text-slate-500 dark:text-slate-400 overflow-x-hidden leading-tight">
-                                <span class="text-[9px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                            <div class="flex items-center gap-1.5 mt-1 text-xs text-slate-500 dark:text-slate-400 overflow-x-hidden leading-tight">
+                                <span class="text-xs font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 whitespace-nowrap">
                                     ${esc(meta.label)}
                                 </span>
                                 ${tx.is_transfer ? '<span class="whitespace-nowrap font-semibold">Not counted as income or spending</span>' : ''}
@@ -1028,7 +1017,6 @@
         document.addEventListener('DOMContentLoaded', async () => {
             // Modal Triggers (attached immediately so buttons are responsive without delay)
             document.getElementById('btn-open-add')?.addEventListener('click', openAddModal);
-            document.getElementById('btn-mobile-fab')?.addEventListener('click', openAddModal);
             document.getElementById('btn-close-tx-modal')?.addEventListener('click', closeTxModal);
             document.getElementById('btn-cancel-tx')?.addEventListener('click', closeTxModal);
 
@@ -1180,7 +1168,6 @@
 
         });
     </script>
-    <script src="{{asset "/static/js/icons.js"}}"></script>
     <script src="{{asset "/static/js/layout.js"}}"></script>
     <script src="{{asset "/static/js/export.js"}}"></script>
     <script src="{{asset "/static/js/assistant.js"}}" defer></script>
