@@ -92,3 +92,18 @@ func TestOneNetWorthRecordADay(t *testing.T) {
 		t.Fatalf("%d records, net %v, %v", n, net, err)
 	}
 }
+
+func TestImpossibleAmountsAreRefused(t *testing.T) {
+	app := receiptTestApp(t)
+	for path, body := range map[string]string{
+		"/api/net-worth/custom":   `{"name":"House","type":"asset","amount":1e308}`,
+		"/api/forecast/settings":  `{"safety_buffer":1e308}`,
+		"/api/forecast/simulate":  `{"planned_expense_amount":1e308}`,
+		"/api/forecast/incomes":   `{"name":"Pay","frequency":"monthly","amount":1e308}`,
+		"/api/splits":             `{"title":"Lunch","total_amount":1e308,"payer_is_user":true,"participants":[{"name":"You","is_user":true,"share_amount":1e308},{"name":"Ben","share_amount":0}]}`,
+	} {
+		if w := receiptRequest(app, "POST", path, "alice", "application/json", []byte(body)); w.Code != 400 {
+			t.Errorf("%s: %d %s", path, w.Code, w.Body)
+		}
+	}
+}

@@ -3467,6 +3467,10 @@ func (app *App) HandleReceiptByIDAPI(w http.ResponseWriter, r *http.Request) {
 		}
 
 		amount := req.Amount
+		if !validMoney(amount) {
+			jsonError(w, "invalid amount", http.StatusBadRequest)
+			return
+		}
 		if amount <= 0 {
 			amount = receipt.TotalAmount
 		}
@@ -3698,6 +3702,11 @@ func (app *App) HandleForecastSimulateAPI(w http.ResponseWriter, r *http.Request
 		return
 	}
 
+	if !validMoney(params.PlannedExpenseAmount) || !validMoney(params.IncomeChangeMonthly) || !validMoney(params.DiscretionarySpendPct) {
+		jsonError(w, "invalid amount", http.StatusBadRequest)
+		return
+	}
+
 	forecast, err := app.DB.GenerateCashFlowForecast(username, params)
 	if err != nil {
 		log.Printf("request failed: %v", err)
@@ -3735,6 +3744,10 @@ func (app *App) HandleForecastSettingsAPI(w http.ResponseWriter, r *http.Request
 			return
 		}
 
+		if !validMoney(req.SafetyBuffer) || !validMoney(req.DiscretionaryDailyBurn) {
+			jsonError(w, "invalid amount", http.StatusBadRequest)
+			return
+		}
 		if err := app.DB.SaveCashFlowSettings(username, req.SafetyBuffer, req.DiscretionaryDailyBurn); err != nil {
 			log.Printf("request failed: %v", err)
 			jsonError(w, "internal error", http.StatusInternalServerError)
@@ -3784,7 +3797,7 @@ func (app *App) HandleForecastIncomesAPI(w http.ResponseWriter, r *http.Request)
 			jsonError(w, "income stream name is required", http.StatusBadRequest)
 			return
 		}
-		if req.Amount <= 0 {
+		if !validPositiveMoney(req.Amount) {
 			jsonError(w, "amount must be greater than zero", http.StatusBadRequest)
 			return
 		}
@@ -3846,6 +3859,11 @@ func (app *App) HandleForecastIncomeByIDAPI(w http.ResponseWriter, r *http.Reque
 		}
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			jsonError(w, "invalid json payload", http.StatusBadRequest)
+			return
+		}
+
+		if !validPositiveMoney(req.Amount) {
+			jsonError(w, "amount must be greater than zero", http.StatusBadRequest)
 			return
 		}
 
