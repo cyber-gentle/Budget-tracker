@@ -1,167 +1,97 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <title>Spendly — Personal Budget Tracker</title>
+    <title>Spendly — See where your money goes</title>
     {{template "head-common"}}
-    
-
-    
-    
 </head>
-<body class="bg-offwhite dark:bg-slate-950 min-h-screen flex flex-col antialiased text-slate-900 dark:text-slate-100 selection:bg-slate-200 dark:selection:bg-slate-800 transition-colors duration-200">
-
-    <!-- Fixed Background Grid -->
-    <div class="fixed inset-0 z-[-1] bg-grid mask-radial-fade pointer-events-none opacity-100 dark:opacity-20"></div>
-
-    <nav class="w-full border-b border-slate-200/60 dark:border-slate-800 bg-offwhite/80 dark:bg-slate-950/80 backdrop-blur-md sticky top-0 z-50 transition-colors">
-        <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-            <!-- Logo -->
-            <a href="/" class="flex items-center gap-2.5 transition-opacity hover:opacity-80">
-                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="text-slate-900 dark:text-white">
-                    <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/>
-                    <path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/>
-                    <path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/>
-                </svg>
-                <span class="text-xl font-bold tracking-tight text-slate-900 dark:text-white">Spendly</span>
-            </a>
-
-            <!-- Nav Actions -->
-            <div class="flex items-center gap-3">
-                <button id="theme-toggle-btn" type="button" aria-label="Toggle theme" class="p-2 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-                    <svg id="theme-toggle-dark-icon" class="hidden w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
-                    </svg>
-                    <svg id="theme-toggle-light-icon" class="hidden w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 9h-1m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
-                    </svg>
-                </button>
-                <a href="/login" class="hidden sm:inline-flex px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 bg-transparent border border-slate-300 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors focus:outline-none focus:ring-2 focus:ring-slate-200 dark:focus:ring-slate-700">
-                    Sign in
-                </a>
-                <a href="/sign-up" class="inline-flex px-4 py-2 text-sm font-medium text-white dark:text-slate-900 bg-slate-900 dark:bg-white rounded-xl hover:bg-black dark:hover:bg-slate-200 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-900 focus:ring-offset-offwhite">
-                    Get started
-                </a>
-            </div>
-        </div>
-    </nav>
-
-    <main class="flex-grow flex flex-col justify-center">
-        
-        <section class="w-full px-6 py-20 md:py-32">
-            <div class="max-w-3xl mx-auto text-center">
-                <h1 class="text-4xl md:text-6xl font-bold tracking-tight text-slate-900 dark:text-white mb-6 leading-tight">
-                    Know exactly where your money goes.
-                </h1>
-                <p class="text-lg md:text-xl text-slate-500 dark:text-slate-400 mb-10 max-w-2xl mx-auto">
-                    Log income and expenses. See your balance. Stay in control.
-                </p>
-                
-                <div class="flex flex-col sm:flex-row items-center justify-center gap-5">
-                    <a href="/sign-up" class="w-full sm:w-auto inline-flex justify-center items-center px-6 py-3.5 text-base font-medium text-white dark:text-slate-900 bg-slate-900 dark:bg-white rounded-xl hover:bg-black dark:hover:bg-slate-200 transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-900 focus:ring-offset-offwhite">
-                        Get started for free
-                    </a>
-                    <a href="/login" class="text-base font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:underline transition-colors focus:outline-none focus:ring-2 focus:ring-offset-4 focus:ring-slate-200 dark:focus:ring-slate-700 rounded-sm">
-                        Sign in
-                    </a>
+<body class="bg-offwhite dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans min-h-screen flex flex-col antialiased">
+{{template "public-header" "home"}}
+    <main class="flex-1">
+        <section class="bg-emerald-800 dark:bg-emerald-950 text-white">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-14 sm:py-20 grid grid-cols-1 lg:grid-cols-2 items-center gap-10 lg:gap-16">
+                <div>
+                    <h1 class="font-heading text-4xl sm:text-5xl font-extrabold tracking-tight">See where your money goes.</h1>
+                    <p class="text-lg text-emerald-100 mt-4 max-w-md">Write down what comes in and what goes out. Spendly shows you what is left.</p>
+                    <div class="flex flex-col sm:flex-row gap-3 mt-8">
+                        <a href="/sign-up" class="inline-flex justify-center px-6 py-3.5 rounded-xl text-base font-bold bg-white text-emerald-900 hover:bg-emerald-50">Create a free account</a>
+                        <a href="/login" class="hidden sm:inline-flex justify-center px-6 py-3.5 rounded-xl text-base font-bold bg-white/10 hover:bg-white/20">Sign in</a>
+                    </div>
                 </div>
+                <figure class="w-full max-w-sm mx-auto lg:mr-0">
+                    <div class="bg-white dark:bg-slate-900 text-slate-900 dark:text-white rounded-2xl p-5">
+                        <p class="text-sm text-slate-500 dark:text-slate-400">Your balance</p>
+                        <p class="font-heading text-3xl font-extrabold tracking-tight">₦184,500</p>
+                        <div class="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800">
+                            <div class="flex justify-between text-sm font-semibold"><span>Food budget</span><span>₦18,000 left</span></div>
+                            <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-700 mt-2"><div class="h-2 rounded-full bg-emerald-700 dark:bg-emerald-400" style="width:70%"></div></div>
+                        </div>
+                        <div class="mt-3 divide-y divide-slate-200 dark:divide-slate-800">
+                        <div class="flex items-center justify-between gap-3 py-3"><div><p class="text-sm font-bold">Salary</p><p class="text-xs text-slate-500 dark:text-slate-400">Money in</p></div><p class="text-sm font-bold">+₦250,000</p></div>
+                        <div class="flex items-center justify-between gap-3 py-3"><div><p class="text-sm font-bold">Groceries</p><p class="text-xs text-slate-500 dark:text-slate-400">Food</p></div><p class="text-sm font-bold">-₦12,400</p></div>
+                        <div class="flex items-center justify-between gap-3 py-3"><div><p class="text-sm font-bold">Bus fare</p><p class="text-xs text-slate-500 dark:text-slate-400">Transport</p></div><p class="text-sm font-bold">-₦1,800</p></div>
+                        </div>
+                    </div>
+                    <figcaption class="text-sm text-emerald-100 text-center mt-3">Example account</figcaption>
+                </figure>
             </div>
         </section>
 
-        <section class="w-full px-6 pb-20 md:pb-32">
-            <div class="max-w-5xl mx-auto">
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    
-                    <!-- Feature 1 -->
-                    <div class="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-6 rounded-2xl shadow-[0_4px_24px_-8px_rgba(0,0,0,0.03)] dark:shadow-none flex flex-col items-start transition-transform hover:-translate-y-1 duration-300">
-                        <div class="w-10 h-10 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 flex items-center justify-center mb-5 text-slate-700 dark:text-slate-200">
-                            <!-- Arrows Icon -->
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="m3 16 4 4 4-4"/>
-                                <path d="M7 20V4"/>
-                                <path d="m21 8-4-4-4 4"/>
-                                <path d="M17 4v16"/>
-                            </svg>
-                        </div>
-                        <h2 class="text-base font-semibold text-slate-900 dark:text-white mb-2">Track income and expenses</h2>
-                        <p class="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
-                            Log every transaction effortlessly and categorize your spending habits.
-                        </p>
+        <section class="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+            <h2 class="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">What you can do</h2>
+            <ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mt-6">
+                <li class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 flex sm:block items-start gap-4">
+                    <span class="shrink-0 w-11 h-11 rounded-xl bg-emerald-800 dark:bg-emerald-900 text-white flex items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></span>
+                    <div class="sm:mt-4">
+                        <h3 class="font-heading text-base font-bold text-slate-900 dark:text-white">Add money in and out</h3>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">Type an amount, pick a category, done.</p>
                     </div>
-
-                    <!-- Feature 2 -->
-                    <div class="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-6 rounded-2xl shadow-[0_4px_24px_-8px_rgba(0,0,0,0.03)] dark:shadow-none flex flex-col items-start transition-transform hover:-translate-y-1 duration-300">
-                        <div class="w-10 h-10 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 flex items-center justify-center mb-5 text-slate-700 dark:text-slate-200">
-                            <!-- Chart Icon -->
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <line x1="12" x2="12" y1="20" y2="10"/>
-                                <line x1="18" x2="18" y1="20" y2="4"/>
-                                <line x1="6" x2="6" y1="20" y2="16"/>
-                            </svg>
-                        </div>
-                        <h2 class="text-base font-semibold text-slate-900 dark:text-white mb-2">See your balance at a glance</h2>
-                        <p class="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
-                            Always know exactly how much you have left with real-time balance updates.
-                        </p>
+                </li>
+                <li class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 flex sm:block items-start gap-4">
+                    <span class="shrink-0 w-11 h-11 rounded-xl bg-emerald-800 dark:bg-emerald-900 text-white flex items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12c.552 0 1.005-.449.950-.998a10 10 0 0 0-8.953-8.951c-.550-.055-.998.398-.998.950v8a1 1 0 0 0 1 1z"/><path d="M21.210 15.890A10 10 0 1 1 8 2.830"/></svg></span>
+                    <div class="sm:mt-4">
+                        <h3 class="font-heading text-base font-bold text-slate-900 dark:text-white">Set budgets</h3>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">Give each category a limit and see what is left.</p>
                     </div>
-
-                    <!-- Feature 3 -->
-                    <div class="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-6 rounded-2xl shadow-[0_4px_24px_-8px_rgba(0,0,0,0.03)] dark:shadow-none flex flex-col items-start transition-transform hover:-translate-y-1 duration-300">
-                        <div class="w-10 h-10 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 flex items-center justify-center mb-5 text-slate-700 dark:text-slate-200">
-                            <!-- Lock Icon -->
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
-                                <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-                            </svg>
-                        </div>
-                        <h2 class="text-base font-semibold text-slate-900 dark:text-white mb-2">Your data, in your hands</h2>
-                        <p class="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
-                            Your records are tied to your own account. Export your transactions or delete your account whenever you like.
-                        </p>
+                </li>
+                <li class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 flex sm:block items-start gap-4">
+                    <span class="shrink-0 w-11 h-11 rounded-xl bg-emerald-800 dark:bg-emerald-900 text-white flex items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>
+                    <div class="sm:mt-4">
+                        <h3 class="font-heading text-base font-bold text-slate-900 dark:text-white">Save for something</h3>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">Put money aside for a goal and watch it grow.</p>
                     </div>
-
+                </li>
+                <li class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 flex sm:block items-start gap-4">
+                    <span class="shrink-0 w-11 h-11 rounded-xl bg-emerald-800 dark:bg-emerald-900 text-white flex items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.870"/><path d="M16 3.130a4 4 0 0 1 0 7.750"/></svg></span>
+                    <div class="sm:mt-4">
+                        <h3 class="font-heading text-base font-bold text-slate-900 dark:text-white">Remember who owes who</h3>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">Track what you lent and what you borrowed.</p>
+                    </div>
+                </li>
+                <li class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 flex sm:block items-start gap-4">
+                    <span class="shrink-0 w-11 h-11 rounded-xl bg-emerald-800 dark:bg-emerald-900 text-white flex items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg></span>
+                    <div class="sm:mt-4">
+                        <h3 class="font-heading text-base font-bold text-slate-900 dark:text-white">Keep up with bills</h3>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">See what is due next, before it is due.</p>
+                    </div>
+                </li>
+                <li class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 flex sm:block items-start gap-4">
+                    <span class="shrink-0 w-11 h-11 rounded-xl bg-emerald-800 dark:bg-emerald-900 text-white flex items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg></span>
+                    <div class="sm:mt-4">
+                        <h3 class="font-heading text-base font-bold text-slate-900 dark:text-white">Scan receipts</h3>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">Take a photo and Spendly fills in the details.</p>
+                    </div>
+                </li>
+            </ul>
+            <div class="mt-10 sm:mt-14 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+                <div>
+                    <h2 class="font-heading text-xl font-extrabold text-slate-900 dark:text-white">Your records stay yours</h2>
+                    <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">Download your transactions or delete your account whenever you like.</p>
                 </div>
+                <a href="/sign-up" class="shrink-0 inline-flex justify-center px-6 py-3.5 btn-primary rounded-xl text-sm font-bold">Create a free account</a>
             </div>
         </section>
-        
     </main>
 
-    <footer class="w-full border-t border-slate-200/60 dark:border-slate-800 py-8 px-6 text-center transition-colors">
-        <p class="text-sm text-slate-500 dark:text-slate-400">
-            &copy; 2026 Spendly. Designed for clarity.
-        </p>
-    </footer>
-
-    <script>
-        const themeBtn = document.getElementById('theme-toggle-btn');
-        const darkIcon = document.getElementById('theme-toggle-dark-icon');
-        const lightIcon = document.getElementById('theme-toggle-light-icon');
-
-        function updateToggleIcon() {
-            const isDark = document.documentElement.classList.contains('dark');
-            if (isDark) {
-                darkIcon?.classList.add('hidden');
-                lightIcon?.classList.remove('hidden');
-            } else {
-                lightIcon?.classList.add('hidden');
-                darkIcon?.classList.remove('hidden');
-            }
-        }
-
-        updateToggleIcon();
-
-        if (themeBtn) {
-            themeBtn.addEventListener('click', () => {
-                const isDark = document.documentElement.classList.contains('dark');
-                if (isDark) {
-                    document.documentElement.classList.remove('dark');
-                    localStorage.setItem('spendly-theme', 'light');
-                } else {
-                    document.documentElement.classList.add('dark');
-                    localStorage.setItem('spendly-theme', 'dark');
-                }
-                updateToggleIcon();
-            });
-        }
-    </script>
+    <footer class="border-t border-slate-200 dark:border-slate-800 py-6 px-4 text-center text-sm text-slate-500 dark:text-slate-400">&copy; 2026 Spendly</footer>
 </body>
 </html>
