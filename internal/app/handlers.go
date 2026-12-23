@@ -4044,15 +4044,33 @@ func (app *App) HandleAITestKeyAPI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// The same kind of request as a real chat, so a pass here means chat works too.
-	_, err := model.Run(
-		"You are a connectivity check. Do not call any tool. Reply with exactly: OK",
-		[]assistantMessage{{Role: "user", Content: "ping"}},
-		assistantTools,
-		func(toolCall) any { return map[string]any{"error": "not available in a test"} },
-	)
-	if err != nil {
-		log.Printf("[Assistant] key test, %s failed: %v", model.Name(), err)
-		jsonOK(w, map[string]any{"success": false, "error": failureReason(err)})
+	ping := func(p geminiProvider) error {
+		_, err := p.Run(
+			"You are a connectivity check. Do not call any tool. Reply with exactly: OK",
+			[]assistantMessage{{Role: "user", Content: "ping"}},
+			assistantTools,
+			func(toolCall) any { return map[string]any{"error": "not available in a test"} },
+		)
+		if err != nil {
+			log.Printf("[Assistant] key test, %s on %s failed: %v", p.Name(), p.model, err)
+		}
+		return err
+	}
+	start := time.Now()
+	if err := ping(model); err != nil {
+		reason := failureReason(err)
+		// Tells a busy model from a key or account that can't reach Gemini at all.
+		// Only the test does this; chat never changes model by itself.
+		if strings.HasPrefix(err.Error(), "status 5") && model.model != lightGeminiModel && time.Since(start) < 20*time.Second {
+			light := model
+			light.model = lightGeminiModel
+			if lightErr := ping(light); lightErr == nil {
+				reason += " Your key works: the lighter model, Gemini 3.5 Flash-Lite, answered."
+			} else {
+				reason += " The lighter model, Gemini 3.5 Flash-Lite, didn't answer either: " + failureReason(lightErr)
+			}
+		}
+		jsonOK(w, map[string]any{"success": false, "error": reason})
 		return
 	}
 

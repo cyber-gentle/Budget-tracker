@@ -2,7 +2,10 @@ package app
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -363,7 +366,7 @@ func TestAssistantSaysWhyGeminiIsNotAnswering(t *testing.T) {
 		}
 	}
 	both("no Gemini key")
-	for status, want := range map[int]string{429: "usage limit", 401: "refused", 403: "refused", 404: "model", 400: "accept", 503: "answering right now"} {
+	for status, want := range map[int]string{429: "usage limit", 401: "refused", 403: "refused", 404: "model", 400: "accept", 503: "too busy", 500: "on its side"} {
 		useFakeGemini(t, &fakeModel{status: status})
 		both(want)
 	}
@@ -399,6 +402,38 @@ func TestAssistantPicksOneKey(t *testing.T) {
 	for _, path := range []string{"/api/ai/test-key", "/api/ai/settings"} {
 		if rec := assistantPost(app, token, path, map[string]string{"provider": "gemini", "api_key": "••••"}); rec.Code != 400 {
 			t.Errorf("%s took another company's key: %d %s", path, rec.Code, rec.Body)
+		}
+	}
+}
+
+func TestAssistantTestTriesTheLighterModel(t *testing.T) {
+	app, token := assistantTestApp(t)
+	old, oldURL := geminiRetryDelay, geminiBaseURL
+	geminiRetryDelay = 0
+	t.Cleanup(func() { geminiRetryDelay, geminiBaseURL = old, oldURL })
+	t.Setenv("GEMINI_API_KEY", "test-gemini-key")
+	lightCalls := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !strings.Contains(r.URL.Path, lightGeminiModel+":") {
+			http.Error(w, "high demand", 503)
+			return
+		}
+		lightCalls++
+		_, _ = w.Write([]byte(geminiTurn(`{"text":"OK"}`)))
+	}))
+	defer srv.Close()
+	geminiBaseURL = srv.URL
+	rec := assistantPost(app, token, "/api/ai/test-key", map[string]string{"provider": "hybrid"})
+	if b := rec.Body.String(); !strings.Contains(b, "too busy") || !strings.Contains(b, "Your key works") || !strings.Contains(b, `"success":false`) || lightCalls != 1 {
+		t.Errorf("test: %s (%d light calls)", b, lightCalls)
+	}
+	rec = assistantPost(app, token, "/api/assistant/chat", map[string]any{"messages": []assistantMessage{user("hi")}})
+	if rec.Code != 502 || lightCalls != 1 {
+		t.Errorf("chat must not switch model: %d %s (%d light calls)", rec.Code, rec.Body, lightCalls)
+	}
+	for text, want := range map[string]string{"context deadline exceeded": "too long", `gemini returned no text: finish reason "MAX_TOKENS"`: "without an answer"} {
+		if got := failureReason(errors.New(text)); !strings.Contains(got, want) {
+			t.Errorf("%s: %s", text, got)
 		}
 	}
 }

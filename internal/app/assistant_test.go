@@ -312,7 +312,7 @@ func TestAssistantUsesGeminiOnly(t *testing.T) {
 	useFakeGemini(t, f)
 	t.Setenv("GROQ_API_KEY", "still-set")
 	rec := assistantPost(app, token, "/api/assistant/chat", map[string]any{"messages": []assistantMessage{user("spent 3500 on lunch")}})
-	if rec.Code != 502 || strings.Contains(rec.Body.String(), "action") || len(f.requests) != 2 {
+	if rec.Code != 502 || strings.Contains(rec.Body.String(), "action") || len(f.requests) != 3 {
 		t.Fatalf("%d %s after %d tries", rec.Code, rec.Body, len(f.requests))
 	}
 }

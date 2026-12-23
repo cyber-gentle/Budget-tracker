@@ -254,18 +254,25 @@ func (app *App) resetEmail(link string) (text, html string, err error) {
 	}
 	text = fmt.Sprintf(`Hello,
 
-We received a request to reset the password for your Spendly account. Open this link to choose a new one:
+We received a request to reset the password associated with your Spendly account.
+
+To proceed, use the secure link below to create a new password:
 
 %s
 
-For your security, this link can be used once and expires in %d minutes. Changing your password signs you out on all devices.
+Important security information
+- This link is valid for one use only.
+- It expires in %d minutes.
+- Once your password has been reset, you will be signed out of all active sessions.
 
-Didn't request this? You can safely ignore this email. Your password has not changed.
+If you did not initiate this request, you can safely disregard this email. No changes have been made to your account, and your current password remains unchanged.
 
-Kind regards,
-The Spendly team
+Regards,
+The Spendly Team
 
-Never share this email. Spendly will never ask you for your password.`, link, resetMinutes)
+---
+
+Security Notice: For your protection, never share this link or your password with anyone. Spendly will never request your password via email.`, link, resetMinutes)
 	return text, b.String(), nil
 }
 

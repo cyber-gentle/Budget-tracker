@@ -115,8 +115,9 @@ func (p geminiProvider) Run(system string, history []assistantMessage, tools []t
 			"generationConfig":  map[string]any{"maxOutputTokens": 4096},
 		}
 		data, err := postJSON(endpoint, headers, payload, 30*time.Second)
-		if err != nil && strings.HasPrefix(err.Error(), "status 5") {
-			time.Sleep(geminiRetryDelay) // busy for a moment; there is no backup model
+		// Busy for a moment: wait a little longer each time. There is no backup model.
+		for try := 1; try <= 2 && err != nil && strings.HasPrefix(err.Error(), "status 5"); try++ {
+			time.Sleep(time.Duration(try) * geminiRetryDelay)
 			data, err = postJSON(endpoint, headers, payload, 30*time.Second)
 		}
 		if err != nil {
@@ -125,14 +126,15 @@ func (p geminiProvider) Run(system string, history []assistantMessage, tools []t
 
 		var resp struct {
 			Candidates []struct {
-				Content json.RawMessage `json:"content"`
+				Content      json.RawMessage `json:"content"`
+				FinishReason string          `json:"finishReason"`
 			} `json:"candidates"`
 		}
 		if err := json.Unmarshal(data, &resp); err != nil {
 			return "", err
 		}
 		if len(resp.Candidates) == 0 || len(resp.Candidates[0].Content) == 0 {
-			return "", errors.New("empty gemini response")
+			return "", fmt.Errorf("gemini returned no text: %.300s", data)
 		}
 		modelTurn := resp.Candidates[0].Content
 
@@ -167,7 +169,7 @@ func (p geminiProvider) Run(system string, history []assistantMessage, tools []t
 		}
 		if len(responses) == 0 {
 			if strings.TrimSpace(text.String()) == "" {
-				return "", errors.New("gemini returned no text")
+				return "", fmt.Errorf("gemini returned no text: finish reason %q", resp.Candidates[0].FinishReason)
 			}
 			return strings.TrimSpace(text.String()), nil
 		}
