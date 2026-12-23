@@ -21,6 +21,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -4044,31 +4045,44 @@ func (app *App) HandleAITestKeyAPI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// The same kind of request as a real chat, so a pass here means chat works too.
-	ping := func(p geminiProvider) error {
+	ping := func(p geminiProvider, tools []toolDef) error {
+		start := time.Now()
 		_, err := p.Run(
 			"You are a connectivity check. Do not call any tool. Reply with exactly: OK",
 			[]assistantMessage{{Role: "user", Content: "ping"}},
-			assistantTools,
+			tools,
 			func(toolCall) any { return map[string]any{"error": "not available in a test"} },
 		)
-		if err != nil {
-			log.Printf("[Assistant] key test, %s on %s failed: %v", p.Name(), p.model, err)
-		}
+		log.Printf("[Assistant] key test: %s, %d tools, %.1fs, error: %v", p.model, len(tools), time.Since(start).Seconds(), err)
 		return err
 	}
 	start := time.Now()
-	if err := ping(model); err != nil {
+	if err := ping(model, assistantTools); err != nil {
 		reason := failureReason(err)
-		// Tells a busy model from a key or account that can't reach Gemini at all.
-		// Only the test does this; chat never changes model by itself.
-		if strings.HasPrefix(err.Error(), "status 5") && model.model != lightGeminiModel && time.Since(start) < 20*time.Second {
-			light := model
-			light.model = lightGeminiModel
-			if lightErr := ping(light); lightErr == nil {
-				reason += " Your key works: the lighter model, Gemini 3.5 Flash-Lite, answered."
-			} else {
-				reason += " The lighter model, Gemini 3.5 Flash-Lite, didn't answer either: " + failureReason(lightErr)
+		// Google answered with a fault or not at all: find out whether the size of the
+		// request or the model is the cause. Only the test does this; chat never
+		// changes model by itself.
+		if geminiUnwell(err) && time.Since(start) < 35*time.Second {
+			model.probe = true
+			other := model
+			other.model = otherGeminiModel
+			if model.model == otherGeminiModel {
+				other.model = defaultGeminiModel
 			}
+			var wg sync.WaitGroup
+			var shortErr, otherErr error
+			wg.Add(2)
+			go func() { defer wg.Done(); shortErr = ping(model, nil) }()
+			go func() { defer wg.Done(); otherErr = ping(other, assistantTools) }()
+			wg.Wait()
+			outcome := func(err error) string {
+				if err == nil {
+					return "worked."
+				}
+				return "failed: " + failureReason(err)
+			}
+			reason += " Extra checks: a short message to " + model.model + " " + outcome(shortErr) +
+				" A full message to " + other.model + " " + outcome(otherErr)
 		}
 		jsonOK(w, map[string]any{"success": false, "error": reason})
 		return

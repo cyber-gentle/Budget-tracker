@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"regexp"
@@ -25,8 +26,8 @@ const (
 	assistantMaxHistory   = 12
 	assistantMaxMsgChars  = 1500
 	assistantMaxBodyBytes = 64 << 10
-	defaultGeminiModel    = "gemini-3.8-flash"
-	lightGeminiModel      = "gemini-3.5-flash-lite" // only tried by the connection test
+	defaultGeminiModel    = "gemini-helium"
+	otherGeminiModel      = "gemini-4-hydrogen" // only tried by the connection test
 )
 
 type assistantMessage struct {
@@ -64,7 +65,7 @@ type AssistantReply struct {
 // legacyGeminiModels are models older versions of the settings screen offered;
 // users may still have them saved, so they map to the current default.
 var legacyGeminiModels = map[string]bool{
-	"gemini-3.5-flash-lite": true, "gemini-2.5-flash-lite": true, "gemini-2.0-flash": true, "gemini-1.5-flash": true,
+	"gemini-3.8-flash": true, "gemini-3.5-flash-lite": true, "gemini-2.5-flash-lite": true, "gemini-2.0-flash": true, "gemini-1.5-flash": true,
 }
 
 // geminiModelFor returns the user's chosen Gemini model, or the configured default.
@@ -273,6 +274,12 @@ func (app *App) HandleAssistantChat(w http.ResponseWriter, r *http.Request) {
 const errNotGeminiKey = "That key isn't for Gemini. Paste one from Google AI Studio."
 
 const errNoAIKey = "The assistant isn't connected yet: this site has no Gemini key."
+
+// geminiUnwell reports a fault or silence on Google's side, not a refused request.
+func geminiUnwell(err error) bool {
+	var timeout net.Error
+	return strings.HasPrefix(err.Error(), "status 5") || (errors.As(err, &timeout) && timeout.Timeout())
+}
 
 // failureReason says in plain words why Gemini did not answer. The full
 // error goes to the log only.

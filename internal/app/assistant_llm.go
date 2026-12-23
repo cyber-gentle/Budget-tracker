@@ -83,6 +83,7 @@ type geminiProvider struct {
 	apiKey string
 	model  string
 	label  string
+	probe  bool // one short try, for the connection test
 }
 
 func (p geminiProvider) Name() string { return p.label }
@@ -106,19 +107,32 @@ func (p geminiProvider) Run(system string, history []assistantMessage, tools []t
 	}
 	endpoint := fmt.Sprintf("%s/v1beta/models/%s:generateContent", geminiBaseURL, p.model)
 	headers := map[string]string{"x-goog-api-key": p.apiKey}
+	timeout, retries := 30*time.Second, 2
+	if p.probe {
+		timeout, retries = 20*time.Second, 0
+	}
+
+	// Thinking counts towards the output limit. Left alone, Helium thinks at its
+	// "high" level, too slow for a chat. Gemini 2 models reject the setting.
+	config := map[string]any{"maxOutputTokens": 16384}
+	if !strings.HasPrefix(p.model, "gemini-2") {
+		config["thinkingConfig"] = map[string]any{"thinkingLevel": "LOW"}
+	}
 
 	for round := 0; round < assistantMaxToolRounds; round++ {
 		payload := map[string]any{
 			"systemInstruction": map[string]any{"parts": []map[string]string{{"text": system}}},
 			"contents":          contents,
-			"tools":             []map[string]any{{"functionDeclarations": decls}},
-			"generationConfig":  map[string]any{"maxOutputTokens": 4096},
+			"generationConfig":  config,
 		}
-		data, err := postJSON(endpoint, headers, payload, 30*time.Second)
+		if len(decls) > 0 {
+			payload["tools"] = []map[string]any{{"functionDeclarations": decls}}
+		}
+		data, err := postJSON(endpoint, headers, payload, timeout)
 		// Busy for a moment: wait a little longer each time. There is no backup model.
-		for try := 1; try <= 2 && err != nil && strings.HasPrefix(err.Error(), "status 5"); try++ {
+		for try := 1; try <= retries && err != nil && strings.HasPrefix(err.Error(), "status 5"); try++ {
 			time.Sleep(time.Duration(try) * geminiRetryDelay)
-			data, err = postJSON(endpoint, headers, payload, 30*time.Second)
+			data, err = postJSON(endpoint, headers, payload, timeout)
 		}
 		if err != nil {
 			return "", err
