@@ -4,9 +4,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -406,30 +408,41 @@ func TestAssistantPicksOneKey(t *testing.T) {
 	}
 }
 
-func TestAssistantTestTriesTheLighterModel(t *testing.T) {
+func TestAssistantTestFindsTheCause(t *testing.T) {
 	app, token := assistantTestApp(t)
 	old, oldURL := geminiRetryDelay, geminiBaseURL
 	geminiRetryDelay = 0
 	t.Cleanup(func() { geminiRetryDelay, geminiBaseURL = old, oldURL })
 	t.Setenv("GEMINI_API_KEY", "test-gemini-key")
-	lightCalls := 0
+	var otherCalls atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !strings.Contains(r.URL.Path, lightGeminiModel+":") {
+		body, _ := io.ReadAll(r.Body)
+		if strings.Contains(r.URL.Path, otherGeminiModel+":") {
+			otherCalls.Add(1)
+		} else if strings.Contains(string(body), "functionDeclarations") {
 			http.Error(w, "high demand", 503)
 			return
 		}
-		lightCalls++
 		_, _ = w.Write([]byte(geminiTurn(`{"text":"OK"}`)))
 	}))
 	defer srv.Close()
 	geminiBaseURL = srv.URL
 	rec := assistantPost(app, token, "/api/ai/test-key", map[string]string{"provider": "hybrid"})
-	if b := rec.Body.String(); !strings.Contains(b, "too busy") || !strings.Contains(b, "Your key works") || !strings.Contains(b, `"success":false`) || lightCalls != 1 {
-		t.Errorf("test: %s (%d light calls)", b, lightCalls)
+	if b := rec.Body.String(); !strings.Contains(b, "too busy") || !strings.Contains(b, "a short message to "+defaultGeminiModel+" worked.") ||
+		!strings.Contains(b, "A full message to "+otherGeminiModel+" worked.") || !strings.Contains(b, `"success":false`) || otherCalls.Load() != 1 {
+		t.Errorf("test: %s (%d other calls)", b, otherCalls.Load())
 	}
 	rec = assistantPost(app, token, "/api/assistant/chat", map[string]any{"messages": []assistantMessage{user("hi")}})
-	if rec.Code != 502 || lightCalls != 1 {
-		t.Errorf("chat must not switch model: %d %s (%d light calls)", rec.Code, rec.Body, lightCalls)
+	if rec.Code != 502 || otherCalls.Load() != 1 {
+		t.Errorf("chat must not switch model: %d %s (%d other calls)", rec.Code, rec.Body, otherCalls.Load())
+	}
+	slow := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { time.Sleep(200 * time.Millisecond) }))
+	defer slow.Close()
+	if _, err := postJSON(slow.URL, nil, "x", 20*time.Millisecond); err == nil || !geminiUnwell(err) || !strings.Contains(failureReason(err), "too long") {
+		t.Errorf("a real timeout: %v", err)
+	}
+	if geminiUnwell(errors.New("status 429: quota")) {
+		t.Error("a used-up limit should not trigger more requests")
 	}
 	for text, want := range map[string]string{"context deadline exceeded": "too long", `gemini returned no text: finish reason "MAX_TOKENS"`: "without an answer"} {
 		if got := failureReason(errors.New(text)); !strings.Contains(got, want) {
