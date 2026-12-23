@@ -74,3 +74,21 @@ func TestUpdatingSomethingThatIsNotThereFails(t *testing.T) {
 		t.Error("income: no error")
 	}
 }
+
+func TestOneNetWorthRecordADay(t *testing.T) {
+	db := testStore(t)
+	var wg sync.WaitGroup
+	for range 12 {
+		wg.Add(1)
+		go func() { defer wg.Done(); _ = db.RecordNetWorthSnapshot("ada", 100, 0, 100) }()
+	}
+	wg.Wait()
+	if err := db.RecordNetWorthSnapshot("ada", 250, 50, 200); err != nil {
+		t.Fatal(err)
+	}
+	var n int
+	var net float64
+	if err := db.db.QueryRow("SELECT COUNT(*), MIN(net_worth) FROM net_worth_snapshots WHERE username = 'ada'").Scan(&n, &net); err != nil || n != 1 || net != 200 {
+		t.Fatalf("%d records, net %v, %v", n, net, err)
+	}
+}

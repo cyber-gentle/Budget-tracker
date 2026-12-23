@@ -5149,18 +5149,22 @@ func (s *DBStore) GetCustomAssetLiabilities(username string) ([]CustomAssetLiabi
 
 func (s *DBStore) RecordNetWorthSnapshot(username string, totalAssets, totalLiabilities, netWorth float64) error {
 	today := s.now(username).Format("2006-01-02")
-	var existingID int
-	err := s.db.QueryRow("SELECT id FROM net_worth_snapshots WHERE username = ? AND date = ?", username, today).Scan(&existingID)
-	if err == nil && existingID > 0 {
-		_, err = s.db.Exec(
-			"UPDATE net_worth_snapshots SET total_assets = ?, total_liabilities = ?, net_worth = ?, created_at = ? WHERE id = ?",
-			totalAssets, totalLiabilities, netWorth, s.now(username), existingID,
-		)
+	now := s.now(username)
+	res, err := s.db.Exec(
+		"UPDATE net_worth_snapshots SET total_assets = ?, total_liabilities = ?, net_worth = ?, created_at = ? WHERE username = ? AND date = ?",
+		totalAssets, totalLiabilities, netWorth, now, username, today,
+	)
+	if err != nil {
 		return err
 	}
-	_, err = s.db.Exec(
-		"INSERT INTO net_worth_snapshots (username, date, total_assets, total_liabilities, net_worth, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-		username, today, totalAssets, totalLiabilities, netWorth, s.now(username),
+	if n, err := res.RowsAffected(); err != nil || n > 0 {
+		return err
+	}
+	// Checked again in the same statement, so two page loads cannot both add today.
+	_, err = s.db.Exec(`
+		INSERT INTO net_worth_snapshots (username, date, total_assets, total_liabilities, net_worth, created_at)
+		SELECT ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM net_worth_snapshots WHERE username = ? AND date = ?)`,
+		username, today, totalAssets, totalLiabilities, netWorth, now, username, today,
 	)
 	return err
 }
