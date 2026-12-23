@@ -26,12 +26,20 @@
   }
   /* High-emphasis action (mobile hero CTAs) */
   .btn-accent {
-    @apply bg-emerald-500 hover:bg-emerald-400 text-slate-950 dark:bg-emerald-400 dark:hover:bg-emerald-300;
+    @apply bg-emerald-700 hover:bg-emerald-800 text-white dark:bg-emerald-400 dark:hover:bg-emerald-300 dark:text-slate-950;
   }
 
   /* Surfaces */
   .card {
     @apply bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm rounded-2xl;
+  }
+
+  /* Round shortcut: icon over a short label */
+  .quick-action {
+    @apply flex flex-col items-center gap-1.5 rounded-xl py-2 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer transition-colors hover:bg-slate-50 dark:hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60;
+  }
+  .quick-action > span:first-child {
+    @apply w-11 h-11 rounded-full flex items-center justify-center bg-emerald-50 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300;
   }
 
   /* Form fields */
@@ -44,7 +52,7 @@
 
   /* Badges / pills */
   .badge {
-    @apply inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded-full;
+    @apply inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-full;
   }
   .badge-emerald {
     @apply bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20;

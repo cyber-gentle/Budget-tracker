@@ -1551,7 +1551,7 @@ func TestNetWorthAndWealthFlow(t *testing.T) {
 		t.Fatalf("expected 200 OK from GET /net-worth, got %d", recPage.Code)
 	}
 	bodyPage := recPage.Body.String()
-	if !strings.Contains(bodyPage, "Net Worth") || !strings.Contains(bodyPage, "Financial Health") {
+	if !strings.Contains(bodyPage, "Your net worth") || !strings.Contains(bodyPage, "Money health") {
 		t.Fatalf("page body missing expected keywords: %s", bodyPage[:500])
 	}
 
@@ -1778,7 +1778,7 @@ DATE: 2026-10-01`
 	if recPage.Code != http.StatusOK {
 		t.Fatalf("expected 200 OK from GET /receipts, got %d", recPage.Code)
 	}
-	if !strings.Contains(recPage.Body.String(), "Receipt & Document OCR Scanner") {
+	if !strings.Contains(recPage.Body.String(), "Add a receipt") {
 		t.Fatalf("page body missing expected heading")
 	}
 

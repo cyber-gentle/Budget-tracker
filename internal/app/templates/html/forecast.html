@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <title>Cash Flow Forecasting & Runway Predictor — Spendly</title>
+    <title>Forecast — Spendly</title>
     {{template "head-common"}}
     
 
@@ -9,32 +9,22 @@
 
     
     <style>
-        .glass-card {
-            background: rgba(255, 255, 255, 0.7);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-        }
-        .dark .glass-card {
-            background: rgba(15, 23, 42, 0.75);
-        }
         .range-slider::-webkit-slider-thumb {
             -webkit-appearance: none;
             appearance: none;
             width: 18px;
             height: 18px;
             border-radius: 50%;
-            background: #10B981;
+            background: #1F8A5B;
             cursor: pointer;
-            box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
             border: 2px solid #ffffff;
         }
         .range-slider::-moz-range-thumb {
             width: 18px;
             height: 18px;
             border-radius: 50%;
-            background: #10B981;
+            background: #1F8A5B;
             cursor: pointer;
-            box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
             border: 2px solid #ffffff;
         }
     </style>
@@ -47,153 +37,61 @@
     <div class="h-16" aria-hidden="true"></div>
 
     <!-- Main Container -->
-    <main class="flex-1 max-w-[1680px] w-full mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 py-6 sm:py-8 space-y-6 pb-24 lg:pb-8">
+    <main class="flex-1 max-w-[1280px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 pb-24 lg:pb-8">
 
-        <!-- Hero Section -->
-        <div class="relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950 text-white rounded-2xl p-6 sm:p-8 shadow-xl border border-slate-800">
-            <div class="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-                <div class="space-y-2 max-w-2xl">
-                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m3 3 7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/><path d="m13 13 6 6"/></svg>
-                        <span>Predictive Cash Flow & Runway Engine</span>
-                    </div>
-                    <h1 class="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight">Know Exactly Where Your Cash Stands Ahead of Time</h1>
-                    <p class="text-xs sm:text-sm text-slate-300">
-                        Project your liquid cash runway over the next 30, 60, or 90 days. Factor in recurring paydays, upcoming subscription renewals, debt deadlines, and run live "what-if" purchase simulations.
-                    </p>
-                </div>
-                <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
-                    <button type="button" id="btn-open-income-modal" class="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-bold rounded-xl btn-accent transition-all shadow-md shadow-emerald-500/20 cursor-pointer">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
-                        <span>Add Income Stream</span>
-                    </button>
-                    <button type="button" id="btn-scroll-simulator" class="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-bold rounded-xl bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition-all cursor-pointer">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
-                        <span>Run "What-If" Scenario</span>
-                    </button>
-                    <button type="button" id="btn-open-settings" class="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-bold rounded-xl bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition-all cursor-pointer" title="Cash flow settings">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
-                        <span>Settings</span>
-                    </button>
-                </div>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <h1 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Forecast</h1>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">See how long your money could last.</p>
+            </div>
+            <div class="grid grid-cols-2 sm:flex gap-2">
+                <button type="button" id="btn-open-settings" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">Settings</button>
+                <button type="button" id="btn-open-income-modal" class="px-4 py-2.5 btn-primary rounded-xl text-sm font-bold cursor-pointer">Add regular income</button>
             </div>
         </div>
 
-        <!-- 4 Key Metric Stat Cards -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            
-            <!-- Runway Card -->
-            <div class="glass-card rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm relative overflow-hidden">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Cash Runway</span>
-                    <span id="runway-badge" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border border-emerald-300/50 dark:border-emerald-800/60 flex items-center gap-1">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                        <span id="runway-badge-text">{{.Forecast.RunwayBadgeText}}</span>
-                    </span>
+        <!-- Summary -->
+        <section class="bg-emerald-800 dark:bg-emerald-950 dark:border dark:border-emerald-900 text-white rounded-2xl p-4 sm:p-6">
+            <p id="stat-runway-label" class="text-sm text-emerald-100">Your money could last</p>
+            <p id="stat-runway-val" class="font-heading text-3xl sm:text-4xl font-extrabold tracking-tight">{{if eq .Forecast.RunwayDays -1}}You're covered{{else}}{{.Forecast.RunwayDays}} days{{end}}</p>
+            <p id="stat-runway-sub" class="text-sm text-emerald-100 mt-1"></p>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-4">
+                <div class="rounded-xl bg-white/10 px-3 py-2.5 min-w-0">
+                    <p class="text-xs text-emerald-100">Money now</p>
+                    <p id="stat-liquid-cash" class="font-heading text-base sm:text-lg font-bold text-white truncate">{{formatMoney .Forecast.CurrentLiquidCash .Currency}}</p>
                 </div>
-                <div class="mt-3">
-                    <div id="stat-runway-val" class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
-                        {{if eq .Forecast.RunwayDays -1}}Safe / ∞{{else}}{{.Forecast.RunwayDays}} Days{{end}}
-                    </div>
-                    <p id="stat-runway-sub" class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                        {{if eq .Forecast.RunwayDays -1}}Income covers all recurring obligations{{else}}Estimated ~{{printf "%.1f" .Forecast.RunwayMonths}} months of operating runway{{end}}
-                    </p>
+                <div class="rounded-xl bg-white/10 px-3 py-2.5 min-w-0">
+                    <p class="text-xs text-emerald-100"><span id="stat-net-flow-label">Each month</span></p>
+                    <p id="stat-net-flow" class="font-heading text-base sm:text-lg font-bold text-white truncate"></p>
+                </div>
+                <div class="col-span-2 sm:col-span-1 rounded-xl bg-white/10 px-3 py-2.5 min-w-0">
+                    <p class="text-xs text-emerald-100">Lowest point, <span id="stat-lowest-date"></span></p>
+                    <p id="stat-lowest-bal" class="font-heading text-base sm:text-lg font-bold text-white truncate">{{formatMoney .Forecast.LowestProjectedBalance .Currency}}</p>
                 </div>
             </div>
+        </section>
 
-            <!-- Current Liquid Cash -->
-            <div class="glass-card rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Liquid Cash Base</span>
-                    <span class="p-1.5 rounded-xl bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
-                    </span>
-                </div>
-                <div class="mt-3">
-                    <div id="stat-liquid-cash" class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
-                        {{formatMoney .Forecast.CurrentLiquidCash .Currency}}
-                    </div>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                        Available liquid checking & cash wallets
-                    </p>
-                </div>
-            </div>
-
-            <!-- Net Monthly Flow -->
-            <div class="glass-card rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Net Monthly Flow</span>
-                    <span id="stat-net-flow-icon" class="p-1.5 rounded-xl {{if le .Forecast.NetMonthlyBurn 0.0}}bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400{{else}}bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-400{{end}}">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 16 7-7 4 4 7-7"/><path d="M14 6h7v7"/></svg>
-                    </span>
-                </div>
-                <div class="mt-3">
-                    <div id="stat-net-flow" class="font-heading text-2xl sm:text-3xl font-extrabold {{if le .Forecast.NetMonthlyBurn 0.0}}text-emerald-700 dark:text-emerald-400{{else}}text-rose-700 dark:text-rose-400{{end}}">
-                        {{if le .Forecast.NetMonthlyBurn 0.0}}+{{formatMoney .Forecast.NetMonthlySurplus .Currency}}{{else}}-{{formatMoney .Forecast.NetMonthlyBurnAbs .Currency}}{{end}}
-                    </div>
-                    <p id="stat-net-flow-sub" class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                        Recurring income minus bills & daily burn
-                    </p>
-                </div>
-            </div>
-
-            <!-- Safety Buffer & Lowest Dip -->
-            <div class="glass-card rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Lowest Projected Balance</span>
-                    <span id="stat-safety-icon" class="p-1.5 rounded-xl {{if lt .Forecast.LowestProjectedBalance .Forecast.SafetyBuffer}}bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-400{{else}}bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-400{{end}}">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                    </span>
-                </div>
-                <div class="mt-3">
-                    <div id="stat-lowest-bal" class="font-heading text-2xl sm:text-3xl font-extrabold {{if lt .Forecast.LowestProjectedBalance .Forecast.SafetyBuffer}}text-amber-700 dark:text-amber-400{{else}}text-slate-900 dark:text-white{{end}}">
-                        {{formatMoney .Forecast.LowestProjectedBalance .Currency}}
-                    </div>
-                    <p id="stat-lowest-sub" class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                        Safety threshold: {{formatMoney .Forecast.SafetyBuffer .Currency}} (on <span id="stat-lowest-date">{{.Forecast.LowestBalanceDate}}</span>)
-                    </p>
-                </div>
-            </div>
-
-        </div>
+        <div id="danger-alert-banner" role="status" class="hidden p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-sm font-semibold text-amber-900 dark:text-amber-200"><span id="danger-alert-text"></span></div>
 
         <!-- Main Chart & Interactive Forecast Area -->
-        <div class="glass-card rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-md space-y-5">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <section class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-6 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                    <h2 class="font-heading text-lg sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                        <span>Projected Balance Trajectory</span>
-                        <span id="active-scenario-tag" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 border border-amber-300/50">
-                            Simulated Scenario Active
-                        </span>
-                    </h2>
-                    <p class="text-xs text-slate-500 dark:text-slate-400">
-                        Daily cash timeline from <span id="chart-start-date" class="font-semibold text-slate-700 dark:text-slate-300">{{.Forecast.StartingDate}}</span> to <span id="chart-end-date" class="font-semibold text-slate-700 dark:text-slate-300">{{.Forecast.EndingDate}}</span>
-                    </p>
+                    <h2 class="font-heading text-base font-bold text-slate-900 dark:text-white">Your balance, day by day</h2>
+                    <p id="active-scenario-tag" class="hidden text-sm font-semibold text-amber-800 dark:text-amber-300">Showing your "what if" changes</p>
                 </div>
 
                 <!-- Timeframe Selection Tabs -->
                 <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl self-start sm:self-auto">
                     <button type="button" class="btn-timeframe px-3 py-1.5 text-xs font-bold rounded-xl transition-all bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs cursor-pointer" data-days="30">
-                        30 Days
+                        30 days
                     </button>
                     <button type="button" class="btn-timeframe px-3 py-1.5 text-xs font-bold rounded-xl transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer" data-days="60">
-                        60 Days
+                        60 days
                     </button>
                     <button type="button" class="btn-timeframe px-3 py-1.5 text-xs font-bold rounded-xl transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer" data-days="90">
-                        90 Days
+                        90 days
                     </button>
-                </div>
-            </div>
-
-            <!-- Danger Zone Alert (Rendered dynamically if safety breached) -->
-            <div id="danger-alert-banner" class="hidden p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 flex items-start sm:items-center gap-3">
-                <div class="p-2 rounded-xl bg-rose-600 text-white shrink-0">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg>
-                </div>
-                <div class="text-xs space-y-0.5">
-                    <span class="font-bold">Safety Buffer Warning:</span>
-                    <span id="danger-alert-text">Projected balance will breach your safety buffer threshold in 14 days.</span>
                 </div>
             </div>
 
@@ -203,50 +101,33 @@
 
                 <!-- Floating Canvas Hover Tooltip -->
                 <div id="chartTooltip" class="absolute pointer-events-none hidden bg-slate-900/95 dark:bg-slate-800/95 text-white backdrop-blur-md px-3 py-2 rounded-xl text-xs shadow-xl border border-slate-700 z-30 transition-opacity space-y-1 min-w-[130px]">
-                    <div id="tooltipDate" class="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider"></div>
+                    <div id="tooltipDate" class="text-xs text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider"></div>
                     <div id="tooltipBal" class="text-sm font-extrabold text-emerald-400"></div>
-                    <div id="tooltipChange" class="text-[11px] text-slate-300"></div>
-                    <div id="tooltipEvents" class="text-[10px] text-slate-500 dark:text-slate-400 space-y-0.5 border-t border-slate-700/60 pt-1"></div>
+                    <div id="tooltipChange" class="text-xs text-slate-300"></div>
+                    <div id="tooltipEvents" class="text-xs text-slate-500 dark:text-slate-400 space-y-0.5 border-t border-slate-700/60 pt-1"></div>
                 </div>
             </div>
 
             <!-- Chart Legend -->
-            <div class="flex flex-wrap items-center justify-between text-xs text-slate-500 dark:text-slate-400 pt-1 gap-3">
-                <div class="flex items-center gap-4">
-                    <div class="flex items-center gap-1.5">
-                        <span class="w-3 h-1 rounded-full bg-emerald-500"></span>
-                        <span>Projected Balance</span>
-                    </div>
-                    <div class="flex items-center gap-1.5">
-                        <span class="w-3 h-0.5 border-t border-dashed border-amber-500"></span>
-                        <span>Safety Buffer</span>
-                    </div>
-                    <div class="flex items-center gap-1.5">
-                        <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
-                        <span>Danger Point</span>
-                    </div>
-                </div>
-                <div class="text-[11px] text-slate-500 dark:text-slate-400">
-                    Hover/Tap points along the line to inspect daily cash events
-                </div>
+            <div class="flex flex-wrap items-center gap-4 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-1 rounded-full" style="background:#1F8A5B"></span>Balance</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-3 border-t-2 border-dashed border-amber-600"></span>Your safety amount</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#D97706"></span>Lowest point</span>
             </div>
-        </div>
+        </section>
 
         <!-- 2 Columns: "What-If" Interactive Simulator & Timeline Feed -->
         <div id="simulator-section" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
             <!-- "What-If" Scenario Simulator (5 Cols on LG) -->
             <div class="lg:col-span-5 space-y-5">
-                <div class="glass-card rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-md space-y-5">
+                <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-6 space-y-5">
                     <div class="flex items-center justify-between">
                         <div>
-                            <h3 class="font-heading text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                                <span>"What-If" Scenario Simulator</span>
-                                <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400">Live</span>
-                            </h3>
-                            <p class="text-xs text-slate-500 dark:text-slate-400">Test hypothetical spending & income shifts in real time</p>
+                            <h2 class="font-heading text-base font-bold text-slate-900 dark:text-white">What if…</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Try a change and watch the chart. Nothing is saved.</p>
                         </div>
-                        <button type="button" id="btn-reset-simulator" class="tap-target text-xs font-semibold text-slate-500 hover:text-rose-700 dark:text-slate-400 dark:hover:text-rose-400 transition-colors cursor-pointer" title="Reset to live defaults">
+                        <button type="button" id="btn-reset-simulator" class="tap-target text-xs font-semibold text-slate-500 hover:text-rose-700 dark:text-slate-400 dark:hover:text-rose-400 transition-colors cursor-pointer" title="Clear your changes">
                             Reset
                         </button>
                     </div>
@@ -254,56 +135,56 @@
                     <!-- Slider 1: Discretionary Spend Modifier -->
                     <div class="space-y-2 bg-slate-50/70 dark:bg-slate-900/60 p-4 rounded-2xl border border-slate-100 dark:border-slate-800">
                         <div class="flex items-center justify-between text-xs">
-                            <span class="font-bold text-slate-700 dark:text-slate-300">Discretionary Spending</span>
-                            <span id="slider-spend-val" class="font-heading font-extrabold text-emerald-700 dark:text-emerald-400 text-sm">Baseline (0%)</span>
+                            <span class="font-bold text-slate-700 dark:text-slate-300">I spend more or less</span>
+                            <span id="slider-spend-val" class="font-heading font-extrabold text-slate-700 dark:text-slate-300 text-sm">As now</span>
                         </div>
-                        <input type="range" id="slider-discretionary" aria-label="Change in discretionary spending (%)" min="-50" max="100" step="5" value="0" class="range-slider w-full appearance-none cursor-pointer">
-                        <div class="flex justify-between text-[10px] text-slate-500 dark:text-slate-400 font-medium">
-                            <span>-50% (Extreme Thrift)</span>
-                            <span>Normal (0%)</span>
-                            <span>+100% (High Spend)</span>
+                        <input type="range" id="slider-discretionary" aria-label="Change in everyday spending (%)" min="-50" max="50" step="5" value="0" class="range-slider w-full appearance-none cursor-pointer">
+                        <div class="flex justify-between text-xs text-slate-500 dark:text-slate-400 font-medium">
+                            <span>50% less</span>
+                            <span>As now</span>
+                            <span>50% more</span>
                         </div>
                     </div>
 
                     <!-- Slider 2: Monthly Income Adjustment -->
                     <div class="space-y-2 bg-slate-50/70 dark:bg-slate-900/60 p-4 rounded-2xl border border-slate-100 dark:border-slate-800">
                         <div class="flex items-center justify-between text-xs">
-                            <span class="font-bold text-slate-700 dark:text-slate-300">Income Adjustment (Monthly)</span>
-                            <span id="slider-income-val" class="font-heading font-extrabold text-slate-700 dark:text-slate-300 text-sm">{{.Currency}}0</span>
+                            <span class="font-bold text-slate-700 dark:text-slate-300">I earn more or less each month</span>
+                            <span id="slider-income-val" class="font-heading font-extrabold text-slate-700 dark:text-slate-300 text-sm">As now</span>
                         </div>
                         <input type="range" id="slider-income" aria-label="Change in monthly income" min="-5000" max="5000" step="100" value="0" class="range-slider w-full appearance-none cursor-pointer">
-                        <div class="flex justify-between text-[10px] text-slate-500 dark:text-slate-400 font-medium">
-                            <span>-{{.Currency}}5,000 (Job Loss)</span>
-                            <span>{{.Currency}}0</span>
-                            <span>+{{.Currency}}5,000 (Promotion)</span>
+                        <div class="flex justify-between text-xs text-slate-500 dark:text-slate-400 font-medium">
+                            <span id="income-min"></span>
+                            <span>As now</span>
+                            <span id="income-max"></span>
                         </div>
                     </div>
 
                     <!-- Planned Major Purchase Input -->
                     <div class="space-y-3 bg-slate-50/70 dark:bg-slate-900/60 p-4 rounded-2xl border border-slate-100 dark:border-slate-800">
-                        <span class="block text-xs font-bold text-slate-700 dark:text-slate-300">Simulate Major One-Off Purchase</span>
+                        <span class="block text-xs font-bold text-slate-700 dark:text-slate-300">I buy something big</span>
                         <div class="grid grid-cols-2 gap-2">
                             <div>
-                                <label class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Expense Amount</label>
+                                <label for="input-planned-amt" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Amount</label>
                                 <div class="relative">
                                     <span class="absolute left-3 top-2.5 text-xs text-slate-500 dark:text-slate-400">{{.Currency}}</span>
                                     <input type="text" inputmode="decimal" id="input-planned-amt" placeholder="0" class="w-full pl-7 pr-3 py-2 text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-500 font-bold">
                                 </div>
                             </div>
                             <div>
-                                <label for="input-planned-date" class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Target Date</label>
+                                <label for="input-planned-date" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">When</label>
                                 <input type="date" id="input-planned-date" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-500 font-semibold">
                             </div>
                         </div>
-                        <input type="text" id="input-planned-title" placeholder="Purchase title (e.g. Vacation, MacBook, Car fix)" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-500">
+                        <input type="text" id="input-planned-title" placeholder="What is it? e.g. New phone" aria-label="What you would buy" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-500">
                     </div>
 
                     <!-- Subscription Cut Simulator -->
                     {{if .Subscriptions}}
                     <div class="space-y-3 bg-slate-50/70 dark:bg-slate-900/60 p-4 rounded-2xl border border-slate-100 dark:border-slate-800">
                         <div class="flex items-center justify-between text-xs">
-                            <span class="font-bold text-slate-700 dark:text-slate-300">Test Cancelling Subscriptions</span>
-                            <span class="text-[10px] text-slate-500 dark:text-slate-400">Toggle off to see runway gain</span>
+                            <span class="font-bold text-slate-700 dark:text-slate-300">I cancel a bill</span>
+                            <span class="text-xs text-slate-500 dark:text-slate-400">Untick to try it</span>
                         </div>
                         <div class="space-y-2 max-h-40 overflow-y-auto no-scrollbar pr-1">
                             {{range .Subscriptions}}
@@ -313,7 +194,7 @@
                                     <input type="checkbox" class="sub-toggle-checkbox w-4 h-4 rounded text-emerald-700 dark:text-emerald-400 focus:ring-emerald-500" value="{{.ID}}" checked>
                                     <div class="text-xs">
                                         <div class="font-bold text-slate-800 dark:text-slate-200">{{.Name}}</div>
-                                        <div class="text-[10px] text-slate-500 dark:text-slate-400 capitalize">{{.BillingCycle}}</div>
+                                        <div class="text-xs text-slate-500 dark:text-slate-400 capitalize">{{.BillingCycle}}</div>
                                     </div>
                                 </div>
                                 <span class="text-xs font-bold text-slate-700 dark:text-slate-300">{{formatMoney .Amount $.Currency}}</span>
@@ -329,16 +210,10 @@
 
             <!-- Timeline Feed of Upcoming Cash Flow Events (7 Cols on LG) -->
             <div class="lg:col-span-7 space-y-5">
-                <div class="glass-card rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-md space-y-4">
+                <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-6 space-y-4">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
-                            <h3 class="font-heading text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                                <span>Upcoming Cash Flow Events</span>
-                                <span id="events-count-badge" class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
-                                    {{len .Forecast.UpcomingEvents}} Events
-                                </span>
-                            </h3>
-                            <p class="text-xs text-slate-500 dark:text-slate-400">Chronological schedule of paydays, bills & loan payments</p>
+                            <h2 class="font-heading text-base font-bold text-slate-900 dark:text-white">Coming up</h2>
                         </div>
 
                         <!-- Filter Tabs -->
@@ -346,66 +221,25 @@
                             <button type="button" class="btn-event-filter px-2.5 py-1 rounded-xl bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs cursor-pointer" data-filter="all">
                                 All
                             </button>
-                            <button type="button" class="btn-event-filter px-2.5 py-1 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer" data-filter="income">
-                                Inflows
-                            </button>
-                            <button type="button" class="btn-event-filter px-2.5 py-1 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer" data-filter="outflow">
-                                Outflows
-                            </button>
+                            <button type="button" class="btn-event-filter px-2.5 py-1 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer" data-filter="income">Money in</button>
+                            <button type="button" class="btn-event-filter px-2.5 py-1 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer" data-filter="outflow">Money out</button>
                         </div>
                     </div>
 
                     <!-- Events Timeline Feed Container -->
                     <div id="events-timeline-container" class="space-y-2.5 max-h-[500px] overflow-y-auto pr-1 no-scrollbar">
-                        {{if .Forecast.UpcomingEvents}}
-                        {{range .Forecast.UpcomingEvents}}
-                        <div class="event-feed-card flex items-center justify-between p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 transition-all shadow-xs" data-type="{{.Type}}">
-                            <div class="flex items-center gap-3">
-                                <div class="w-10 h-10 rounded-xl flex items-center justify-center text-sm font-bold {{if or (eq .Type "income") (eq .Type "debt_collection")}}bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400{{else if eq .Type "planned_expense"}}bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400{{else}}bg-purple-50 dark:bg-purple-950/60 text-purple-600{{end}}">
-                                    {{if or (eq .Type "income") (eq .Type "debt_collection")}}&uarr;{{else}}&darr;{{end}}
-                                </div>
-                                <div class="space-y-0.5">
-                                    <div class="text-xs font-bold text-slate-900 dark:text-white">{{.Title}}</div>
-                                    <div class="flex items-center gap-2 text-[10px] text-slate-500 dark:text-slate-400">
-                                        <span class="font-semibold text-slate-600 dark:text-slate-400">{{.DisplayDate}}</span>
-                                        <span>•</span>
-                                        <span class="capitalize">{{.Category}}</span>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="text-right">
-                                <div class="text-xs font-heading font-extrabold {{if or (eq .Type "income") (eq .Type "debt_collection")}}text-emerald-700 dark:text-emerald-400{{else}}text-rose-700 dark:text-rose-400{{end}}">
-                                    {{if or (eq .Type "income") (eq .Type "debt_collection")}}+{{else}}-{{end}}{{formatMoney .Amount $.Currency}}
-                                </div>
-                                <span class="text-[9px] uppercase tracking-wider font-bold px-1.5 py-0.5 rounded-md {{if or (eq .Type "income") (eq .Type "debt_collection")}}bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400{{else}}bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300{{end}}">
-                                    {{.Type}}
-                                </span>
-                            </div>
-                        </div>
-                        {{end}}
-                        {{else}}
-                        <div class="text-center py-12 text-slate-500 dark:text-slate-400 text-xs">
-                            No upcoming scheduled events found for this timeframe. Add recurring income or subscriptions!
-                        </div>
-                        {{end}}
+                        
                     </div>
                 </div>
 
                 <!-- Active Recurring Income Streams Management Section -->
-                <div class="glass-card rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-md space-y-4">
+                <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-6 space-y-4">
                     <div class="flex items-center justify-between">
                         <div>
-                            <h3 class="font-heading text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                                <span>Recurring Incomes</span>
-                                <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-50 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-400">
-                                    {{len .Incomes}} Active
-                                </span>
-                            </h3>
-                            <p class="text-xs text-slate-500 dark:text-slate-400">Primary salaries, freelance retainers, and scheduled deposits</p>
+                            <h2 class="font-heading text-base font-bold text-slate-900 dark:text-white">Regular income</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Salary or any money you get on a schedule</p>
                         </div>
-                        <button type="button" id="btn-card-add-income" class="px-3 py-1.5 text-xs font-bold rounded-xl btn-primary transition-colors cursor-pointer">
-                            + Add
-                        </button>
+                        <button type="button" id="btn-card-add-income" class="px-3 py-1.5 text-xs font-bold rounded-xl btn-primary transition-colors cursor-pointer">Add</button>
                     </div>
 
                     <div id="incomes-list-container" class="space-y-2">
@@ -413,13 +247,10 @@
                         {{range .Incomes}}
                         <div class="flex items-center justify-between p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800" data-income-id="{{.ID}}">
                             <div class="flex items-center gap-3">
-                                <div class="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-950 flex items-center justify-center text-sm text-emerald-700 dark:text-emerald-400">
-
-                                </div>
                                 <div>
                                     <div class="text-xs font-bold text-slate-800 dark:text-slate-200">{{.Name}}</div>
-                                    <div class="text-[10px] text-slate-500 dark:text-slate-400 capitalize">
-                                        {{.Frequency}} • Next: {{.NextPayFmt}}
+                                    <div class="text-xs text-slate-500 dark:text-slate-400 capitalize">
+                                        {{if eq .Frequency "biweekly"}}Every 2 weeks{{else if eq .Frequency "semi_monthly"}}Twice a month{{else}}{{.Frequency}}{{end}}, next {{.NextPayFmt}}
                                     </div>
                                 </div>
                             </div>
@@ -427,7 +258,7 @@
                                 <span class="text-xs font-heading font-extrabold text-emerald-700 dark:text-emerald-400">
                                     {{formatMoney .Amount $.Currency}}
                                 </span>
-                                <button type="button" class="btn-delete-income text-slate-500 dark:text-slate-400 hover:text-rose-700 transition-colors p-1 cursor-pointer" data-id="{{.ID}}" title="Delete income stream">
+                                <button type="button" class="btn-delete-income text-slate-500 dark:text-slate-400 hover:text-rose-700 transition-colors p-1 cursor-pointer" data-id="{{.ID}}" title="Delete" aria-label="Delete {{.Name}}">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
                                 </button>
                             </div>
@@ -435,9 +266,9 @@
                         {{end}}
                         {{else}}
                         <div class="p-4 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 text-center text-xs text-slate-500 dark:text-slate-400 space-y-1">
-                            <p>No recurring incomes configured yet.</p>
+                            <p>No regular income yet, so the forecast only counts spending.</p>
                             <button type="button" class="btn-trigger-add-income text-emerald-700 dark:text-emerald-400 font-bold hover:underline cursor-pointer">
-                                Add your primary salary or retainer
+                                Add your salary
                             </button>
                         </div>
                         {{end}}
@@ -455,57 +286,54 @@
         <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden p-6 space-y-5">
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950 flex items-center justify-center text-emerald-700 dark:text-emerald-400 text-lg">
-
-                    </div>
                     <div>
-                        <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">Add Recurring Income</h3>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Schedule automatic paydays in your cash forecast</p>
+                        <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">Add regular income</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Used only to work out your forecast</p>
                     </div>
                 </div>
-                <button type="button" class="btn-close-income-modal p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer">
+                <button aria-label="Close" type="button" class="btn-close-income-modal p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                 </button>
             </div>
 
             <form id="form-income" class="space-y-4">
                 <div>
-                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Income Stream Title *</label>
-                    <input type="text" id="inc-name" required placeholder="e.g. Primary Job Salary, Freelance Retainer" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-500 font-semibold">
+                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Name</label>
+                    <input type="text" id="inc-name" required placeholder="e.g. Salary" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-500 font-semibold">
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Amount *</label>
+                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Amount</label>
                         <div class="relative">
                             <span class="absolute left-3 top-2.5 text-xs text-slate-500 dark:text-slate-400">{{.Currency}}</span>
-                            <input type="text" inputmode="decimal" id="inc-amount" required placeholder="4,500" class="w-full pl-7 pr-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-500 font-bold">
+                            <input type="text" inputmode="decimal" id="inc-amount" required placeholder="0" class="w-full pl-7 pr-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-500 font-bold">
                         </div>
                     </div>
                     <div>
-                        <label for="inc-frequency" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Frequency *</label>
+                        <label for="inc-frequency" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">How often</label>
                         <select id="inc-frequency" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-500 font-semibold">
                             <option value="monthly">Monthly</option>
-                            <option value="biweekly">Bi-Weekly (Every 2 Wks)</option>
+                            <option value="biweekly">Every 2 weeks</option>
                             <option value="weekly">Weekly</option>
-                            <option value="semi_monthly">Twice a Month (1st & 15th)</option>
+                            <option value="semi_monthly">Twice a month (1st and 15th)</option>
                         </select>
                     </div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Next Payday Date *</label>
+                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Next payday</label>
                         <input type="date" id="inc-next-date" required class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-500 font-semibold">
                     </div>
                     <div>
                         <label for="inc-category" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Category</label>
                         <select id="inc-category" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-500 font-semibold">
-                            <option value="salary">Salary / Wages</option>
-                            <option value="freelance">Freelance / Consulting</option>
-                            <option value="dividends">Dividends / Investments</option>
-                            <option value="rental">Rental Income</option>
-                            <option value="other">Other Inflow</option>
+                            <option value="salary">Salary</option>
+                            <option value="freelance">Freelance</option>
+                            <option value="dividends">Investments</option>
+                            <option value="rental">Rent</option>
+                            <option value="other">Other</option>
                         </select>
                     </div>
                 </div>
@@ -514,9 +342,7 @@
                     <button type="button" class="btn-close-income-modal px-4 py-2 text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl cursor-pointer">
                         Cancel
                     </button>
-                    <button type="submit" class="px-5 py-2 text-xs font-bold text-slate-950 bg-emerald-500 hover:bg-emerald-400 rounded-xl shadow-md shadow-emerald-500/20 cursor-pointer">
-                        Save Income Stream
-                    </button>
+                    <button type="submit" class="px-5 py-2 text-xs font-bold btn-primary rounded-xl cursor-pointer">Save</button>
                 </div>
             </form>
         </div>
@@ -527,39 +353,36 @@
         <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden p-6 space-y-5">
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-blue-100 dark:bg-blue-950 flex items-center justify-center text-blue-600 text-lg">
-
-                    </div>
                     <div>
-                        <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">Cash Flow Settings</h3>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Configure safety buffers & daily burn baseline</p>
+                        <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">Forecast settings</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Used only to work out your forecast</p>
                     </div>
                 </div>
-                <button type="button" id="btn-close-settings-modal" class="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer">
+                <button aria-label="Close" type="button" id="btn-close-settings-modal" class="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                 </button>
             </div>
 
             <form id="form-settings" class="space-y-4">
                 <div>
-                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Minimum Safety Buffer (Threshold)</label>
+                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Safety amount</label>
                     <div class="relative">
                         <span class="absolute left-3 top-2.5 text-xs text-slate-500 dark:text-slate-400">{{.Currency}}</span>
                         <input type="text" inputmode="decimal" id="setting-safety" value="{{formatAmount .Settings.SafetyBuffer}}" class="w-full pl-7 pr-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-500 font-bold">
                     </div>
-                    <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
-                        You'll receive a danger warning if your projected balance breaches this emergency reserve.
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                        We warn you if your balance could drop below this.
                     </p>
                 </div>
 
                 <div>
-                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Custom Daily Discretionary Burn (Optional)</label>
+                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Everyday spending per day (optional)</label>
                     <div class="relative">
                         <span class="absolute left-3 top-2.5 text-xs text-slate-500 dark:text-slate-400">{{.Currency}}</span>
-                        <input type="text" inputmode="decimal" id="setting-daily-burn" value="{{if gt .Settings.DiscretionaryDailyBurn 0.0}}{{formatAmount .Settings.DiscretionaryDailyBurn}}{{end}}" placeholder="0 (Auto calculate from past 30 days)" class="w-full pl-7 pr-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-500 font-bold">
+                        <input type="text" inputmode="decimal" id="setting-daily-burn" value="{{if gt .Settings.DiscretionaryDailyBurn 0.0}}{{formatAmount .Settings.DiscretionaryDailyBurn}}{{end}}" placeholder="Work it out for me" class="w-full pl-7 pr-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-500 font-bold">
                     </div>
-                    <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
-                        Leave at 0 to automatically extrapolate from your past 30-day non-recurring transaction history.
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                        Leave empty to use your average from the last 30 days.
                     </p>
                 </div>
 
@@ -567,9 +390,7 @@
                     <button type="button" id="btn-cancel-settings" class="px-4 py-2 text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl cursor-pointer">
                         Cancel
                     </button>
-                    <button type="submit" class="px-5 py-2 text-xs font-bold btn-primary rounded-xl shadow-md cursor-pointer">
-                        Save Settings
-                    </button>
+                    <button type="submit" class="px-5 py-2 text-xs font-bold btn-primary rounded-xl shadow-md cursor-pointer">Save</button>
                 </div>
             </form>
         </div>
@@ -596,6 +417,7 @@
         let currencySymbol = {{if .Currency}}"{{.Currency}}"{{else}}"₦"{{end}};
         let currentForecast = null;
         let simulationDebounceTimer = null;
+        let eventFilter = 'all';
 
         // Toast: shared showToast(msg, type) from js/layout.js
 
@@ -603,7 +425,7 @@
         const today = new Date();
         const tomorrow = new Date(today);
         tomorrow.setDate(tomorrow.getDate() + 1);
-        const tomorrowStr = tomorrow.toISOString().split('T')[0];
+        const tomorrowStr = tomorrow.toLocaleDateString('en-CA');
         const nextPayInput = document.getElementById('inc-next-date');
         if (nextPayInput) nextPayInput.value = tomorrowStr;
         const plannedDateInput = document.getElementById('input-planned-date');
@@ -684,7 +506,7 @@
             const safetyY = getY(forecast.safety_buffer);
             ctx.beginPath();
             ctx.setLineDash([4, 4]);
-            ctx.strokeStyle = '#F59E0B';
+            ctx.strokeStyle = '#B45309';
             ctx.lineWidth = 1.5;
             ctx.moveTo(padding.left, safetyY);
             ctx.lineTo(width - padding.right, safetyY);
@@ -692,9 +514,10 @@
             ctx.setLineDash([]);
 
             // Label safety buffer
-            ctx.fillStyle = '#F59E0B';
+            ctx.fillStyle = '#B45309';
             ctx.font = '10px Inter, sans-serif';
-            ctx.fillText(`Safety ${currencySymbol}${Math.round(forecast.safety_buffer).toLocaleString('en-US')}`, width - padding.right - 95, safetyY - 5);
+            ctx.textAlign = 'right';
+            ctx.fillText(`Safety ${currencySymbol}${Math.round(forecast.safety_buffer).toLocaleString('en-US')}`, width - padding.right, safetyY - 5);
 
             // Compute Points
             chartPoints = [];
@@ -711,8 +534,8 @@
                 grad.addColorStop(0, 'rgba(239, 68, 68, 0.35)');
                 grad.addColorStop(1, isDark ? 'rgba(239, 68, 68, 0.0)' : 'rgba(239, 68, 68, 0.02)');
             } else {
-                grad.addColorStop(0, 'rgba(16, 185, 129, 0.35)');
-                grad.addColorStop(1, isDark ? 'rgba(16, 185, 129, 0.0)' : 'rgba(16, 185, 129, 0.02)');
+                grad.addColorStop(0, 'rgba(31, 138, 91, 0.35)');
+                grad.addColorStop(1, isDark ? 'rgba(31, 138, 91, 0.0)' : 'rgba(31, 138, 91, 0.02)');
             }
 
             ctx.beginPath();
@@ -738,7 +561,7 @@
                 ctx.quadraticCurveTo(chartPoints[i].x, chartPoints[i].y, xc, yc);
             }
             ctx.lineTo(chartPoints[chartPoints.length - 1].x, chartPoints[chartPoints.length - 1].y);
-            ctx.strokeStyle = (forecast.lowest_projected_balance < forecast.safety_buffer) ? '#EF4444' : '#10B981';
+            ctx.strokeStyle = (forecast.lowest_projected_balance < forecast.safety_buffer) ? '#EF4444' : '#1F8A5B';
             ctx.lineWidth = 2.5;
             ctx.stroke();
 
@@ -747,7 +570,7 @@
                 if (p.day.is_danger_lowest) {
                     ctx.beginPath();
                     ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
-                    ctx.fillStyle = '#EF4444';
+                    ctx.fillStyle = '#D97706';
                     ctx.fill();
                     ctx.lineWidth = 2;
                     ctx.strokeStyle = '#FFFFFF';
@@ -755,7 +578,7 @@
                 } else if (p.day.events && p.day.events.length > 0) {
                     ctx.beginPath();
                     ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
-                    ctx.fillStyle = p.day.events.some(e => e.type === 'income') ? '#10B981' : '#8B5CF6';
+                    ctx.fillStyle = p.day.events.some(e => e.type === 'income') ? '#1F8A5B' : '#64748B';
                     ctx.fill();
                 }
             });
@@ -792,8 +615,8 @@
                 document.getElementById('tooltipDate').textContent = `${d.display_date} (${d.day_of_week})`;
                 document.getElementById('tooltipBal').textContent = `${currencySymbol}${d.closing_balance.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
                 
-                const netSign = d.net_change >= 0 ? '+' : '';
-                document.getElementById('tooltipChange').textContent = `Day Net: ${netSign}${currencySymbol}${Math.abs(d.net_change).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+                const netSign = d.net_change >= 0 ? '+' : '-';
+                document.getElementById('tooltipChange').textContent = `That day: ${netSign}${currencySymbol}${Math.abs(d.net_change).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
 
                 const evsDiv = document.getElementById('tooltipEvents');
                 if (d.events && d.events.length > 0) {
@@ -802,7 +625,7 @@
                     `).join('');
                     evsDiv.classList.remove('hidden');
                 } else {
-                    evsDiv.innerHTML = '<span class="text-slate-500 dark:text-slate-400">Regular daily spend</span>';
+                    evsDiv.innerHTML = '<span class="text-slate-500 dark:text-slate-400">Everyday spending</span>';
                     evsDiv.classList.remove('hidden');
                 }
 
@@ -824,7 +647,7 @@
 
         function fmtMoney(amount) {
             if (amount === null || amount === undefined || isNaN(Number(amount))) return currencySymbol + '0';
-            const n = Number(amount);
+            const n = Math.round(Number(amount) * 100) / 100;
             const isNeg = n < 0;
             const absVal = Math.abs(n);
             const hasDecimals = (absVal % 1) !== 0;
@@ -851,78 +674,37 @@
             });
         }
 
+        // "2026-12-23" to "23 Dec", without time zone shifts
+        function shortDate(ymd) {
+            const [y, m, d] = String(ymd || '').split('-').map(Number);
+            return d ? new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
+        }
+
         // ─── UI Refresh & Sync Engine ──────────────────────────────────────────
         function updateUI(forecast) {
             currentForecast = forecast;
             currencySymbol = forecast.currency || currencySymbol;
 
-            // Stat 1: Runway
-            const statRunwayVal = document.getElementById('stat-runway-val');
-            const statRunwaySub = document.getElementById('stat-runway-sub');
-            const runwayBadgeText = document.getElementById('runway-badge-text');
-            const runwayBadge = document.getElementById('runway-badge');
+            const covered = forecast.runway_days === -1;
+            const months = forecast.runway_days / 30;
+            document.getElementById('stat-runway-label').textContent = covered ? 'Your regular income' : 'Your money could last';
+            document.getElementById('stat-runway-val').textContent = covered ? "You're covered" : `${forecast.runway_days} day${forecast.runway_days === 1 ? '' : 's'}`;
+            document.getElementById('stat-runway-sub').textContent = covered
+                ? 'It is enough for your bills and everyday spending.'
+                : (months >= 2 ? `About ${Math.round(months)} months, if you keep spending like now.` : 'If you keep spending like now.');
 
-            if (forecast.runway_days === -1) {
-                statRunwayVal.textContent = 'Safe / ∞';
-                statRunwaySub.textContent = 'Income covers all recurring obligations';
-                runwayBadge.className = 'px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border border-emerald-300/50 flex items-center gap-1';
-            } else {
-                statRunwayVal.textContent = `${forecast.runway_days} Days`;
-                statRunwaySub.textContent = `Estimated ~${forecast.runway_months.toFixed(1)} months operating runway`;
-                if (forecast.runway_days < 30) {
-                    runwayBadge.className = 'px-2 py-0.5 text-[11px] font-bold rounded-full bg-rose-100 dark:bg-rose-950/80 text-rose-700 dark:text-rose-300 border border-rose-300/50 flex items-center gap-1';
-                } else if (forecast.runway_days < 90) {
-                    runwayBadge.className = 'px-2 py-0.5 text-[11px] font-bold rounded-full bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 border border-amber-300/50 flex items-center gap-1';
-                } else {
-                    runwayBadge.className = 'px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-100 dark:bg-blue-950/80 text-blue-700 dark:text-blue-300 border border-blue-300/50 flex items-center gap-1';
-                }
-            }
-            runwayBadgeText.textContent = forecast.runway_badge_text;
-
-            // Stat 2: Liquid Cash
             document.getElementById('stat-liquid-cash').textContent = fmtMoney(forecast.current_liquid_cash);
+            document.getElementById('stat-net-flow-label').textContent = forecast.net_monthly_burn <= 0 ? 'Left over each month' : 'Short each month';
+            document.getElementById('stat-net-flow').textContent = fmtMoney(Math.abs(forecast.net_monthly_burn));
+            document.getElementById('stat-lowest-bal').textContent = fmtMoney(forecast.lowest_projected_balance);
+            document.getElementById('stat-lowest-date').textContent = shortDate(forecast.lowest_balance_date);
 
-            // Stat 3: Net Monthly Flow
-            const statNet = document.getElementById('stat-net-flow');
-            const statNetIcon = document.getElementById('stat-net-flow-icon');
-            if (forecast.net_monthly_burn <= 0) {
-                const surplus = Math.abs(forecast.net_monthly_burn);
-                statNet.textContent = `+${fmtMoney(surplus)}`;
-                statNet.className = 'font-heading text-2xl sm:text-3xl font-extrabold text-emerald-700 dark:text-emerald-400';
-                statNetIcon.className = 'p-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400';
-            } else {
-                statNet.textContent = `-${fmtMoney(forecast.net_monthly_burn)}`;
-                statNet.className = 'font-heading text-2xl sm:text-3xl font-extrabold text-rose-700 dark:text-rose-400';
-                statNetIcon.className = 'p-1.5 rounded-xl bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-400';
-            }
-
-            // Stat 4: Lowest projected dip
-            const statLowest = document.getElementById('stat-lowest-bal');
-            statLowest.textContent = fmtMoney(forecast.lowest_projected_balance);
-            document.getElementById('stat-lowest-date').textContent = forecast.lowest_balance_date;
-            const statLowestSub = document.getElementById('stat-lowest-sub');
-            if (statLowestSub) {
-                statLowestSub.innerHTML = `Safety threshold: ${fmtMoney(forecast.safety_buffer)} (on <span id="stat-lowest-date">${forecast.lowest_balance_date}</span>)`;
-            }
-            if (forecast.lowest_projected_balance < forecast.safety_buffer) {
-                statLowest.className = 'font-heading text-2xl sm:text-3xl font-extrabold text-rose-700 dark:text-rose-400';
-            } else {
-                statLowest.className = 'font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white';
-            }
-
-            // Danger Alert Banner
-            const dangerBanner = document.getElementById('danger-alert-banner');
-            const dangerText = document.getElementById('danger-alert-text');
-            if (forecast.days_until_safety_breach !== -1) {
-                dangerText.textContent = `Projected balance breaches your safety buffer (${fmtMoney(forecast.safety_buffer)}) in ${forecast.days_until_safety_breach} days (on ${forecast.lowest_balance_date}).`;
-                dangerBanner.classList.remove('hidden');
-            } else {
-                dangerBanner.classList.add('hidden');
-            }
-
-            // Date bounds
-            document.getElementById('chart-start-date').textContent = forecast.starting_date;
-            document.getElementById('chart-end-date').textContent = forecast.ending_date;
+            const breach = forecast.days_until_safety_breach;
+            const buffer = fmtMoney(forecast.safety_buffer);
+            document.getElementById('danger-alert-text').textContent = breach <= 0
+                ? `Your balance is below your safety amount of ${buffer}.`
+                : `Your balance could drop below your safety amount of ${buffer} in ${breach} day${breach === 1 ? '' : 's'}.`;
+            document.getElementById('danger-alert-banner').classList.toggle('hidden', breach === -1);
 
             // Render Events Feed
             renderEventsFeed(forecast.upcoming_events);
@@ -931,15 +713,14 @@
             drawChart(forecast);
         }
 
+        const EVENT_NAMES = { income: 'Income', subscription: 'Bill', debt_payment: 'You pay back', debt_collection: 'Owed to you', planned_expense: 'What if' };
         function renderEventsFeed(events) {
             const container = document.getElementById('events-timeline-container');
-            const countBadge = document.getElementById('events-count-badge');
-            countBadge.textContent = `${events ? events.length : 0} Events`;
 
             if (!events || !events.length) {
                 container.innerHTML = `
                     <div class="text-center py-12 text-slate-500 dark:text-slate-400 text-xs">
-                        No upcoming scheduled events found for this timeframe.
+                        No bills or income coming up in this period.
                     </div>
                 `;
                 return;
@@ -947,9 +728,8 @@
 
             container.innerHTML = events.map(ev => {
                 const isInflow = (ev.type === 'income' || ev.type === 'debt_collection');
-                const isPlanned = (ev.type === 'planned_expense');
-                const iconBg = isInflow ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400' : (isPlanned ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400' : 'bg-purple-50 dark:bg-purple-950/60 text-purple-600');
-                const amtColor = isInflow ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400';
+                const amtColor = isInflow ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-900 dark:text-white';
+                const iconBg = 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
                 const sign = isInflow ? '+' : '-';
 
                 return `
@@ -960,10 +740,10 @@
                             </div>
                             <div class="space-y-0.5">
                                 <div class="text-xs font-bold text-slate-900 dark:text-white">${esc(ev.title)}</div>
-                                <div class="flex items-center gap-2 text-[10px] text-slate-500 dark:text-slate-400">
+                                <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                                     <span class="font-semibold text-slate-600 dark:text-slate-400">${ev.display_date}</span>
                                     <span>•</span>
-                                    <span class="capitalize">${esc(ev.category)}</span>
+                                    <span class="capitalize">${esc(EVENT_NAMES[ev.type] || ev.category)}</span>
                                 </div>
                             </div>
                         </div>
@@ -971,13 +751,11 @@
                             <div class="text-xs font-heading font-extrabold ${amtColor}">
                                 ${sign}${fmtMoney(ev.amount)}
                             </div>
-                            <span class="text-[9px] uppercase tracking-wider font-bold px-1.5 py-0.5 rounded-md ${isInflow ? 'bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">
-                                ${ev.type.replace('_', ' ')}
-                            </span>
                         </div>
                     </div>
                 `;
             }).join('');
+            applyEventFilter();
         }
 
         // ─── Fetch Forecast & Simulation API ───────────────────────────────────
@@ -989,6 +767,7 @@
                 updateUI(data);
             } catch (e) {
                 console.error(e);
+                showToast('Could not load your forecast. Check your connection.', 'error');
             }
         }
 
@@ -1033,6 +812,7 @@
                 updateUI(data);
             } catch (e) {
                 console.error(e);
+                showToast('Could not update the forecast. Check your connection.', 'error');
             }
         }
 
@@ -1059,31 +839,42 @@
         sliderDisc.addEventListener('input', () => {
             const val = parseInt(sliderDisc.value);
             if (val === 0) {
-                sliderSpendVal.textContent = 'Baseline (0%)';
+                sliderSpendVal.textContent = 'As now';
                 sliderSpendVal.className = 'font-heading font-extrabold text-slate-700 dark:text-slate-300 text-sm';
             } else if (val < 0) {
-                sliderSpendVal.textContent = `${val}% (Thriftier)`;
-                sliderSpendVal.className = 'font-heading font-extrabold text-emerald-700 dark:text-emerald-400 text-sm';
+                sliderSpendVal.textContent = `${-val}% less`;
+                sliderSpendVal.className = 'font-heading font-extrabold text-slate-700 dark:text-slate-300 text-sm';
             } else {
-                sliderSpendVal.textContent = `+${val}% (Higher Spend)`;
-                sliderSpendVal.className = 'font-heading font-extrabold text-rose-700 dark:text-rose-400 text-sm';
+                sliderSpendVal.textContent = `${val}% more`;
+                sliderSpendVal.className = 'font-heading font-extrabold text-slate-700 dark:text-slate-300 text-sm';
             }
             queueSimulation();
         });
 
         const sliderInc = document.getElementById('slider-income');
         const sliderIncVal = document.getElementById('slider-income-val');
+        // Reach amounts that matter for this person: a round number near their cash or monthly gap.
+        function setIncomeRange(forecast) {
+            const want = Math.max(5000, Math.abs(forecast.net_monthly_burn || 0), (forecast.current_liquid_cash || 0) / 2);
+            const unit = Math.pow(10, Math.floor(Math.log10(want)));
+            const max = Math.ceil(want / unit) * unit;
+            sliderInc.min = -max;
+            sliderInc.max = max;
+            sliderInc.step = unit / 10;
+            document.getElementById('income-min').textContent = `${fmtMoney(max)} less`;
+            document.getElementById('income-max').textContent = `${fmtMoney(max)} more`;
+        }
         sliderInc.addEventListener('input', () => {
             const val = parseInt(sliderInc.value);
             if (val === 0) {
-                sliderIncVal.textContent = `${currencySymbol}0`;
+                sliderIncVal.textContent = 'As now';
                 sliderIncVal.className = 'font-heading font-extrabold text-slate-700 dark:text-slate-300 text-sm';
             } else if (val > 0) {
-                sliderIncVal.textContent = `+${currencySymbol}${val.toLocaleString()}/mo`;
-                sliderIncVal.className = 'font-heading font-extrabold text-emerald-700 dark:text-emerald-400 text-sm';
+                sliderIncVal.textContent = `${fmtMoney(val)} more`;
+                sliderIncVal.className = 'font-heading font-extrabold text-slate-700 dark:text-slate-300 text-sm';
             } else {
-                sliderIncVal.textContent = `-${currencySymbol}${Math.abs(val).toLocaleString()}/mo`;
-                sliderIncVal.className = 'font-heading font-extrabold text-rose-700 dark:text-rose-400 text-sm';
+                sliderIncVal.textContent = `${fmtMoney(-val)} less`;
+                sliderIncVal.className = 'font-heading font-extrabold text-slate-700 dark:text-slate-300 text-sm';
             }
             queueSimulation();
         });
@@ -1101,11 +892,11 @@
         // Reset Simulator Button
         document.getElementById('btn-reset-simulator').addEventListener('click', () => {
             sliderDisc.value = 0;
-            sliderSpendVal.textContent = 'Baseline (0%)';
+            sliderSpendVal.textContent = 'As now';
             sliderSpendVal.className = 'font-heading font-extrabold text-slate-700 dark:text-slate-300 text-sm';
             
             sliderInc.value = 0;
-            sliderIncVal.textContent = `${currencySymbol}0`;
+            sliderIncVal.textContent = 'As now';
             sliderIncVal.className = 'font-heading font-extrabold text-slate-700 dark:text-slate-300 text-sm';
 
             document.getElementById('input-planned-amt').value = '';
@@ -1114,10 +905,16 @@
             
             document.getElementById('active-scenario-tag').classList.add('hidden');
             fetchForecast();
-            showToast('Simulation reset to baseline', '');
+            showToast('Changes cleared', '');
         });
 
         // Event timeline filter tabs
+        function applyEventFilter() {
+            document.querySelectorAll('.event-feed-card').forEach(card => {
+                const isIn = card.dataset.type === 'income' || card.dataset.type === 'debt_collection';
+                card.classList.toggle('hidden', eventFilter !== 'all' && (eventFilter === 'income') !== isIn);
+            });
+        }
         document.querySelectorAll('.btn-event-filter').forEach(btn => {
             btn.addEventListener('click', () => {
                 document.querySelectorAll('.btn-event-filter').forEach(b => {
@@ -1125,35 +922,10 @@
                 });
                 btn.className = 'btn-event-filter px-2.5 py-1 rounded-xl bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs cursor-pointer';
 
-                const filter = btn.dataset.filter;
-                document.querySelectorAll('.event-feed-card').forEach(card => {
-                    const type = card.dataset.type;
-                    if (filter === 'all') {
-                        card.classList.remove('hidden');
-                    } else if (filter === 'income') {
-                        if (type === 'income' || type === 'debt_collection') {
-                            card.classList.remove('hidden');
-                        } else {
-                            card.classList.add('hidden');
-                        }
-                    } else if (filter === 'outflow') {
-                        if (type !== 'income' && type !== 'debt_collection') {
-                            card.classList.remove('hidden');
-                        } else {
-                            card.classList.add('hidden');
-                        }
-                    }
-                });
+                eventFilter = btn.dataset.filter;
+                applyEventFilter();
             });
         });
-
-        // Scroll to simulator button
-        const btnScrollSim = document.getElementById('btn-scroll-simulator');
-        if (btnScrollSim) {
-            btnScrollSim.addEventListener('click', () => {
-                document.getElementById('simulator-section').scrollIntoView({ behavior: 'smooth' });
-            });
-        }
 
         // ─── Modal 1: Recurring Income Management ──────────────────────────────
         const modalIncome = document.getElementById('modal-income');
@@ -1187,13 +959,13 @@
                         name, amount, frequency, next_pay_date: nextDate, category
                     })
                 });
-                if (!res.ok) throw new Error('Failed to save recurring income');
+                if (!res.ok) throw new Error('Could not save it. Please try again.');
                 modalIncome.classList.add('hidden');
                 document.getElementById('form-income').reset();
                 showToast(`Added ${name} (${fmtMoney(amount)})`, '');
                 setTimeout(() => location.reload(), 600);
             } catch (err) {
-                alert(err.message);
+                showToast(err.message, 'error');
             }
         });
 
@@ -1201,15 +973,15 @@
         document.querySelectorAll('.btn-delete-income').forEach(b => {
             b.addEventListener('click', async (e) => {
                 e.stopPropagation();
-                if (!confirm('Are you sure you want to remove this recurring income stream?')) return;
+                if (!confirm('Delete this regular income?')) return;
                 const id = b.dataset.id;
                 try {
                     const res = await fetch(`/api/forecast/incomes/${id}`, { method: 'DELETE' });
-                    if (!res.ok) throw new Error('Failed to delete income');
-                    showToast('Income stream deleted', '');
+                    if (!res.ok) throw new Error('Could not delete it. Please try again.');
+                    showToast('Deleted', '');
                     setTimeout(() => location.reload(), 500);
                 } catch (err) {
-                    alert(err.message);
+                    showToast(err.message, 'error');
                 }
             });
         });
@@ -1237,12 +1009,12 @@
                         discretionary_daily_burn: burn
                     })
                 });
-                if (!res.ok) throw new Error('Failed to save settings');
+                if (!res.ok) throw new Error('Could not save your settings. Please try again.');
                 modalSettings.classList.add('hidden');
-                showToast('Cash flow settings updated', '');
-                fetchForecast();
+                showToast('Settings saved', '');
+                triggerSimulation();
             } catch (err) {
-                alert(err.message);
+                showToast(err.message, 'error');
             }
         });
 
@@ -1302,10 +1074,10 @@
                 {{end}}
             ]
         };
+        setIncomeRange(currentForecast);
         updateUI(currentForecast);
-        drawChart(currentForecast);
         {{else}}
-        fetchForecast();
+        fetchForecast().then(() => currentForecast && setIncomeRange(currentForecast));
         {{end}}
 
     </script>
@@ -1316,7 +1088,6 @@
     <!-- ─── Mobile More Navigation Drawer / Sheet ───────────────────────────── -->
     {{template "more-sheet" (layout "forecast" .)}}
 
-    <script src="{{asset "/static/js/icons.js"}}"></script>
     <script src="{{asset "/static/js/layout.js"}}"></script>
     <script src="{{asset "/static/js/export.js"}}"></script>
     <script src="{{asset "/static/js/assistant.js"}}" defer></script>

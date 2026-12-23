@@ -8,13 +8,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
 
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-        rel="stylesheet">
-
     <!-- Styles -->
     <link rel="stylesheet" href="{{asset "/static/css/globals.css"}}">
 
@@ -34,16 +27,74 @@
     </script>
 
     <link rel="stylesheet" href="{{asset "/static/css/tailwind.css"}}">
+    <meta name="theme-color" content="#084A30">
+    <!-- Before any page script: their render functions use it straight away. -->
+    <script src="{{asset "/static/js/icons.js"}}"></script>
+{{end}}
+
+{{/* Header for pages seen before signing in. Pass "home" to show the sign-in buttons. */}}
+{{define "public-header"}}
+<header class="w-full bg-emerald-800 dark:bg-emerald-950 text-white{{if ne . "home"}} lg:absolute lg:inset-x-0 lg:top-0 lg:z-10 lg:bg-transparent lg:dark:bg-transparent{{end}}">
+    <div class="{{if eq . "home"}}max-w-6xl mx-auto px-4 sm:px-6 h-16{{else}}px-4 sm:px-6 h-16 lg:px-6 lg:h-20{{end}} flex items-center justify-between gap-3">
+        <a href="/" class="flex items-center gap-2.5">
+            <span class="w-9 h-9 rounded-xl bg-white text-emerald-800 flex items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg></span>
+            <span class="font-heading text-xl font-bold tracking-tight">Spendly</span>
+        </a>
+        <div class="flex items-center gap-2">
+            <button id="theme-toggle-btn" type="button" aria-label="Switch between light and dark" class="tap-target p-2.5 rounded-xl bg-white/10 hover:bg-white/20 cursor-pointer{{if ne . "home"}} lg:bg-slate-200 lg:text-slate-700 lg:hover:bg-slate-300 lg:dark:bg-slate-800 lg:dark:text-slate-100 lg:dark:hover:bg-slate-700{{end}}">
+                <span class="dark:hidden"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></span><span class="hidden dark:block"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.930 4.930 1.410 1.410"/><path d="m17.660 17.660 1.410 1.410"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.340 17.660-1.410 1.410"/><path d="m19.070 4.930-1.410 1.410"/></svg></span>
+            </button>
+            {{if eq . "home"}}<a href="/login" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-white/10 hover:bg-white/20">Sign in</a>{{end}}
+        </div>
+    </div>
+</header>
+<script>
+    document.getElementById('theme-toggle-btn').addEventListener('click', () => {
+        const dark = document.documentElement.classList.toggle('dark');
+        try { localStorage.setItem('spendly-theme', dark ? 'dark' : 'light'); } catch (e) {}
+    });
+</script>
+{{end}}
+
+{{/* The illustrated panel beside the sign-in forms. Pass its one-line message. */}}
+{{define "auth-side"}}
+<div class="bg-emerald-800 dark:bg-emerald-950 text-white px-4 pt-3 pb-20 lg:px-12 lg:pt-24 lg:pb-12 lg:rounded-r-[56px] lg:flex lg:flex-col lg:items-center lg:justify-center">
+    <div class="lg:hidden max-w-[440px] mx-auto flex items-center justify-between gap-4">
+        <p class="font-heading text-xl font-extrabold leading-snug">{{.}}</p>
+        <svg viewBox="0 0 150 104" class="w-[136px] h-auto shrink-0" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+<circle cx="78" cy="56" r="48" fill="#12704C"/><g transform="translate(32 99) rotate(-14)"><path d="M0 0C-26 -20 -22 -46 0 -58C22 -46 26 -20 0 0Z" fill="#5CBE92"/><path d="M0 0V-48" stroke="#0A5237" stroke-width="2"/></g><g transform="translate(32 99) rotate(20)"><path d="M0 0C-26 -17 -22 -38 0 -48C22 -38 26 -17 0 0Z" fill="#3FA577"/><path d="M0 0V-39" stroke="#0A5237" stroke-width="2"/></g>
+<g transform="rotate(-5 78 48)"><rect x="30" y="22" width="92" height="56" rx="10" fill="#fff"/><rect x="40" y="32" width="28" height="5" rx="2.5" fill="#B9C8C1"/><rect x="40" y="42" width="48" height="9" rx="4" fill="#12241C"/><rect x="40" y="62" width="72" height="6" rx="3" fill="#DDE7E2"/><rect x="40" y="62" width="50" height="6" rx="3" fill="#0F6B47"/></g>
+<g transform="translate(68 40) scale(.52)"><path d="M74 103v12a34 11 0 0 0 68 0v-12z" fill="#C98A1B"/><ellipse cx="108" cy="103" rx="34" ry="11" fill="#F4BE4F"/><path d="M74 90v12a34 11 0 0 0 68 0v-12z" fill="#C98A1B"/><ellipse cx="108" cy="90" rx="34" ry="11" fill="#F4BE4F"/><path d="M74 77v12a34 11 0 0 0 68 0v-12z" fill="#C98A1B"/><ellipse cx="108" cy="77" rx="34" ry="11" fill="#F4BE4F"/><path d="M74 64v12a34 11 0 0 0 68 0v-12z" fill="#C98A1B"/><ellipse cx="108" cy="64" rx="34" ry="11" fill="#F4BE4F"/><ellipse cx="108" cy="64" rx="24" ry="7" fill="none" stroke="#C98A1B" stroke-width="2"/></g><circle cx="98" cy="90" r="15" fill="#C98A1B"/><circle cx="94" cy="86" r="15" fill="#F4BE4F"/><circle cx="94" cy="86" r="8" fill="none" stroke="#C98A1B" stroke-width="2.5"/><g stroke="#7A4F08" stroke-width="1.6" stroke-linecap="round" fill="none"><path d="M89.8 91.7v-11.4l8.4 11.4v-11.4"/><path d="M86.8 84.5h14.4M86.8 87.8h14.4"/></g>
+</svg>
+    </div>
+    <div class="hidden lg:block w-full max-w-[500px]">
+        <svg viewBox="0 0 500 450" class="w-full max-w-[500px] h-auto" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+<circle cx="250" cy="222" r="200" fill="#0E6343"/><circle cx="250" cy="222" r="158" fill="#12704C"/>
+<ellipse cx="250" cy="418" rx="205" ry="16" fill="#063F29"/>
+<g transform="translate(108 412) rotate(-34)"><path d="M0 0C-26 -42 -22 -96 0 -120C22 -96 26 -42 0 0Z" fill="#3FA577"/><path d="M0 0V-98" stroke="#0A5237" stroke-width="2"/></g><g transform="translate(108 412) rotate(-4)"><path d="M0 0C-26 -52 -22 -120 0 -150C22 -120 26 -52 0 0Z" fill="#5CBE92"/><path d="M0 0V-123" stroke="#0A5237" stroke-width="2"/></g><g transform="translate(108 412) rotate(28)"><path d="M0 0C-26 -39 -22 -90 0 -112C22 -90 26 -39 0 0Z" fill="#3FA577"/><path d="M0 0V-92" stroke="#0A5237" stroke-width="2"/></g>
+<rect x="154" y="34" width="190" height="372" rx="30" fill="#042B1C"/><rect x="162" y="42" width="174" height="356" rx="23" fill="#F4F7F6"/>
+<path d="M162 65a23 23 0 0 1 23-23h128a23 23 0 0 1 23 23v82H162z" fill="#0F6B47"/><rect x="226" y="51" width="46" height="8" rx="4" fill="#042B1C"/>
+<text x="178" y="90" font-family="Inter, Arial, sans-serif" font-size="11" fill="#CDEBDD">Your balance</text><text x="178" y="117" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="800" fill="#fff">₦184,500</text>
+<rect x="176" y="162" width="146" height="98" rx="14" fill="#fff"/>
+<g fill="#CFE5DA"><rect x="190" y="214" width="14" height="32" rx="4"/><rect x="212" y="198" width="14" height="48" rx="4"/><rect x="234" y="220" width="14" height="26" rx="4"/><rect x="256" y="190" width="14" height="56" rx="4"/></g><rect x="278" y="176" width="14" height="70" rx="4" fill="#0F6B47"/>
+<rect x="176" y="270" width="146" height="34" rx="10" fill="#fff"/><circle cx="193" cy="287" r="9" fill="#F4BE4F"/><rect x="209" y="279" width="52" height="6" rx="3" fill="#33473E"/><rect x="209" y="290" width="36" height="5" rx="2.5" fill="#B9C8C1"/><rect x="286" y="284" width="26" height="6" rx="3" fill="#0F6B47"/><rect x="176" y="309" width="146" height="34" rx="10" fill="#fff"/><circle cx="193" cy="326" r="9" fill="#7CC5A3"/><rect x="209" y="318" width="42" height="6" rx="3" fill="#33473E"/><rect x="209" y="329" width="26" height="5" rx="2.5" fill="#B9C8C1"/><rect x="286" y="323" width="26" height="6" rx="3" fill="#33473E"/><rect x="176" y="348" width="146" height="34" rx="10" fill="#fff"/><circle cx="193" cy="365" r="9" fill="#F08A6B"/><rect x="209" y="357" width="48" height="6" rx="3" fill="#33473E"/><rect x="209" y="368" width="32" height="5" rx="2.5" fill="#B9C8C1"/><rect x="286" y="362" width="26" height="6" rx="3" fill="#33473E"/>
+<g transform="translate(-10 26) rotate(-6 100 150)"><rect x="25" y="125" width="166" height="62" rx="16" fill="#042B1C" opacity=".22"/><rect x="22" y="120" width="166" height="62" rx="16" fill="#fff"/><circle cx="52" cy="151" r="17" fill="#DDF1E7"/><path d="M52 159v-16m-7 7 7-7 7 7" stroke="#0F6B47" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/><text x="78" y="146" font-family="Inter, Arial, sans-serif" font-size="12" fill="#5B6D65">Salary</text><text x="78" y="165" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" fill="#0F6B47">+₦250,000</text></g>
+<g transform="rotate(5 398 232)"><rect x="309" y="201" width="164" height="76" rx="16" fill="#042B1C" opacity=".22"/><rect x="312" y="196" width="164" height="76" rx="16" fill="#fff"/><circle cx="350" cy="234" r="20" fill="none" stroke="#DDE7E2" stroke-width="8"/><circle cx="350" cy="234" r="20" fill="none" stroke="#F4BE4F" stroke-width="8" stroke-linecap="round" stroke-dasharray="88 126" transform="rotate(-90 350 234)"/><text x="382" y="229" font-family="Inter, Arial, sans-serif" font-size="12" fill="#5B6D65">Food budget</text><text x="382" y="248" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" fill="#12241C">70% used</text></g>
+<path d="M350 404v12a34 11 0 0 0 68 0v-12z" fill="#C98A1B"/><ellipse cx="384" cy="404" rx="34" ry="11" fill="#F4BE4F"/><path d="M350 391v12a34 11 0 0 0 68 0v-12z" fill="#C98A1B"/><ellipse cx="384" cy="391" rx="34" ry="11" fill="#F4BE4F"/><path d="M350 378v12a34 11 0 0 0 68 0v-12z" fill="#C98A1B"/><ellipse cx="384" cy="378" rx="34" ry="11" fill="#F4BE4F"/><path d="M350 365v12a34 11 0 0 0 68 0v-12z" fill="#C98A1B"/><ellipse cx="384" cy="365" rx="34" ry="11" fill="#F4BE4F"/><path d="M350 352v12a34 11 0 0 0 68 0v-12z" fill="#C98A1B"/><ellipse cx="384" cy="352" rx="34" ry="11" fill="#F4BE4F"/><ellipse cx="384" cy="352" rx="24" ry="7" fill="none" stroke="#C98A1B" stroke-width="2"/><path d="M406 404v12a34 11 0 0 0 68 0v-12z" fill="#C98A1B"/><ellipse cx="440" cy="404" rx="34" ry="11" fill="#F4BE4F"/><path d="M406 391v12a34 11 0 0 0 68 0v-12z" fill="#C98A1B"/><ellipse cx="440" cy="391" rx="34" ry="11" fill="#F4BE4F"/><path d="M406 378v12a34 11 0 0 0 68 0v-12z" fill="#C98A1B"/><ellipse cx="440" cy="378" rx="34" ry="11" fill="#F4BE4F"/><ellipse cx="440" cy="378" rx="24" ry="7" fill="none" stroke="#C98A1B" stroke-width="2"/><circle cx="342" cy="400" r="28" fill="#C98A1B"/><circle cx="338" cy="396" r="28" fill="#F4BE4F"/><circle cx="338" cy="396" r="21" fill="none" stroke="#C98A1B" stroke-width="2.5"/><g stroke="#7A4F08" stroke-width="3.1" stroke-linecap="round" fill="none"><path d="M330.2 406.6v-21.3l15.7 21.3v-21.3"/><path d="M324.6 393.2h26.9M324.6 399.4h26.9"/></g><circle cx="428" cy="96" r="24" fill="#C98A1B"/><circle cx="424" cy="92" r="24" fill="#F4BE4F"/><circle cx="424" cy="92" r="17" fill="none" stroke="#C98A1B" stroke-width="2.5"/><g stroke="#7A4F08" stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M417.3 101.1v-18.2l13.4 18.2v-18.2"/><path d="M412.5 89.6h23.0M412.5 94.9h23.0"/></g>
+</svg>
+        <p class="font-heading text-3xl font-extrabold tracking-tight text-center mt-8">{{.}}</p>
+    </div>
+</div>
 {{end}}
 
 {{define "app-header"}}
 <header
-        class="fixed top-0 left-0 right-0 z-40 w-full bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 transition-colors shadow-xs">
-        <div class="max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 h-16 flex items-center justify-between gap-2">
+        class="fixed top-0 left-0 right-0 z-40 w-full bg-emerald-800 dark:bg-emerald-950 text-white">
+        <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
             <div class="flex items-center gap-3 sm:gap-6">
                 <a href="/dashboard" class="flex items-center gap-2 sm:gap-2.5 group">
                     <div
-                        class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-900 dark:bg-emerald-400 text-white dark:text-slate-950 flex items-center justify-center shadow-sm group-hover:bg-black dark:group-hover:bg-emerald-500 transition-colors">
+                        class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white text-emerald-800 flex items-center justify-center">
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" class="sm:w-[18px] sm:h-[18px]"
                             viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
                             stroke-linecap="round" stroke-linejoin="round">
@@ -53,80 +104,36 @@
                         </svg>
                     </div>
                     <span
-                        class="font-heading font-extrabold text-lg sm:text-xl tracking-tight text-slate-900 dark:text-white">Spendly</span>
+                        class="font-heading font-extrabold text-lg sm:text-xl tracking-tight text-white">Spendly</span>
                 </a>
 
-                <nav aria-label="Main navigation" class="hidden lg:flex items-center gap-1 whitespace-nowrap">{{if eq .Active "dashboard"}}<a href="/dashboard"
-                        class="px-3 py-1.5 text-xs font-bold rounded-xl text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 transition-all flex items-center gap-1.5">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                        <span>Dashboard</span>
-                    </a>{{else}}<a href="/dashboard"
-                        class="px-3 py-1.5 text-xs font-semibold rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-                        Dashboard
-                    </a>{{end}}{{if eq .Active "transactions"}}<a href="/transactions"
-                        class="px-3 py-1.5 text-xs font-bold rounded-xl text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 transition-all flex items-center gap-1.5">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                        <span>Transactions</span>
-                    </a>{{else}}<a href="/transactions"
-                        class="px-3 py-1.5 text-xs font-semibold rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-                        Transactions
-                    </a>{{end}}{{if eq .Active "reports"}}<a href="/reports"
-                        class="px-3 py-1.5 text-xs font-bold rounded-xl text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 transition-all flex items-center gap-1.5">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                        <span>Reports</span>
-                    </a>{{else}}<a href="/reports"
-                        class="px-3 py-1.5 text-xs font-semibold rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-                        Reports
-                    </a>{{end}}<details class="relative">{{if or (eq .Active "dashboard") (eq .Active "transactions") (eq .Active "reports")}}<summary class="cursor-pointer px-3 py-1.5 text-xs font-semibold rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">More</summary>{{else}}<summary class="cursor-pointer px-3 py-1.5 rounded-xl text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>More</span></summary>{{end}}<div class="absolute left-0 top-full mt-2 w-48 p-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg flex flex-col gap-1">{{if eq .Active "debts"}}<a href="/debts"
-                        class="px-3 py-1.5 text-xs font-bold rounded-xl text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 transition-all flex items-center gap-1.5">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                        <span>Debts</span>
-                    </a>{{else}}<a href="/debts"
-                        class="px-3 py-1.5 text-xs font-semibold rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-                        Debts
-                    </a>{{end}}{{if eq .Active "subscriptions"}}<a href="/subscriptions"
-                        class="px-3 py-1.5 text-xs font-bold rounded-xl text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 transition-all flex items-center gap-1.5">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                        <span>Subscriptions</span>
-                    </a>{{else}}<a href="/subscriptions"
-                        class="px-3 py-1.5 text-xs font-semibold rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-                        Subscriptions
-                    </a>{{end}}{{if eq .Active "goals"}}<a href="/goals"
-                        class="px-3 py-1.5 text-xs font-bold rounded-xl text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 transition-all flex items-center gap-1.5">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                        <span>Goals</span>
-                    </a>{{else}}<a href="/goals"
-                        class="px-3 py-1.5 text-xs font-semibold rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-                        Goals
-                    </a>{{end}}{{if eq .Active "net-worth"}}<a href="/net-worth"
-                        class="px-3 py-1.5 text-xs font-bold rounded-xl text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 transition-all flex items-center gap-1.5">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                        <span>Net Worth</span>
-                    </a>{{else}}<a href="/net-worth"
-                        class="px-3 py-1.5 text-xs font-semibold rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-                        Net Worth
-                    </a>{{end}}{{if eq .Active "receipts"}}<a href="/receipts"
-                        class="px-3 py-1.5 text-xs font-bold rounded-xl text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 transition-all flex items-center gap-1.5">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                        <span>Receipts</span>
-                    </a>{{else}}<a href="/receipts"
-                        class="px-3 py-1.5 text-xs font-semibold rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-                        Receipts
-                    </a>{{end}}{{if eq .Active "forecast"}}<a href="/forecast"
-                        class="px-3 py-1.5 text-xs font-bold rounded-xl text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 transition-all flex items-center gap-1.5">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                        <span>Forecast</span>
-                    </a>{{else}}<a href="/forecast"
-                        class="px-3 py-1.5 text-xs font-semibold rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-                        Forecast
-                    </a>{{end}}</div></details></nav>
+                <nav aria-label="Main navigation" class="hidden lg:flex items-center gap-1 whitespace-nowrap">
+                    <a href="/dashboard" class="px-3 py-2 text-sm rounded-xl transition-colors {{if eq .Active "dashboard"}}font-semibold bg-white/15 text-white{{else}}font-medium text-emerald-100 hover:text-white hover:bg-white/10{{end}}"{{if eq .Active "dashboard"}} aria-current="page"{{end}}>Home</a>
+                    <a href="/transactions" class="px-3 py-2 text-sm rounded-xl transition-colors {{if eq .Active "transactions"}}font-semibold bg-white/15 text-white{{else}}font-medium text-emerald-100 hover:text-white hover:bg-white/10{{end}}"{{if eq .Active "transactions"}} aria-current="page"{{end}}>Transactions</a>
+                    <a href="/reports" class="px-3 py-2 text-sm rounded-xl transition-colors {{if eq .Active "reports"}}font-semibold bg-white/15 text-white{{else}}font-medium text-emerald-100 hover:text-white hover:bg-white/10{{end}}"{{if eq .Active "reports"}} aria-current="page"{{end}}>Budgets</a>
+                    <a href="/goals" class="px-3 py-2 text-sm rounded-xl transition-colors {{if eq .Active "goals"}}font-semibold bg-white/15 text-white{{else}}font-medium text-emerald-100 hover:text-white hover:bg-white/10{{end}}"{{if eq .Active "goals"}} aria-current="page"{{end}}>Goals</a>
+                    <details class="relative">
+                        <summary class="list-none [&::-webkit-details-marker]:hidden cursor-pointer px-3 py-2 text-sm rounded-xl transition-colors {{if or (eq .Active "debts") (eq .Active "subscriptions") (eq .Active "receipts") (eq .Active "net-worth") (eq .Active "forecast")}}font-semibold bg-white/15 text-white{{else}}font-medium text-emerald-100 hover:text-white hover:bg-white/10{{end}}">More <span aria-hidden="true">▾</span></summary>
+                        <div class="absolute left-0 mt-2 w-44 p-1.5 flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl z-50">
+                            <a href="/debts" class="px-3 py-2 text-sm rounded-xl transition-colors {{if eq .Active "debts"}}font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300{{else}}font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800{{end}}"{{if eq .Active "debts"}} aria-current="page"{{end}}>Debts</a>
+                            <a href="/subscriptions" class="px-3 py-2 text-sm rounded-xl transition-colors {{if eq .Active "subscriptions"}}font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300{{else}}font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800{{end}}"{{if eq .Active "subscriptions"}} aria-current="page"{{end}}>Bills</a>
+                            <a href="/receipts" class="px-3 py-2 text-sm rounded-xl transition-colors {{if eq .Active "receipts"}}font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300{{else}}font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800{{end}}"{{if eq .Active "receipts"}} aria-current="page"{{end}}>Receipts</a>
+                            <a href="/net-worth" class="px-3 py-2 text-sm rounded-xl transition-colors {{if eq .Active "net-worth"}}font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300{{else}}font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800{{end}}"{{if eq .Active "net-worth"}} aria-current="page"{{end}}>Net worth</a>
+                            <a href="/forecast" class="px-3 py-2 text-sm rounded-xl transition-colors {{if eq .Active "forecast"}}font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300{{else}}font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800{{end}}"{{if eq .Active "forecast"}} aria-current="page"{{end}}>Forecast</a>
+                        </div>
+                    </details>
+                </nav>
             </div>
 
             <!-- Header Actions -->
             <div class="flex items-center gap-1.5 sm:gap-3">
+                <!-- Spendly Assistant (opened by js/assistant.js) -->
+                <button type="button" data-open-assistant class="w-9 h-9 text-white bg-white/10 hover:bg-white/20 rounded-xl transition-colors flex items-center justify-center cursor-pointer" title="Ask Spendly" aria-label="Ask the Spendly Assistant">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3Z"/></svg>
+                </button>
                 <!-- Theme Toggle Button -->
                 <button type="button" id="theme-toggle-btn"
-                    class="p-1.5 sm:px-2.5 sm:py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm flex items-center gap-1.5 cursor-pointer"
+                    class="w-9 h-9 text-white bg-white/10 hover:bg-white/20 rounded-xl transition-colors flex items-center justify-center cursor-pointer"
                     title="Toggle theme (Light / Dark)">
                     <span id="theme-icon-container">
                         <!-- Sun Icon (Dark Mode active) -->
@@ -144,22 +151,20 @@
                             <path d="m19.07 4.93-1.41 1.41" />
                         </svg>
                         <!-- Moon Icon (Light Mode active) -->
-                        <svg id="theme-icon-moon" class="block text-slate-600 dark:text-slate-300"
+                        <svg id="theme-icon-moon" class="block"
                             xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
                             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
                         </svg>
                     </span>
-                    <span id="theme-toggle-text"
-                        class="hidden sm:inline text-[11px] font-medium text-slate-600 dark:text-slate-300">Theme</span>
+                    <span id="theme-toggle-text" class="sr-only">Theme</span>
                 </button>
 
                 <!-- Currency Selector -->
                 <div
-                    class="flex items-center gap-1 sm:gap-1.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-1.5 sm:px-2.5 py-1 text-xs font-medium text-slate-600 dark:text-slate-300">
-                    <span class="text-slate-500 dark:text-slate-400 hidden sm:inline">Currency:</span>
+                    class="flex items-center gap-1 sm:gap-1.5 bg-white/10 rounded-xl px-2 h-9 text-white">
                     <select id="currency-select" aria-label="Currency"
-                        class="bg-transparent font-semibold text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer text-sm">
+                        class="header-select bg-transparent font-semibold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded cursor-pointer text-sm">
                         <option value="₦" class="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">NGN</option>
                         <option value="$" class="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">USD</option>
                         <option value="€" class="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">EUR</option>
@@ -176,7 +181,7 @@
 
                 <!-- Export Button (hidden on phones: the avatar menu has "Export Data") -->
                 <button type="button" id="btn-export-header"
-                    class="hidden sm:inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm cursor-pointer"
+                    class="hidden xl:inline-flex items-center gap-1.5 px-3 h-9 text-sm font-medium text-white bg-white/10 hover:bg-white/20 rounded-xl transition-colors cursor-pointer"
                     title="Export transactions (CSV / JSON)">
                     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
                         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -190,17 +195,11 @@
                 <!-- User Profile Dropdown -->
                 <div class="relative">
                     <button type="button" id="btn-user-menu"
-                        class="flex items-center gap-2.5 pl-2 border-l border-slate-200 dark:border-slate-700 hover:opacity-90 transition-all focus:outline-none cursor-pointer group"
-                        title="Account settings">
-                        <div class="w-8 h-8 rounded-full bg-slate-900 dark:bg-emerald-400 text-white dark:text-slate-950 font-heading font-bold text-xs flex items-center justify-center uppercase shadow-sm group-hover:bg-black dark:group-hover:bg-emerald-500 transition-colors"
+                        class="flex items-center gap-2.5 hover:opacity-90 transition-all focus:outline-none cursor-pointer group"
+                        title="Your account" aria-label="Your account">
+                        <div class="w-9 h-9 rounded-full bg-white text-emerald-800 font-heading font-bold text-sm flex items-center justify-center uppercase"
                             id="user-avatar-badge">
                             {{if .FullName}}{{printf "%.1s" .FullName}}{{else}}{{printf "%.1s" .Username}}{{end}}
-                        </div>
-                        <div class="hidden md:flex flex-col text-left">
-                            <span
-                                class="font-semibold text-xs text-slate-800 dark:text-slate-200 leading-tight truncate max-w-[120px]"
-                                id="user-display-name">{{if .FullName}}{{.FullName}}{{else}}{{.Username}}{{end}}</span>
-                            <span class="text-[10px] text-slate-500 dark:text-slate-400">@{{.Username}}</span>
                         </div>
                     </button>
 
@@ -210,237 +209,46 @@
                         <div class="px-4 py-2.5">
                             <p class="text-xs font-bold text-slate-900 dark:text-slate-100 truncate"
                                 id="dropdown-fullname">{{if .FullName}}{{.FullName}}{{else}}{{.Username}}{{end}}</p>
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate" id="dropdown-email">{{if
+                            <p class="text-xs text-slate-500 dark:text-slate-400 truncate" id="dropdown-email">{{if
                                 .Email}}{{.Email}}{{else}}@{{.Username}}{{end}}</p>
                         </div>
                         <div class="py-1">
-                            {{if eq .Active "dashboard"}}<a href="/dashboard"
-                                class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50/60 dark:bg-emerald-950/30 transition-colors">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
+                            <button type="button" id="btn-open-profile-modal"
+                                class="w-full text-left px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5 transition-colors cursor-pointer">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
                                     fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                                     stroke-linejoin="round">
-                                    <rect width="7" height="9" x="3" y="3" rx="1" />
-                                    <rect width="7" height="5" x="14" y="3" rx="1" />
-                                    <rect width="7" height="9" x="14" y="12" rx="1" />
-                                    <rect width="7" height="5" x="3" y="16" rx="1" />
+                                    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+                                    <circle cx="12" cy="7" r="4" />
                                 </svg>
-                                <span>Dashboard</span>
-                            </a>{{else}}<a href="/dashboard"
-                                class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
-                                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                    stroke-linejoin="round">
-                                    <rect width="7" height="9" x="3" y="3" rx="1" />
-                                    <rect width="7" height="5" x="14" y="3" rx="1" />
-                                    <rect width="7" height="9" x="14" y="12" rx="1" />
-                                    <rect width="7" height="5" x="3" y="16" rx="1" />
-                                </svg>
-                                <span>Dashboard</span>
-                            </a>{{end}}
-                            {{if eq .Active "transactions"}}<a href="/transactions"
-                                class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50/60 dark:bg-emerald-950/30 transition-colors">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
-                                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                    stroke-linejoin="round">
-                                    <path d="M7 16V4M7 4L3 8M7 4L11 8M17 8V20M17 20L21 16M17 20L13 16" />
-                                </svg>
-                                <span>Transactions</span>
-                            </a>{{else}}<a href="/transactions"
-                                class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
-                                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                    stroke-linejoin="round">
-                                    <path d="M7 16V4M7 4L3 8M7 4L11 8M17 8V20M17 20L21 16M17 20L13 16" />
-                                </svg>
-                                <span>Transactions</span>
-                            </a>{{end}}
-                            {{if eq .Active "debts"}}<a href="/debts"
-                                class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50/60 dark:bg-emerald-950/30 transition-colors">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
-                                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                    stroke-linejoin="round">
-                                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                                    <circle cx="9" cy="7" r="4" />
-                                    <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-                                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                                </svg>
-                                <span>Debts & IOUs</span>
-                            </a>{{else}}<a href="/debts"
-                                class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
-                                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                    stroke-linejoin="round">
-                                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                                    <circle cx="9" cy="7" r="4" />
-                                    <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-                                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                                </svg>
-                                <span>Debts & IOUs</span>
-                            </a>{{end}}
-                            <a href="/debts?tab=splits"
-                                class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
-                                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                    stroke-linejoin="round">
-                                    <path d="m16 3 4 4-4 4" />
-                                    <path d="M20 7H4" />
-                                    <path d="m8 21-4-4 4-4" />
-                                    <path d="M4 17h16" />
-                                </svg>
-                                <span>Split Expenses & Netting</span>
-                            </a>
-                            {{if eq .Active "subscriptions"}}<a href="/subscriptions"
-                                class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50/60 dark:bg-emerald-950/30 transition-colors">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
-                                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                    stroke-linejoin="round">
-                                    <path d="M8 2v4" />
-                                    <path d="M16 2v4" />
-                                    <rect width="18" height="18" x="3" y="4" rx="2" />
-                                    <path d="M3 10h18" />
-                                </svg>
-                                <span>Subscriptions</span>
-                            </a>{{else}}<a href="/subscriptions"
-                                class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
-                                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                    stroke-linejoin="round">
-                                    <path d="M8 2v4" />
-                                    <path d="M16 2v4" />
-                                    <rect width="18" height="18" x="3" y="4" rx="2" />
-                                    <path d="M3 10h18" />
-                                </svg>
-                                <span>Subscriptions</span>
-                            </a>{{end}}
-                            {{if eq .Active "goals"}}<a href="/goals"
-                                class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50/60 dark:bg-emerald-950/30 transition-colors">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
-                                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                    stroke-linejoin="round">
-                                    <circle cx="12" cy="12" r="10" />
-                                    <circle cx="12" cy="12" r="6" />
-                                    <circle cx="12" cy="12" r="2" />
-                                </svg>
-                                <span>Savings Goals</span>
-                            </a>{{else}}<a href="/goals"
-                                class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
-                                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                    stroke-linejoin="round">
-                                    <circle cx="12" cy="12" r="10" />
-                                    <circle cx="12" cy="12" r="6" />
-                                    <circle cx="12" cy="12" r="2" />
-                                </svg>
-                                <span>Savings Goals</span>
-                            </a>{{end}}
-                            {{if eq .Active "reports"}}<a href="/reports"
-                                class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50/60 dark:bg-emerald-950/30 transition-colors">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
-                                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                    stroke-linejoin="round">
-                                    <line x1="18" x2="18" y1="20" y2="10" />
-                                    <line x1="12" x2="12" y1="20" y2="4" />
-                                    <line x1="6" x2="6" y1="20" y2="14" />
-                                </svg>
-                                <span>Reports & Analytics</span>
-                            </a>{{else}}<a href="/reports"
-                                class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
-                                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                    stroke-linejoin="round">
-                                    <line x1="18" x2="18" y1="20" y2="10" />
-                                    <line x1="12" x2="12" y1="20" y2="4" />
-                                    <line x1="6" x2="6" y1="20" y2="14" />
-                                </svg>
-                                <span>Reports & Analytics</span>
-                            </a>{{end}}
-                            {{if eq .Active "net-worth"}}<a href="/net-worth"
-                                class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50/60 dark:bg-emerald-950/30 transition-colors">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
-                                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                    stroke-linejoin="round">
-                                    <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-                                </svg>
-                                <span>Net Worth & Wealth</span>
-                            </a>{{else}}<a href="/net-worth"
-                                class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
-                                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                    stroke-linejoin="round">
-                                    <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-                                </svg>
-                                <span>Net Worth & Wealth</span>
-                            </a>{{end}}
-                            {{if eq .Active "receipts"}}<a href="/receipts"
-                                class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50/60 dark:bg-emerald-950/30 transition-colors">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
-                                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                    stroke-linejoin="round">
-                                    <path
-                                        d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
-                                    <path d="M14 8H8" />
-                                    <path d="M16 12H8" />
-                                    <path d="M13 16H8" />
-                                </svg>
-                                <span>Receipts & Documents</span>
-                            </a>{{else}}<a href="/receipts"
-                                class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
-                                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                    stroke-linejoin="round">
-                                    <path
-                                        d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
-                                    <path d="M14 8H8" />
-                                    <path d="M16 12H8" />
-                                    <path d="M13 16H8" />
-                                </svg>
-                                <span>Receipts & Documents</span>
-                            </a>{{end}}
-                            {{if eq .Active "forecast"}}<a href="/forecast"
-                                class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50/60 dark:bg-emerald-950/30 transition-colors">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
-                                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                    stroke-linejoin="round">
-                                    <path d="m3 3 7.07 16.97 2.51-7.39 7.39-2.51L3 3z" />
-                                    <path d="m13 13 6 6" />
-                                </svg>
-                                <span>Cash Flow Forecast</span>
-                            </a>{{else}}<a href="/forecast"
-                                class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
-                                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                    stroke-linejoin="round">
-                                    <path d="m3 3 7.07 16.97 2.51-7.39 7.39-2.51L3 3z" />
-                                    <path d="m13 13 6 6" />
-                                </svg>
-                                <span>Cash Flow Forecast</span>
-                            </a>{{end}}
-                            <button type="button" id="btn-dropdown-export"
-                                class="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5 transition-colors cursor-pointer">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
-                                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                    stroke-linejoin="round">
-                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                                    <polyline points="7 10 12 15 17 10" />
-                                    <line x1="12" x2="12" y1="15" y2="3" />
-                                </svg>
-                                <span>Export Data (CSV / JSON)</span>
+                                <span>Edit profile</span>
                             </button>
                             <button type="button" id="btn-open-category-modal-menu"
-                                class="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5 transition-colors cursor-pointer">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
+                                class="w-full text-left px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5 transition-colors cursor-pointer">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
                                     fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                                     stroke-linejoin="round">
                                     <path
                                         d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
                                     <circle cx="12" cy="12" r="3" />
                                 </svg>
-                                <span>Categories & Tags</span>
+                                <span>Categories and tags</span>
+                            </button>
+                            <button type="button" id="btn-dropdown-export"
+                                class="w-full text-left px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5 transition-colors cursor-pointer">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+                                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                    stroke-linejoin="round">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                    <polyline points="7 10 12 15 17 10" />
+                                    <line x1="12" x2="12" y1="15" y2="3" />
+                                </svg>
+                                <span>Export data</span>
                             </button>
                             <button type="button" id="btn-toggle-theme-dropdown"
-                                class="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-between transition-colors cursor-pointer">
+                                class="w-full text-left px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-between transition-colors cursor-pointer">
                                 <span class="flex items-center gap-2.5">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
                                         fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                                         stroke-linejoin="round">
                                         <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
@@ -448,24 +256,14 @@
                                     <span>Theme</span>
                                 </span>
                                 <span id="theme-label-dropdown"
-                                    class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">Light</span>
-                            </button>
-                            <button type="button" id="btn-open-profile-modal"
-                                class="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5 transition-colors cursor-pointer">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
-                                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                    stroke-linejoin="round">
-                                    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
-                                    <circle cx="12" cy="7" r="4" />
-                                </svg>
-                                <span>Edit Profile</span>
+                                    class="text-xs font-bold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">Light</span>
                             </button>
                         </div>
                         <div class="py-1">
                             <form method="POST" action="/api/logout">
                                 <button type="submit"
-                                    class="block w-full px-4 py-2 text-xs font-semibold text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center gap-2.5 transition-colors">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
+                                    class="block w-full px-4 py-2.5 text-sm font-semibold text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center gap-2.5 transition-colors">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
                                         fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                                         stroke-linejoin="round">
                                         <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
@@ -485,29 +283,37 @@
 {{end}}
 
 {{define "bottom-nav"}}
-<!-- Five equal columns, identical on every page; only the active item's colour changes. -->
-<nav aria-label="Main" class="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200/80 dark:border-slate-800 bottom-nav px-1 grid grid-cols-5 items-stretch shadow-lg transition-colors">
-    <a href="/dashboard" class="flex flex-col items-center justify-center gap-1 min-w-0 h-full text-[10px] font-semibold transition-colors {{if eq .Active "dashboard"}}text-emerald-700 dark:text-emerald-400{{else}}text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white{{end}}"{{if eq .Active "dashboard"}} aria-current="page"{{end}}>
+<!-- Identical on every page; only the active item's colour changes.  -->
+<nav aria-label="Main" class="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200/80 dark:border-slate-800 bottom-nav px-1 grid grid-cols-5 items-stretch transition-colors">
+    <a href="/dashboard" class="flex flex-col items-center justify-center gap-1 min-w-0 h-full text-xs font-semibold transition-colors {{if eq .Active "dashboard"}}text-emerald-700 dark:text-emerald-400{{else}}text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white{{end}}"{{if eq .Active "dashboard"}} aria-current="page"{{end}}>
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
         <span class="truncate max-w-full">Home</span>
     </a>
-    <a href="/transactions" id="btn-nav-mobile-tx" class="flex flex-col items-center justify-center gap-1 min-w-0 h-full text-[10px] font-semibold transition-colors {{if eq .Active "transactions"}}text-emerald-700 dark:text-emerald-400{{else}}text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white{{end}}"{{if eq .Active "transactions"}} aria-current="page"{{end}}>
+    <a href="/transactions" id="btn-nav-mobile-tx" class="flex flex-col items-center justify-center gap-1 min-w-0 h-full text-xs font-semibold transition-colors {{if eq .Active "transactions"}}text-emerald-700 dark:text-emerald-400{{else}}text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white{{end}}"{{if eq .Active "transactions"}} aria-current="page"{{end}}>
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M13 16H8"/></svg>
-        <span class="truncate max-w-full">Transactions</span>
+        <span class="truncate max-w-full">History</span>
     </a>
-    <a href="/reports" class="flex flex-col items-center justify-center gap-1 min-w-0 h-full text-[10px] font-semibold transition-colors {{if eq .Active "reports"}}text-emerald-700 dark:text-emerald-400{{else}}text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white{{end}}"{{if eq .Active "reports"}} aria-current="page"{{end}}>
+    <a href="/dashboard?action=add" data-add-transaction class="flex items-center justify-center" aria-label="Add transaction">
+        <span class="w-12 h-12 rounded-full bg-emerald-700 dark:bg-emerald-400 text-white dark:text-slate-950 flex items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+        </span>
+    </a>
+    <a href="/reports" class="flex flex-col items-center justify-center gap-1 min-w-0 h-full text-xs font-semibold transition-colors {{if eq .Active "reports"}}text-emerald-700 dark:text-emerald-400{{else}}text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white{{end}}"{{if eq .Active "reports"}} aria-current="page"{{end}}>
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
         <span class="truncate max-w-full">Budgets</span>
     </a>
-    <a href="/goals" class="flex flex-col items-center justify-center gap-1 min-w-0 h-full text-[10px] font-semibold transition-colors {{if eq .Active "goals"}}text-emerald-700 dark:text-emerald-400{{else}}text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white{{end}}"{{if eq .Active "goals"}} aria-current="page"{{end}}>
-        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m4.93 4.93 4.24 4.24"/><path d="m14.83 9.17 4.24-4.24"/><path d="m14.83 14.83 4.24 4.24"/><path d="m9.17 14.83-4.24 4.24"/><circle cx="12" cy="12" r="4"/></svg>
-        <span class="truncate max-w-full">Goals</span>
-    </a>
-    <button type="button" id="btn-nav-mobile-more" onclick="const s = document.getElementById('mobile-more-sheet'); if (s) s.classList.remove('hidden');" class="flex flex-col items-center justify-center gap-1 min-w-0 h-full text-[10px] font-semibold transition-colors cursor-pointer {{if not (or (eq .Active "dashboard") (eq .Active "transactions") (eq .Active "reports") (eq .Active "goals"))}}text-emerald-700 dark:text-emerald-400{{else}}text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white{{end}}"{{if not (or (eq .Active "dashboard") (eq .Active "transactions") (eq .Active "reports") (eq .Active "goals"))}} aria-current="page"{{end}}>
+    <button type="button" id="btn-nav-mobile-more" onclick="const s = document.getElementById('mobile-more-sheet'); if (s) s.classList.remove('hidden');" class="flex flex-col items-center justify-center gap-1 min-w-0 h-full text-xs font-semibold transition-colors cursor-pointer {{if not (or (eq .Active "dashboard") (eq .Active "transactions") (eq .Active "reports") )}}text-emerald-700 dark:text-emerald-400{{else}}text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white{{end}}"{{if not (or (eq .Active "dashboard") (eq .Active "transactions") (eq .Active "reports") )}} aria-current="page"{{end}}>
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
         <span class="truncate max-w-full">More</span>
     </button>
 </nav>
+<script>
+    // "+" opens the page's own form when it has one, otherwise the dashboard's.
+    document.querySelector('[data-add-transaction]').addEventListener('click', function (e) {
+        const open = window.openAddTxModal || window.openAddModal;
+        if (open) { e.preventDefault(); open(); }
+    });
+</script>
 {{end}}
 
 {{define "export-modal"}}
@@ -546,7 +352,7 @@
                             <div>
                                 <span class="block text-xs font-bold text-slate-800 dark:text-slate-200">CSV
                                     (.csv)</span>
-                                <span class="block text-[10px] text-slate-500 dark:text-slate-400">Excel, Sheets, Numbers</span>
+                                <span class="block text-xs text-slate-500 dark:text-slate-400">Excel, Sheets, Numbers</span>
                             </div>
                         </label>
                         <label
@@ -555,7 +361,7 @@
                             <div>
                                 <span class="block text-xs font-bold text-slate-800 dark:text-slate-200">JSON
                                     (.json)</span>
-                                <span class="block text-[10px] text-slate-500 dark:text-slate-400">Raw ledger records</span>
+                                <span class="block text-xs text-slate-500 dark:text-slate-400">Raw ledger records</span>
                             </div>
                         </label>
                     </div>
@@ -637,10 +443,10 @@
             
             <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 mb-4">
                 <div>
-                    <h3 class="font-heading font-extrabold text-base text-slate-900 dark:text-white">All Features</h3>
-                    <p class="text-xs text-slate-500 dark:text-slate-400">Dedicated financial management sections</p>
+                    <h3 class="font-heading font-extrabold text-base text-slate-900 dark:text-white">More</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Everything else in Spendly</p>
                 </div>
-                <button type="button" id="btn-close-more-sheet" onclick="const s = document.getElementById('mobile-more-sheet'); if (s) s.classList.add('hidden');" class="p-1.5 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">✕</button>
+                <button aria-label="Close" type="button" id="btn-close-more-sheet" onclick="const s = document.getElementById('mobile-more-sheet'); if (s) s.classList.add('hidden');" class="p-1.5 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">✕</button>
             </div>
 
             <!-- Features Navigation Grid -->
@@ -648,50 +454,50 @@
                 <a href="/debts" class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 hover:border-emerald-500/50 flex flex-col gap-1 transition-all">
                     <span class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></span>
                     <strong class="text-xs font-bold text-slate-900 dark:text-white">Debts & Loans</strong>
-                    <span class="text-[10px] text-slate-500 dark:text-slate-400">Track money owed & loans</span>
+                    <span class="text-xs text-slate-500 dark:text-slate-400">Who owes who</span>
                 </a>
                 <a href="/subscriptions" class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 hover:border-emerald-500/50 flex flex-col gap-1 transition-all">
                     <span class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg></span>
-                    <strong class="text-xs font-bold text-slate-900 dark:text-white">Subscriptions</strong>
-                    <span class="text-[10px] text-slate-500 dark:text-slate-400">Recurring bills & charges</span>
+                    <strong class="text-xs font-bold text-slate-900 dark:text-white">Bills</strong>
+                    <span class="text-xs text-slate-500 dark:text-slate-400">Subscriptions and regular bills</span>
                 </a>
                 <a href="/reports" class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 hover:border-emerald-500/50 flex flex-col gap-1 transition-all">
                     <span class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6" rx="1"/><rect x="12" y="8" width="3" height="10" rx="1"/><rect x="17" y="5" width="3" height="13" rx="1"/></svg></span>
                     <strong class="text-xs font-bold text-slate-900 dark:text-white">Budgets & Reports</strong>
-                    <span class="text-[10px] text-slate-500 dark:text-slate-400">50/30/20 & deep analytics</span>
+                    <span class="text-xs text-slate-500 dark:text-slate-400">Limits and where money went</span>
                 </a>
                 <a href="/goals" class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 hover:border-emerald-500/50 flex flex-col gap-1 transition-all">
                     <span class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></span>
                     <strong class="text-xs font-bold text-slate-900 dark:text-white">Savings Goals</strong>
-                    <span class="text-[10px] text-slate-500 dark:text-slate-400">Target pots & milestones</span>
+                    <span class="text-xs text-slate-500 dark:text-slate-400">Save towards something</span>
                 </a>
                 <a href="/net-worth" class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 hover:border-emerald-500/50 flex flex-col gap-1 transition-all">
                     <span class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span>
                     <strong class="text-xs font-bold text-slate-900 dark:text-white">Net Worth</strong>
-                    <span class="text-[10px] text-slate-500 dark:text-slate-400">Assets & overall wealth</span>
+                    <span class="text-xs text-slate-500 dark:text-slate-400">What you own minus what you owe</span>
                 </a>
                 <a href="/receipts" class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 hover:border-emerald-500/50 flex flex-col gap-1 transition-all">
                     <span class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/></svg></span>
-                    <strong class="text-xs font-bold text-slate-900 dark:text-white">Receipts & OCR</strong>
-                    <span class="text-[10px] text-slate-500 dark:text-slate-400">Scan & store receipts</span>
+                    <strong class="text-xs font-bold text-slate-900 dark:text-white">Receipts</strong>
+                    <span class="text-xs text-slate-500 dark:text-slate-400">Scan and keep receipts</span>
                 </a>
                 <a href="/forecast" class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 hover:border-emerald-500/50 flex flex-col gap-1 transition-all">
                     <span class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 8-6-16-3 8H2"/></svg></span>
-                    <strong class="text-xs font-bold text-slate-900 dark:text-white">Cash Runway</strong>
-                    <span class="text-[10px] text-slate-500 dark:text-slate-400">Forecast balance & runway</span>
+                    <strong class="text-xs font-bold text-slate-900 dark:text-white">Forecast</strong>
+                    <span class="text-xs text-slate-500 dark:text-slate-400">How long your money lasts</span>
                 </a>
                 <button type="button" id="btn-sheet-categories" class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 hover:border-emerald-500/50 flex flex-col gap-1 transition-all text-left cursor-pointer">
                     <span class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2H2v10l9.3 9.3a2 2 0 0 0 2.8 0l7.2-7.2a2 2 0 0 0 0-2.8Z"/><circle cx="7.5" cy="7.5" r="1"/></svg></span>
                     <strong class="text-xs font-bold text-slate-900 dark:text-white">Categories & Tags</strong>
-                    <span class="text-[10px] text-slate-500 dark:text-slate-400">Manage tags & rules</span>
+                    <span class="text-xs text-slate-500 dark:text-slate-400">Organise your spending</span>
                 </button>
             </div>
 
             <!-- Profile & Sign out -->
             <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
                 <a href="/dashboard?action=profile" id="btn-sheet-profile" class="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300 hover:text-emerald-700">
-                    <span class="w-8 h-8 rounded-full bg-slate-900 dark:bg-emerald-400 text-white dark:text-slate-950 flex items-center justify-center font-bold">
-                        {{if .FirstName}}{{slice .FirstName 0 1}}{{else}}U{{end}}
+                    <span class="w-8 h-8 rounded-full bg-emerald-700 dark:bg-emerald-400 text-white dark:text-slate-950 flex items-center justify-center font-bold uppercase">
+                        {{if .FullName}}{{printf "%.1s" .FullName}}{{else}}{{printf "%.1s" .Username}}{{end}}
                     </span>
                     <span>Edit Profile</span>
                 </a>
@@ -758,7 +564,7 @@
                     <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">Edit Profile</h3>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Manage your personal information and preferences</p>
                 </div>
-                <button type="button" id="profile-modal-close"
+                <button aria-label="Close" type="button" id="profile-modal-close"
                     class="text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
                         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

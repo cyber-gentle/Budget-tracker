@@ -675,6 +675,9 @@ func (app *App) HandleTransactions(w http.ResponseWriter, r *http.Request) {
 		if txs == nil {
 			txs = []Transaction{}
 		}
+		if n, err := strconv.Atoi(r.URL.Query().Get("limit")); err == nil && n > 0 && n < len(txs) {
+			txs = txs[:n] // newest first
+		}
 		jsonOK(w, txs)
 	case http.MethodPost:
 		r.ParseMultipartForm(1 << 20)

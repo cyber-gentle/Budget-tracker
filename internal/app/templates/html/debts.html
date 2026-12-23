@@ -18,61 +18,40 @@
     <div class="h-16" aria-hidden="true"></div>
 
     <!-- Main Container -->
-    <main class="max-w-[1680px] w-full mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 py-4 sm:py-8 space-y-4 sm:space-y-6 flex-grow pb-24 lg:pb-8">
+    <main class="max-w-[1280px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-4 sm:space-y-6 flex-grow pb-24 lg:pb-8">
 
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
             <div>
-                <h1 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Debts & IOUs</h1>
-                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 sm:mt-1">Track money people owe you, debts you owe, and split shared group expenses.</p>
+                <h1 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Debts</h1>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 sm:mt-1">Who owes you, who you owe, and bills you share.</p>
             </div>
             <div class="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
-                <button type="button" id="btn-split-expense" class="inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-2 sm:py-2.5 btn-primary rounded-xl text-xs sm:text-sm font-semibold transition-all shadow-sm cursor-pointer truncate">
+                <button type="button" id="btn-split-expense" class="inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-2 sm:py-2.5 btn-secondary rounded-xl text-xs sm:text-sm font-semibold transition-all shadow-sm cursor-pointer truncate">
                     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" class="sm:w-[15px] sm:h-[15px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                     <span class="truncate">Split Expense</span>
                 </button>
-                <button type="button" id="btn-add-debt" class="inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-2 sm:py-2.5 bg-slate-900 dark:bg-slate-800 hover:bg-black dark:hover:bg-slate-700 text-white rounded-xl text-xs sm:text-sm font-semibold transition-all shadow-sm cursor-pointer truncate">
+                <button type="button" id="btn-add-debt" class="inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-2 sm:py-2.5 btn-primary rounded-xl text-xs sm:text-sm font-semibold transition-all shadow-sm cursor-pointer truncate">
                     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" class="sm:w-[15px] sm:h-[15px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                     <span class="truncate">Add Debt</span>
                 </button>
             </div>
         </div>
 
-        <!-- Executive Summary Cards -->
-        <section class="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-4">
-            <!-- Owing You (Receivables) -->
-            <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3 sm:p-5 shadow-sm transition-colors">
-                <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1 sm:mb-1.5">
-                    <span class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 truncate pr-1">People Owing You</span>
-                    <span class="w-6 h-6 sm:w-7 sm:h-7 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                        <svg class="w-3.5 h-3.5 sm:w-[15px] sm:h-[15px]" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>
-                    </span>
+        <!-- Totals -->
+        <section class="bg-emerald-800 dark:bg-emerald-950 dark:border dark:border-emerald-900 text-white rounded-2xl p-4 sm:p-6">
+            <p id="summary-net-desc" class="text-sm text-emerald-100">Your balance with others</p>
+            <p id="summary-net" class="font-heading text-3xl sm:text-4xl font-extrabold tracking-tight truncate">0</p>
+            <div class="grid grid-cols-2 gap-2 mt-4">
+                <div class="rounded-xl bg-white/10 px-3 py-2.5 ">
+                    <p class="text-xs text-emerald-100">Owed to you</p>
+                    <p id="summary-owing-me" class="font-heading text-base sm:text-lg font-bold text-white truncate">0</p>
+                    <p id="summary-owing-me-count" class="text-xs text-emerald-100 truncate">0 people</p>
                 </div>
-                <p class="font-heading text-lg sm:text-2xl md:text-3xl font-extrabold text-emerald-700 dark:text-emerald-400 truncate" id="summary-owing-me">0</p>
-                <p class="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 sm:mt-1 font-medium truncate" id="summary-owing-me-count">0 active loans</p>
-            </div>
-
-            <!-- You Owe (Debts) -->
-            <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3 sm:p-5 shadow-sm transition-colors">
-                <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1 sm:mb-1.5">
-                    <span class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-rose-700 dark:text-rose-400 truncate pr-1">You Owe (Debts)</span>
-                    <span class="w-6 h-6 sm:w-7 sm:h-7 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 flex items-center justify-center shrink-0">
-                        <svg class="w-3.5 h-3.5 sm:w-[15px] sm:h-[15px]" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m19 12-7 7-7-7"/><path d="M12 5v14"/></svg>
-                    </span>
+                <div class="rounded-xl bg-white/10 px-3 py-2.5 ">
+                    <p class="text-xs text-emerald-100">You owe</p>
+                    <p id="summary-i-owe" class="font-heading text-base sm:text-lg font-bold text-white truncate">0</p>
+                    <p id="summary-i-owe-count" class="text-xs text-emerald-100 truncate">0 debts</p>
                 </div>
-                <p class="font-heading text-lg sm:text-2xl md:text-3xl font-extrabold text-rose-700 dark:text-rose-400 truncate" id="summary-i-owe">0</p>
-                <p class="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 sm:mt-1 font-medium truncate" id="summary-i-owe-count">0 pending debts</p>
-            </div>
-
-            <!-- Net Loan Position -->
-            <div class="col-span-2 md:col-span-1 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3 sm:p-5 shadow-sm transition-colors">
-                <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1 sm:mb-1.5">
-                    <span class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider truncate pr-1">Net Position</span>
-                    <span class="w-6 h-6 sm:w-7 sm:h-7 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                        <svg class="w-3.5 h-3.5 sm:w-[15px] sm:h-[15px]" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
-                    </span>
-                </div>
-                <p class="font-heading text-lg sm:text-2xl md:text-3xl font-extrabold text-slate-900 dark:text-white truncate" id="summary-net">0</p>
-                <p class="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 sm:mt-1 font-medium truncate" id="summary-net-desc">Calculated as (Owed To You - You Owe)</p>
             </div>
         </section>
 
@@ -93,13 +72,13 @@
                 <button type="button" data-tab="splits" class="tab-btn shrink-0 px-2.5 sm:px-3.5 py-1.5 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-semibold text-xs transition-all cursor-pointer flex items-center gap-1.5">
                     <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                     <span>Splits</span>
-                    <span id="tab-splits-count" class="hidden px-1.5 py-0.2 rounded-md bg-emerald-100 dark:bg-emerald-900/60 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">0</span>
+                    <span id="tab-splits-count" class="hidden px-1.5 py-0.2 rounded-md bg-emerald-100 dark:bg-emerald-900/60 text-xs font-bold text-emerald-700 dark:text-emerald-300">0</span>
                 </button>
                 <button type="button" data-tab="settlements" class="tab-btn shrink-0 px-2.5 sm:px-3.5 py-1.5 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-semibold text-xs transition-all cursor-pointer flex items-center gap-1.5">
                     <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-                    <span class="sm:hidden">Settlements</span>
-                    <span class="hidden sm:inline">Settlement Calculator</span>
-                    <span id="tab-settlements-badge" class="hidden px-1.5 py-0.2 rounded-md bg-indigo-100 dark:bg-indigo-900/60 text-[10px] font-bold text-indigo-700 dark:text-indigo-300">0</span>
+                    <span class="sm:hidden">Settle up</span>
+                    <span class="hidden sm:inline">Settle up</span>
+                    <span id="tab-settlements-badge" class="hidden px-1.5 py-0.2 rounded-md bg-emerald-100 dark:bg-emerald-900/60 text-xs font-bold text-emerald-700 dark:text-emerald-300">0</span>
                 </button>
             </div>
         </div>
@@ -120,9 +99,9 @@
                 <div class="flex items-center gap-2">
                     <span class="text-xs text-slate-500 dark:text-slate-400 hidden sm:inline">Status:</span>
                     <select id="debts-filter-status" aria-label="Filter debts by status" class="px-3 py-1.5 text-sm font-semibold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-xl focus:outline-none focus:border-slate-900 dark:focus:border-slate-500 transition-colors cursor-pointer">
-                        <option value="all">All Statuses</option>
-                        <option value="active" selected>Active (Pending / Partial)</option>
-                        <option value="settled">Settled Only</option>
+                        <option value="all">All</option>
+                        <option value="active" selected>Not fully paid</option>
+                        <option value="settled">Fully paid</option>
                     </select>
                 </div>
             </div>
@@ -135,11 +114,8 @@
                     <div class="flex items-center gap-3 p-3"><div class="skeleton w-10 h-10 rounded-xl shrink-0"></div><div class="flex-1 space-y-2"><div class="skeleton h-3 w-2/5"></div><div class="skeleton h-2.5 w-1/3"></div></div><div class="skeleton h-3 w-20"></div></div>
                 </div>
                 <div id="debts-empty" class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl py-16 text-center px-4 hidden transition-colors">
-                    <div class="w-14 h-14 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center mx-auto mb-3 text-2xl">
-
-                    </div>
                     <h3 class="text-sm font-bold text-slate-900 dark:text-white">No records found</h3>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">Click "Add Debt / Loan" above to start tracking money you lent or money you owe.</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">Use Add Debt to note money you lent or borrowed.</p>
                 </div>
                 <div id="debts-list" class="grid grid-cols-1 md:grid-cols-2 gap-4 w-full min-w-0"></div>
             </div>
@@ -150,10 +126,9 @@
             <div class="flex items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3 sm:p-4 shadow-sm transition-colors">
                 <div class="min-w-0 flex-1">
                     <h2 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5 sm:gap-2 truncate">
-                        <span></span>
-                        <span class="truncate">Shared & Split Expenses</span>
+                        <span class="truncate">Shared bills</span>
                     </h2>
-                    <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">Bills divided among groups with synchronized IOUs.</p>
+                    <p class="text-xs sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">Each person's share is added to your debts.</p>
                 </div>
                 <button type="button" id="btn-splits-new" class="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 text-xs font-semibold btn-primary rounded-xl transition-colors cursor-pointer shadow-xs shrink-0">
                     <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -162,11 +137,8 @@
             </div>
 
             <div id="splits-empty" class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl py-16 text-center px-4 hidden transition-colors">
-                <div class="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center mx-auto mb-3 text-2xl">
-
-                </div>
                 <h3 class="text-sm font-bold text-slate-900 dark:text-white">No split expenses yet</h3>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">Split a dinner, trip, or rent bill with friends or roommates to start tracking shared shares.</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">Split a meal, trip or rent and keep track of who has paid.</p>
             </div>
 
             <div id="splits-list" class="grid grid-cols-1 lg:grid-cols-2 gap-4 w-full min-w-0"></div>
@@ -174,43 +146,37 @@
 
         <!-- ─── Settlement Calculator View ──────────────────────────────────────── -->
         <div id="settlements-view" class="hidden space-y-4">
-            <!-- Settlement KPI banner -->
-            <section class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4">
+            <!-- Totals after cancelling out; the green panel above already shows the overall figure -->
+            <section class="hidden grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4">
                 <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3 sm:p-4 shadow-sm transition-colors">
-                    <span class="text-[10px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 truncate block">Net Receivable</span>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 truncate block">Owed to you</span>
                     <p class="font-heading text-lg sm:text-2xl font-extrabold text-emerald-700 dark:text-emerald-400 mt-0.5 truncate" id="settle-kpi-receivable">0</p>
-                    <p class="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">Others owe you</p>
+                    <p class="text-xs sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">Others owe you</p>
                 </div>
                 <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3 sm:p-4 shadow-sm transition-colors">
-                    <span class="text-[10px] font-semibold uppercase tracking-wider text-rose-700 dark:text-rose-400 truncate block">Net Payable</span>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-rose-700 dark:text-rose-400 truncate block">You owe</span>
                     <p class="font-heading text-lg sm:text-2xl font-extrabold text-rose-700 dark:text-rose-400 mt-0.5 truncate" id="settle-kpi-payable">0</p>
-                    <p class="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">You owe others</p>
+                    <p class="text-xs sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">You owe others</p>
                 </div>
                 <div class="col-span-2 sm:col-span-1 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3 sm:p-4 shadow-sm transition-colors">
-                    <span class="text-[10px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 truncate block">Overall Net</span>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 truncate block">Overall</span>
                     <p class="font-heading text-lg sm:text-2xl font-extrabold text-slate-900 dark:text-white mt-0.5 truncate" id="settle-kpi-overall">0</p>
-                    <p class="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate" id="settle-kpi-desc">After mutual offsets</p>
+                    <p class="text-xs sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate" id="settle-kpi-desc">After cancelling out</p>
                 </div>
             </section>
 
             <!-- Mutual Netting Explanation Card -->
-            <div class="bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-800/60 rounded-2xl p-4 flex items-start gap-3">
-                <span class="w-8 h-8 rounded-xl bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 text-base">
-
-                </span>
-                <div class="text-xs text-indigo-950 dark:text-indigo-200 leading-relaxed">
-                    <strong class="font-semibold text-indigo-900 dark:text-indigo-100">Smart Debt Simplifier & Mutual Netting</strong>:
-                    Instead of sending multiple payments back and forth, Spendly automatically offsets mutual IOUs. If you owe Alice ₦10,000 and Alice owes you ₦30,000, you can simplify the debt so Alice just pays you ₦20,000.
+            <div class="bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 rounded-2xl p-4 flex items-start gap-3">
+                <div class="text-xs text-emerald-950 dark:text-emerald-200 leading-relaxed">
+                    <strong class="font-semibold">Owe each other?</strong>
+                    Spendly can cancel out the part you both owe. If you owe Alice ₦10,000 and she owes you ₦30,000, she just pays you ₦20,000.
                 </div>
             </div>
 
             <!-- Contacts Settlement Grid -->
             <div id="settlements-empty" class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl py-16 text-center px-4 hidden transition-colors">
-                <div class="w-14 h-14 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto mb-3 text-2xl">
-
-                </div>
-                <h3 class="text-sm font-bold text-slate-900 dark:text-white">All contacts are squared up!</h3>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">No outstanding debts or receivables exist with any contact.</p>
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white">You are all square</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">Nobody owes you and you owe nobody.</p>
             </div>
 
             <div id="settlements-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 w-full min-w-0"></div>
@@ -228,7 +194,7 @@
                     <h3 id="debt-modal-title" class="font-heading font-bold text-base text-slate-900 dark:text-white">Add Debt or Loan</h3>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Track a new amount owed or lent</p>
                 </div>
-                <button type="button" id="debt-modal-close" class="text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                <button aria-label="Close" type="button" id="debt-modal-close" class="text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                 </button>
             </div>
@@ -296,7 +262,7 @@
                     <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">Record Payment</h3>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5" id="payment-modal-subtitle">Log a repayment</p>
                 </div>
-                <button type="button" id="payment-modal-close" class="text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                <button aria-label="Close" type="button" id="payment-modal-close" class="text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                 </button>
             </div>
@@ -316,7 +282,7 @@
                 <div>
                     <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">Amount Paid (<span class="currency-label">{{.Currency}}</span>)</label>
                     <input type="number" step="any" min="0.01" id="payment-amount" required class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none focus:border-slate-900 dark:focus:border-slate-500 font-bold">
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">You can enter a partial payment or settle in full.</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">You can enter a partial payment or settle in full.</p>
                 </div>
 
                 <!-- Payment Date -->
@@ -331,7 +297,7 @@
                         <input type="checkbox" id="payment-log-transaction" checked class="mt-0.5 rounded text-emerald-700 dark:text-emerald-400 focus:ring-emerald-500 cursor-pointer">
                         <div class="text-xs">
                             <span class="font-bold text-emerald-900 dark:text-emerald-300" id="payment-log-label">Log to Main Transactions</span>
-                            <p class="text-[11px] text-emerald-700/80 dark:text-emerald-400/80 mt-0.5" id="payment-log-desc">Automatically records this payment as Income/Expense and updates your total balance.</p>
+                            <p class="text-xs text-emerald-700/80 dark:text-emerald-400/80 mt-0.5" id="payment-log-desc">Automatically records this payment as Income/Expense and updates your total balance.</p>
                         </div>
                     </label>
                 </div>
@@ -377,7 +343,7 @@
                     </h3>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Divide a group bill and generate tracked IOUs</p>
                 </div>
-                <button type="button" id="split-modal-close" class="text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                <button aria-label="Close" type="button" id="split-modal-close" class="text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                 </button>
             </div>
@@ -440,13 +406,13 @@
                     <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Split Method</label>
                     <div class="grid grid-cols-3 gap-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-semibold text-center">
                         <button type="button" data-mode="equal" class="split-mode-btn py-1.5 px-2 rounded-xl bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs cursor-pointer">
-                            Equal (÷)
+                            Equally
                         </button>
                         <button type="button" data-mode="exact" class="split-mode-btn py-1.5 px-2 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer">
-                            Exact ($)
+                            Exact amounts
                         </button>
                         <button type="button" data-mode="percent" class="split-mode-btn py-1.5 px-2 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer">
-                            Percent (%)
+                            By percent
                         </button>
                     </div>
                     <input type="hidden" id="split-mode-val" value="equal">
@@ -491,7 +457,7 @@
                         Cancel
                     </button>
                     <button type="submit" id="split-modal-submit" class="px-5 py-2 text-xs font-semibold btn-primary rounded-xl transition-all shadow-sm cursor-pointer flex items-center gap-1.5">
-                        <span>Create Split & Sync IOUs</span>
+                        <span>Split the bill</span>
                     </button>
                 </div>
             </form>
@@ -509,7 +475,7 @@
                     </h3>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5" id="settle-modal-desc">Clear balances and log transaction</p>
                 </div>
-                <button type="button" id="settle-modal-close" class="text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                <button aria-label="Close" type="button" id="settle-modal-close" class="text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                 </button>
             </div>
@@ -521,7 +487,7 @@
 
                 <!-- Net Balance Banner -->
                 <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-center">
-                    <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1">Net Balance</span>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1">Net Balance</span>
                     <p class="font-heading text-2xl font-extrabold text-slate-900 dark:text-white" id="settle-net-amount">0.00</p>
                     <span class="text-xs font-semibold text-emerald-700 dark:text-emerald-400 inline-block mt-1" id="settle-net-status">Alice owes you</span>
                 </div>
@@ -534,14 +500,14 @@
                             <input type="radio" name="settle-mode" value="full" checked class="mt-0.5 text-emerald-700 dark:text-emerald-400 focus:ring-0">
                             <div>
                                 <span class="text-xs font-bold text-slate-900 dark:text-slate-100 block">Complete Settlement</span>
-                                <span class="text-[11px] text-slate-500 dark:text-slate-400 leading-tight block mt-0.5">Mark all active debts with this person as fully settled.</span>
+                                <span class="text-xs text-slate-500 dark:text-slate-400 leading-tight block mt-0.5">Mark all active debts with this person as fully settled.</span>
                             </div>
                         </label>
                         <label id="settle-mode-offset-label" class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer transition-colors">
-                            <input type="radio" name="settle-mode" value="offset_only" class="mt-0.5 text-indigo-600 focus:ring-0">
+                            <input type="radio" name="settle-mode" value="offset_only" class="mt-0.5 text-emerald-700 focus:ring-0">
                             <div>
                                 <span class="text-xs font-bold text-slate-900 dark:text-slate-100 block">Mutual Offset Only (Simplify)</span>
-                                <span class="text-[11px] text-slate-500 dark:text-slate-400 leading-tight block mt-0.5">Cancel overlapping mutual debts without cash moving; keep remainder active.</span>
+                                <span class="text-xs text-slate-500 dark:text-slate-400 leading-tight block mt-0.5">Cancel overlapping mutual debts without cash moving; keep remainder active.</span>
                             </div>
                         </label>
                     </div>
@@ -675,24 +641,16 @@
                 // Update Summary Cards
                 const s = data.summary || {};
                 document.getElementById('summary-owing-me').textContent = fmtMoney(s.total_owed_to_user);
-                document.getElementById('summary-owing-me-count').textContent = `${s.count_owing_me || 0} active loans`;
+                document.getElementById('summary-owing-me-count').textContent = `${s.count_owing_me || 0} not fully paid`;
 
                 document.getElementById('summary-i-owe').textContent = fmtMoney(s.total_user_owes);
-                document.getElementById('summary-i-owe-count').textContent = `${s.count_i_owe || 0} pending debts`;
+                document.getElementById('summary-i-owe-count').textContent = `${s.count_i_owe || 0} not fully paid`;
 
                 const net = s.net_balance || 0;
                 const netEl = document.getElementById('summary-net');
-                netEl.textContent = (net >= 0 ? '+' : '') + fmtMoney(net);
-                if (net > 0) {
-                    netEl.className = 'font-heading text-2xl sm:text-3xl font-extrabold text-emerald-700 dark:text-emerald-400 truncate';
-                    document.getElementById('summary-net-desc').textContent = 'Positive: You are owed more than you owe';
-                } else if (net < 0) {
-                    netEl.className = 'font-heading text-2xl sm:text-3xl font-extrabold text-rose-700 dark:text-rose-400 truncate';
-                    document.getElementById('summary-net-desc').textContent = 'Negative: You owe more than you are owed';
-                } else {
-                    netEl.className = 'font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white truncate';
-                    document.getElementById('summary-net-desc').textContent = 'Balanced: Zero net debt';
-                }
+                netEl.textContent = fmtMoney(Math.abs(net));
+                document.getElementById('summary-net-desc').textContent = net > 0 ? 'Overall, people owe you'
+                    : net < 0 ? 'Overall, you owe' : 'You are all square';
 
                 document.getElementById('debts-loading').classList.add('hidden');
                 renderDebts();
@@ -749,11 +707,11 @@
                     const diffDays = Math.ceil((due - today) / (1000 * 60 * 60 * 24));
 
                     if (!isSettled && diffDays < 0) {
-                        dueBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400">Overdue by ${Math.abs(diffDays)}d</span>`;
+                        dueBadge = `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400">Overdue by ${Math.abs(diffDays)}d</span>`;
                     } else if (!isSettled && diffDays === 0) {
-                        dueBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400">Due today</span>`;
+                        dueBadge = `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400">Due today</span>`;
                     } else {
-                        dueBadge = `<span class="text-[11px] text-slate-500 dark:text-slate-400">Due ${d.due_date_fmt}</span>`;
+                        dueBadge = `<span class="text-xs text-slate-500 dark:text-slate-400">Due ${d.due_date_fmt}</span>`;
                     }
                 }
 
@@ -770,7 +728,7 @@
                                     </div>
                                     <div>
                                         <h2 class="font-heading font-bold text-sm text-slate-900 dark:text-white leading-tight">${escapeHtml(d.person_name)}</h2>
-                                        <span class="inline-flex items-center gap-1 text-[11px] font-semibold ${isOwingMe ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'} mt-0.5">
+                                        <span class="inline-flex items-center gap-1 text-xs font-semibold ${isOwingMe ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'} mt-0.5">
                                             <span>${isOwingMe ? ' Owes You' : ' You Owe'}</span>
                                         </span>
                                     </div>
@@ -778,43 +736,31 @@
 
                                 <div class="flex items-center gap-1.5">
                                     ${isSettled ? `
-                                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800">
+                                        <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800">
                                             ✓ Settled
                                         </span>
                                     ` : `
-                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${d.status === 'partial' ? 'bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'}">
-                                            ${d.status === 'partial' ? 'Partial' : 'Unpaid'}
+                                        <span class="px-2 py-0.5 rounded-full text-xs font-bold ${d.status === 'partial' ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'}">
+                                            ${d.status === 'partial' ? 'Part paid' : 'Unpaid'}
                                         </span>
                                     `}
                                 </div>
                             </div>
 
                             <!-- Note -->
-                            ${d.note ? `<p class="text-xs text-slate-500 dark:text-slate-400 mb-3 bg-slate-50/60 dark:bg-slate-800/40 px-3 py-1.5 rounded-xl border border-slate-100 dark:border-slate-800">${escapeHtml(d.note)}</p>` : ''}
+                            ${d.note ? `<p class="text-xs text-slate-500 dark:text-slate-400 mb-3">${escapeHtml(d.note)}</p>` : ''}
 
-                            <!-- Financial Breakdown -->
-                            <div class="space-y-2 py-2 border-t border-slate-100 dark:border-slate-800/80">
-                                <div class="flex items-center justify-between text-xs">
-                                    <span class="text-slate-500 dark:text-slate-400">Total:</span>
-                                    <span class="font-bold text-slate-700 dark:text-slate-200">${fmtMoney(d.amount)}</span>
-                                </div>
-                                <div class="flex items-center justify-between text-xs">
-                                    <span class="text-slate-500 dark:text-slate-400">Paid:</span>
-                                    <span class="font-bold text-emerald-700 dark:text-emerald-400">${fmtMoney(d.amount_paid)}</span>
-                                </div>
-                                <div class="flex items-center justify-between text-xs">
-                                    <span class="text-slate-500 dark:text-slate-400">Remaining:</span>
-                                    <span class="font-extrabold ${isSettled ? 'text-slate-500' : 'text-slate-900 dark:text-white'} text-sm">${fmtMoney(d.remaining)}</span>
-                                </div>
-
-                                <!-- Progress Bar -->
-                                <div class="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden mt-1">
-                                    <div class="h-full ${isSettled ? 'bg-emerald-500' : 'bg-slate-900 dark:bg-emerald-500'} rounded-full transition-all duration-500" style="width: ${pct}%"></div>
-                                </div>
-                                <div class="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 pt-0.5">
-                                    <span>${pct}% completed</span>
-                                    <div>${dueBadge}</div>
-                                </div>
+                            <!-- What is left, and how much is paid -->
+                            <div class="flex items-baseline justify-between gap-3">
+                                <span class="font-heading text-xl font-extrabold ${isSettled ? 'text-slate-500 dark:text-slate-400' : 'text-slate-900 dark:text-white'}">${fmtMoney(isSettled ? d.amount : d.remaining)}</span>
+                                <span class="text-xs text-slate-500 dark:text-slate-400">${isSettled ? 'all paid' : 'left to pay'}</span>
+                            </div>
+                            <div class="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden mt-2">
+                                <div class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                            </div>
+                            <div class="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 mt-1.5">
+                                <span>${fmtMoney(d.amount_paid)} paid of ${fmtMoney(d.amount)}</span>
+                                <div>${dueBadge}</div>
                             </div>
                         </div>
 
@@ -842,6 +788,10 @@
                     </div>
                 `;
             }).join('');
+        }
+
+        function jsArg(s) {
+            return escapeHtml(JSON.stringify(String(s ?? '')));
         }
 
         function escapeHtml(str) {
@@ -1161,7 +1111,7 @@
 
                 return `
                 <div class="flex items-center gap-1.5 sm:gap-2 bg-slate-50 dark:bg-slate-800/60 p-2 sm:p-2.5 rounded-xl border border-slate-200/80 dark:border-slate-700/80 min-w-0">
-                    <div class="w-6 h-6 sm:w-7 sm:h-7 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center text-[11px] sm:text-xs font-bold shrink-0">
+                    <div class="w-6 h-6 sm:w-7 sm:h-7 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center text-xs sm:text-xs font-bold shrink-0">
                         ${isUser ? '' : (idx + 1)}
                     </div>
                     <div class="flex-1 min-w-0">
@@ -1175,7 +1125,7 @@
                             ${currentSplitMode === 'equal' ? 'readonly' : ''}
                             oninput="updateParticipantShare(${idx}, this.value)"
                             class="w-full pl-4 sm:pl-5 pr-1.5 sm:pr-2 py-1 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 font-bold focus:outline-none focus:border-slate-900 dark:focus:border-slate-400 text-right ${currentSplitMode === 'equal' ? 'opacity-80 bg-slate-100 dark:bg-slate-800 cursor-not-allowed' : ''}">
-                        <span class="absolute left-1.5 top-1 text-[10px] text-slate-500 dark:text-slate-400 font-bold pointer-events-none">
+                        <span class="absolute left-1.5 top-1 text-xs text-slate-500 dark:text-slate-400 font-bold pointer-events-none">
                             ${currentSplitMode === 'percent' ? '%' : currentCurrency}
                         </span>
                     </div>
@@ -1396,13 +1346,13 @@
                         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3 mb-3">
                             <div class="min-w-0 flex-1">
                                 <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap mb-1">
-                                    <span class="px-2 py-0.5 text-[10px] font-bold rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                                    <span class="px-2 py-0.5 text-xs font-bold rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
                                         ${escapeHtml(s.category)}
                                     </span>
-                                    <span class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">${s.date_fmt}</span>
+                                    <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">${s.date_fmt}</span>
                                     ${s.is_settled ? 
-                                        `<span class="px-2 py-0.5 text-[10px] font-bold rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">All Settled ✓</span>` : 
-                                        `<span class="px-2 py-0.5 text-[10px] font-bold rounded-md bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300">${s.settled_count}/${s.total_count} Settled</span>`
+                                        `<span class="px-2 py-0.5 text-xs font-bold rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">All Settled ✓</span>` : 
+                                        `<span class="px-2 py-0.5 text-xs font-bold rounded-md bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300">${s.settled_count}/${s.total_count} Settled</span>`
                                     }
                                 </div>
                                 <h3 class="font-heading font-bold text-base sm:text-lg text-slate-900 dark:text-white leading-snug break-words">
@@ -1415,7 +1365,7 @@
                                     <span class="font-heading text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white block">
                                         ${fmtMoney(s.total_amount)}
                                     </span>
-                                    <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block">
+                                    <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 block">
                                         ${s.payer_is_user ? 'Paid by You' : `Paid by ${escapeHtml(s.payer_name)}`}
                                     </span>
                                 </div>
@@ -1426,7 +1376,7 @@
 
                         <!-- Progress Bar -->
                         <div class="mb-3">
-                            <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 font-semibold mb-1">
+                            <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-semibold mb-1">
                                 <span>Settlement Progress</span>
                                 <span>${settledPct}%</span>
                             </div>
@@ -1437,12 +1387,12 @@
 
                         <!-- Participants Chips -->
                         <div class="space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
-                            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1">Participants Breakdown</span>
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1">Participants Breakdown</span>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                                 ${participants.map(p => `
                                     <div class="flex items-center justify-between p-2 sm:p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-xs min-w-0">
                                         <div class="flex items-center gap-2 min-w-0 flex-1 pr-2">
-                                            <span class="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center text-[10px] font-bold shrink-0">
+                                            <span class="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center text-xs font-bold shrink-0">
                                                 ${p.is_user ? '' : escapeHtml(p.name.charAt(0).toUpperCase())}
                                             </span>
                                             <span class="font-semibold text-slate-700 dark:text-slate-300 truncate">${escapeHtml(p.name)}</span>
@@ -1450,8 +1400,8 @@
                                         <div class="flex items-center gap-2 shrink-0">
                                             <span class="font-bold text-slate-900 dark:text-white">${fmtMoney(p.share_amount)}</span>
                                             ${p.status === 'settled' ? 
-                                                `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300">Settled</span>` : 
-                                                `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300">Pending</span>`
+                                                `<span class="px-1.5 py-0.5 rounded-md text-xs font-bold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300">Settled</span>` : 
+                                                `<span class="px-1.5 py-0.5 rounded-md text-xs font-bold bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300">Pending</span>`
                                             }
                                         </div>
                                     </div>
@@ -1462,7 +1412,7 @@
 
                     <!-- Footer Controls -->
                     <div class="pt-3 mt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
-                        <span class="text-[11px] text-slate-500 dark:text-slate-400">
+                        <span class="text-xs text-slate-500 dark:text-slate-400">
                             Your portion: <strong class="text-slate-700 dark:text-slate-300">${fmtMoney(s.user_share)}</strong>
                         </span>
                         <button type="button" onclick="deleteSplitExpense(${s.id})" class="text-rose-700 dark:text-rose-400 hover:text-rose-700 text-xs font-semibold flex items-center gap-1 cursor-pointer">
@@ -1579,15 +1529,15 @@
                     <div>
                         <!-- Contact Header -->
                         <div class="flex items-center gap-3 mb-3 sm:mb-4">
-                            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 font-heading font-extrabold text-sm sm:text-base flex items-center justify-center shrink-0 border border-indigo-100 dark:border-indigo-900/60">
+                            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400 font-heading font-extrabold text-sm sm:text-base flex items-center justify-center shrink-0 border border-emerald-100 dark:border-emerald-900/60">
                                 ${escapeHtml(c.contact_name.charAt(0).toUpperCase())}
                             </div>
                             <div class="flex-1 min-w-0">
                                 <h3 class="font-heading font-bold text-sm sm:text-base text-slate-900 dark:text-white truncate">
                                     ${escapeHtml(c.contact_name)}
                                 </h3>
-                                <span class="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate block">
-                                    ${c.active_debts ? c.active_debts.length : 0} open debts / split items
+                                <span class="text-xs sm:text-xs text-slate-500 dark:text-slate-400 font-medium truncate block">
+                                    ${c.active_debts ? c.active_debts.length : 0} not fully paid
                                 </span>
                             </div>
                         </div>
@@ -1595,13 +1545,13 @@
                         <!-- Mutual Debt Breakdown -->
                         <div class="grid grid-cols-2 gap-2 mb-3 sm:mb-3.5">
                             <div class="p-2 sm:p-2.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900/40 min-w-0">
-                                <span class="text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 block mb-0.5 truncate">They Owe You</span>
+                                <span class="text-xs sm:text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 block mb-0.5 truncate">They Owe You</span>
                                 <span class="font-heading text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-300 block truncate">
                                     ${fmtMoney(c.they_owe_you)}
                                 </span>
                             </div>
                             <div class="p-2 sm:p-2.5 rounded-xl bg-rose-50/60 dark:bg-rose-950/20 border border-rose-100 dark:border-rose-900/40 min-w-0">
-                                <span class="text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider text-rose-700 dark:text-rose-400 block mb-0.5 truncate">You Owe Them</span>
+                                <span class="text-xs sm:text-xs font-semibold uppercase tracking-wider text-rose-700 dark:text-rose-400 block mb-0.5 truncate">You Owe Them</span>
                                 <span class="font-heading text-xs sm:text-sm font-bold text-rose-700 dark:text-rose-300 block truncate">
                                     ${fmtMoney(c.you_owe_them)}
                                 </span>
@@ -1610,7 +1560,7 @@
 
                         <!-- Net Badge -->
                         <div class="mb-3 sm:mb-4 flex items-center justify-between gap-2 flex-wrap">
-                            <span class="text-xs text-slate-500 dark:text-slate-400 font-semibold">Net Balance:</span>
+                            <span class="text-xs text-slate-500 dark:text-slate-400 font-semibold">Overall:</span>
                             ${netBadge}
                         </div>
                     </div>
@@ -1618,13 +1568,13 @@
                     <!-- Action Controls -->
                     <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
                         ${hasMutual ? `
-                            <button type="button" onclick="simplifyOffset('${escapeHtml(c.contact_name)}')" class="w-full py-2.5 px-3 text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5">
+                            <button type="button" onclick="simplifyOffset(${jsArg(c.contact_name)})" class="w-full py-2.5 px-3 text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5-5"/></svg>
-                                <span>Simplify & Offset (${fmtMoney(offsetAmt)})</span>
+                                <span>Cancel out (${fmtMoney(offsetAmt)})</span>
                             </button>
                         ` : ''}
 
-                        <button type="button" onclick="openSettleModal('${escapeHtml(c.contact_name)}', ${net}, ${hasMutual})" class="w-full py-2.5 px-3 text-xs font-semibold btn-primary rounded-xl transition-all shadow-sm cursor-pointer flex items-center justify-center gap-1.5">
+                        <button type="button" onclick="openSettleModal(${jsArg(c.contact_name)}, ${net}, ${hasMutual})" class="w-full py-2.5 px-3 text-xs font-semibold btn-primary rounded-xl transition-all shadow-sm cursor-pointer flex items-center justify-center gap-1.5">
                             <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
                             <span>Settle Up (${fmtMoney(Math.abs(net))})</span>
                         </button>
@@ -1755,7 +1705,6 @@
     <!-- ─── Mobile More Navigation Drawer / Sheet ───────────────────────────── -->
     {{template "more-sheet" (layout "debts" .)}}
 
-    <script src="{{asset "/static/js/icons.js"}}"></script>
     <script src="{{asset "/static/js/layout.js"}}"></script>
     <script src="{{asset "/static/js/export.js"}}"></script>
     <script src="{{asset "/static/js/assistant.js"}}" defer></script>

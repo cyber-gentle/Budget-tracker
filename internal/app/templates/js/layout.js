@@ -245,11 +245,9 @@
                     }
                 } else {
                     const badge = document.getElementById('user-avatar-badge');
-                    const nameEl = document.getElementById('user-display-name');
                     const dropFullname = document.getElementById('dropdown-fullname');
                     const dropEmail = document.getElementById('dropdown-email');
                     if (badge && data.initials) badge.textContent = data.initials;
-                    if (nameEl && data.full_name) nameEl.textContent = data.full_name;
                     if (dropFullname && data.full_name) dropFullname.textContent = data.full_name;
                     if (dropEmail && data.email) dropEmail.textContent = data.email;
 

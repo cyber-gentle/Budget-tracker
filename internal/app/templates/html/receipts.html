@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <title>Receipt & Document OCR Scanner — Spendly</title>
+    <title>Receipts — Spendly</title>
     {{template "head-common"}}
     
 
@@ -11,19 +11,6 @@
     <script src="{{asset "/static/js/receipt-tools.js"}}"></script>
     <!-- Tesseract.js OCR library -->
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js" integrity="sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F" crossorigin="anonymous"></script>
-    <style>
-        .glass-card {
-            background: rgba(255, 255, 255, 0.7);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-        }
-        .dark .glass-card {
-            background: rgba(15, 23, 42, 0.75);
-        }
-        .dropzone-border {
-            background-image: url("data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg'%3e%3crect width='100%25' height='100%25' fill='none' rx='20' ry='20' stroke='%2310B98188' stroke-width='2' stroke-dasharray='8%2c 8' stroke-dashoffset='0' stroke-linecap='square'/%3e%3c/svg%3e");
-        }
-    </style>
 </head>
 <body class="bg-offwhite dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans min-h-screen flex flex-col transition-colors duration-200">
 
@@ -34,267 +21,124 @@
     <div class="h-16" aria-hidden="true"></div>
 
     <!-- Main Container -->
-    <main class="flex-1 max-w-[1680px] w-full mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 py-6 sm:py-8 space-y-6 pb-24 lg:pb-8">
+    <main class="flex-1 max-w-[1280px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 pb-24 lg:pb-8">
 
-        <!-- Hero Section -->
-        <div class="relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950 text-white rounded-2xl p-6 sm:p-8 shadow-xl border border-slate-800">
-            <div class="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-                <div class="space-y-2 max-w-2xl">
-                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72Z"/><path d="m14 7 3 3"/></svg>
-                        <span>AI-Powered OCR Document Scanner</span>
-                    </div>
-                    <h1 class="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight">Turn Paper Receipts into Organized Expenses</h1>
-                    <p class="text-xs sm:text-sm text-slate-300">
-                        Drop receipt images, snap camera photos, or upload PDF invoices (up to 10 pages and 10 MiB). Spendly automatically extracts merchant names, total amounts, dates, and categories into tracked transactions.
-                    </p>
-                </div>
-                <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
-                    <button type="button" id="btn-snap-camera" class="flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-bold btn-primary rounded-xl transition-all shadow-lg shadow-emerald-600/30 cursor-pointer">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
-                        <span>Snap Photo</span>
-                    </button>
-                    <label for="receipt-file-input" class="flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-bold text-slate-900 bg-white hover:bg-slate-100 rounded-xl transition-all shadow-md cursor-pointer">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
-                        <span>Upload File</span>
-                    </label>
-                    <input type="file" id="receipt-file-input" accept="image/*,application/pdf" class="hidden">
-                </div>
-            </div>
-
-            <!-- Background subtle glow -->
-            <div class="absolute -right-20 -bottom-20 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
-        </div>
-
-        <!-- 4-Card Summary Metrics -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-            <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Scanned</span>
-                <p id="stat-total-count" class="font-heading text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white mt-1">{{.Summary.TotalCount}}</p>
-                <span class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 block">Receipts digitized</span>
-            </div>
-
-            <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Processed Value</span>
-                <p id="stat-total-amount" class="font-heading text-xl sm:text-2xl font-extrabold text-emerald-700 dark:text-emerald-400 mt-1">{{formatMoney .Summary.TotalAmount .Currency}}</p>
-                <span class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 block">Parsed expenditure</span>
-            </div>
-
-            <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Linked to Ledger</span>
-                <p id="stat-linked-count" class="font-heading text-xl sm:text-2xl font-extrabold text-teal-700 dark:text-teal-400 mt-1">{{.Summary.LinkedCount}}</p>
-                <span class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 block">Transactions recorded</span>
-            </div>
-
-            <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Recent Vendor</span>
-                <p id="stat-recent-vendor" class="font-heading text-base sm:text-lg font-bold text-slate-800 dark:text-slate-200 truncate mt-1">
-                    {{if .Summary.RecentMerchant}}{{.Summary.RecentMerchant}}{{else}}No receipts yet{{end}}
-                </p>
-                <span class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 block">Latest extracted merchant</span>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <h1 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Receipts</h1>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Take a photo of a receipt and Spendly fills in the expense for you.</p>
             </div>
         </div>
 
-        <!-- Scanner Dropzone & Review Drawer Section -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-
-            <!-- LEFT: Drag & Drop Dropzone + Live Camera (5 cols on lg) -->
-            <div class="lg:col-span-5 space-y-4">
-                <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 shadow-sm flex flex-col justify-between h-full">
-                    <div>
-                        <div class="flex items-center justify-between mb-4">
-                            <h2 class="font-heading text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="text-emerald-700 dark:text-emerald-400"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/></svg>
-                                <span>Upload & Scan</span>
-                            </h2>
-                            <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Supports PNG, JPG, PDF</span>
-                        </div>
-
-                        <!-- Interactive Dropzone -->
-                        <div id="dropzone" class="border-2 border-dashed border-emerald-500/40 dark:border-emerald-500/30 hover:border-emerald-500 rounded-2xl p-6 sm:p-8 text-center transition-all bg-emerald-500/5 hover:bg-emerald-500/10 cursor-pointer flex flex-col items-center justify-center group">
-                            <div class="w-14 h-14 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-emerald-700 dark:text-emerald-400 shadow-md group-hover:scale-110 transition-transform mb-3">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
-                            </div>
-                            <p class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100">Drop receipt here, or <span class="text-emerald-700 dark:text-emerald-400 underline underline-offset-2">browse</span></p>
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Automatic high-contrast OCR enhancement</p>
-                        </div>
-
-                        <!-- Try Sample Receipts Pills -->
-                        <div class="mt-5 space-y-2">
-                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
-                                <span>Try with Sample Receipts (1-Click Test)</span>
-                            </span>
-                            <div class="flex flex-wrap gap-2">
-                                <button type="button" class="btn-sample-receipt px-2.5 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-slate-700 transition-colors border border-slate-200/80 dark:border-slate-700 flex items-center gap-1.5 cursor-pointer" data-sample="starbucks">
-                                    <span></span>
-                                    <span>Starbucks Coffee ($14.85)</span>
-                                </button>
-                                <button type="button" class="btn-sample-receipt px-2.5 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-slate-700 transition-colors border border-slate-200/80 dark:border-slate-700 flex items-center gap-1.5 cursor-pointer" data-sample="supermarket">
-                                    <span></span>
-                                    <span>Whole Foods ($87.42)</span>
-                                </button>
-                                <button type="button" class="btn-sample-receipt px-2.5 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-slate-700 transition-colors border border-slate-200/80 dark:border-slate-700 flex items-center gap-1.5 cursor-pointer" data-sample="gas">
-                                    <span></span>
-                                    <span>Shell Gas ($45.00)</span>
-                                </button>
-                                <button type="button" class="btn-sample-receipt px-2.5 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-slate-700 transition-colors border border-slate-200/80 dark:border-slate-700 flex items-center gap-1.5 cursor-pointer" data-sample="tech">
-                                    <span></span>
-                                    <span>Best Buy Tech ($249.99)</span>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- OCR Progress Indicator -->
-                    <div id="ocr-progress-card" class="mt-4 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 hidden">
-                        <div class="flex items-center justify-between text-xs font-bold mb-1.5">
-                            <span id="ocr-status-text" class="text-emerald-700 dark:text-emerald-400 flex items-center gap-2">
-                                <svg class="animate-spin h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
-                                <span>Scanning receipt text...</span>
-                            </span>
-                            <span id="ocr-percent-text" class="text-slate-500 dark:text-slate-400">0%</span>
-                        </div>
-                        <div class="w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
-                            <div id="ocr-progress-bar" class="bg-gradient-to-r from-emerald-500 to-teal-400 h-2 rounded-full transition-all duration-300 w-0"></div>
-                        </div>
-                    </div>
+        <!-- Totals -->
+        <section class="bg-emerald-800 dark:bg-emerald-950 dark:border dark:border-emerald-900 text-white rounded-2xl p-4 sm:p-6">
+            <p class="text-sm text-emerald-100">Total on your receipts</p>
+            <p id="stat-total-amount" class="font-heading text-3xl sm:text-4xl font-extrabold tracking-tight truncate">{{formatMoney .Summary.TotalAmount .Currency}}</p>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-4">
+                <div class="rounded-xl bg-white/10 px-3 py-2.5 min-w-0">
+                    <p class="text-xs text-emerald-100">Receipts</p>
+                    <p id="stat-total-count" class="font-heading text-base sm:text-lg font-bold text-white truncate">{{.Summary.TotalCount}}</p>
+                </div>
+                <div class="rounded-xl bg-white/10 px-3 py-2.5 min-w-0">
+                    <p class="text-xs text-emerald-100">Saved as expenses</p>
+                    <p id="stat-linked-count" class="font-heading text-base sm:text-lg font-bold text-white truncate">{{.Summary.LinkedCount}}</p>
+                </div>
+                <div class="col-span-2 sm:col-span-1 rounded-xl bg-white/10 px-3 py-2.5 min-w-0">
+                    <p class="text-xs text-emerald-100">Latest</p>
+                    <p id="stat-recent-vendor" class="font-heading text-base sm:text-lg font-bold text-white truncate">{{if .Summary.RecentMerchant}}{{.Summary.RecentMerchant}}{{else}}None yet{{end}}</p>
                 </div>
             </div>
+        </section>
 
-            <!-- RIGHT: Extracted Data Review & Convert Card (7 cols on lg) -->
-            <div class="lg:col-span-7">
-                <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-5">
-                    
-                    <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-bold">
-
-                            </div>
-                            <div>
-                                <h3 class="font-heading text-sm font-bold text-slate-900 dark:text-white">Extracted Receipt Details</h3>
-                                <p class="text-[11px] text-slate-500 dark:text-slate-400">Review, adjust, and convert to an expense in 1 click</p>
-                            </div>
-                        </div>
-                        <span id="extracted-badge" class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                            Waiting for scan
-                        </span>
-                    </div>
-
-                    <!-- Side-by-side or stacked preview -->
-                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-5">
-                        
-                        <!-- Thumbnail Preview -->
-                        <div class="sm:col-span-4 flex flex-col items-center justify-center p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 min-h-[180px]">
-                            <img id="review-preview-img" src="" alt="Receipt Preview" class="max-h-44 object-contain rounded-xl hidden shadow-sm">
-                            <div id="review-empty-state" class="text-center p-4">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="text-slate-300 dark:text-slate-400 mx-auto mb-2"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M13 16H8"/></svg>
-                                <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Upload or choose a sample to inspect</p>
-                            </div>
-                        </div>
-
-                        <!-- Editable Fields Form -->
-                        <div class="sm:col-span-8 space-y-3.5">
-                            <input type="hidden" id="review-receipt-id" value="">
-                            
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div>
-                                    <label class="block text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Merchant / Vendor</label>
-                                    <input type="text" id="review-merchant" placeholder="e.g. Starbucks Coffee" class="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-semibold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                                </div>
-                                <div>
-                                    <label class="block text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Total Amount</label>
-                                    <div class="relative">
-                                        <span class="absolute left-3 top-2 text-xs font-bold text-slate-500 dark:text-slate-400">{{.Currency}}</span>
-                                        <input type="number" step="0.01" id="review-amount" placeholder="0.00" class="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl pl-7 pr-3 py-2 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div>
-                                    <label for="review-category" class="block text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Category</label>
-                                    <select id="review-category" class="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-semibold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                                        <option value="food">Food & Dining</option>
-                                        <option value="groceries">Groceries</option>
-                                        <option value="transport">Transport & Fuel</option>
-                                        <option value="shopping">Shopping</option>
-                                        <option value="utilities">Utilities</option>
-                                        <option value="health">Health & Medical</option>
-                                        <option value="housing">Housing & Home</option>
-                                        <option value="entertainment">Entertainment</option>
-                                        <option value="other">Other Expense</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label for="review-account" class="block text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Deduct from Wallet</label>
-                                    <select id="review-account" class="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-semibold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                                        {{range .Accounts}}
-                                        <option value="{{.ID}}">{{.Name}} ({{$.Currency}}{{printf "%.2f" .CurrentBalance}})</option>
-                                        {{else}}
-                                        <option value="0">Default Wallet</option>
-                                        {{end}}
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div>
-                                    <label for="review-date" class="block text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Receipt Date</label>
-                                    <input type="date" id="review-date" class="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-semibold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                                </div>
-                                <div>
-                                    <label class="block text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Tags</label>
-                                    <input type="text" id="review-tags" placeholder="#receipt, #tax" value="#receipt" class="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-semibold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                                </div>
-                            </div>
-
-                            <!-- Line items notes -->
-                            <div>
-                                <label class="block text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Line Items / Extracted Notes</label>
-                                <textarea id="review-notes" rows="2" placeholder="Extracted line items will appear here..." class="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 resize-none"></textarea>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Convert / Save Action Toolbar -->
-                    <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
-                        <div class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-emerald-700 dark:text-emerald-400"><polyline points="20 6 9 17 4 12"/></svg>
-                            <span>Receipt document will be permanently attached to the transaction</span>
-                        </div>
-                        <button type="button" id="btn-convert-tx" disabled class="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-slate-300 dark:bg-slate-800 cursor-not-allowed transition-all flex items-center justify-center gap-2">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
-                            <span>Create Expense Transaction</span>
-                        </button>
-                    </div>
-
+        <!-- Add a receipt -->
+        <section class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-6">
+            <h2 class="font-heading text-base font-bold text-slate-900 dark:text-white">Add a receipt</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">A photo, picture or PDF, up to 10 MB and 10 pages.</p>
+            <div id="dropzone" class="mt-4 rounded-2xl sm:border-2 sm:border-dashed border-slate-300 dark:border-slate-700 sm:p-6 sm:text-center transition-colors">
+                <div class="grid grid-cols-2 sm:flex sm:justify-center gap-2">
+                    <button type="button" id="btn-snap-camera" class="inline-flex items-center justify-center gap-2 px-4 py-3 btn-primary rounded-xl text-sm font-bold cursor-pointer"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.500-3z"/><circle cx="12" cy="13" r="3"/></svg><span>Take photo</span></button>
+                    <button type="button" id="btn-choose-file" class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg><span>Choose file</span></button>
+                </div>
+                <p class="hidden sm:block text-sm text-slate-500 dark:text-slate-400 mt-3">or drag a file here</p>
+                <input type="file" id="receipt-file-input" aria-label="Choose a receipt file" accept="image/*,application/pdf" class="hidden">
+            </div>
+            <div id="ocr-progress-card" class="hidden mt-4" role="status">
+                <div class="flex items-center justify-between text-sm font-semibold mb-1.5">
+                    <span id="ocr-status-text" class="text-emerald-700 dark:text-emerald-400"><span>Reading your receipt…</span></span>
+                    <span id="ocr-percent-text" class="text-slate-500 dark:text-slate-400">0%</span>
+                </div>
+                <div class="w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
+                    <div id="ocr-progress-bar" class="bg-emerald-700 dark:bg-emerald-400 h-2 rounded-full transition-all duration-300" style="width:0%"></div>
                 </div>
             </div>
-        </div>
+        </section>
+
+        <!-- Check the details: shown once a receipt is open -->
+        <section id="review-card" class="hidden scroll-mt-20 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-6">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h2 class="font-heading text-base font-bold text-slate-900 dark:text-white">Check the details</h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Fix anything that was read wrongly, then save it.</p>
+                </div>
+                <button type="button" id="btn-close-review" aria-label="Close" class="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-5 mt-4">
+                <div class="md:col-span-4 flex items-center justify-center rounded-2xl bg-slate-50 dark:bg-slate-800/40 p-3">
+                    <img id="review-preview-img" src="" alt="Your receipt" class="max-h-40 md:max-h-72 object-contain rounded-xl hidden">
+                    <p id="review-empty-state" class="text-sm text-slate-500 dark:text-slate-400 py-6">No picture to show</p>
+                </div>
+                <div class="md:col-span-8 space-y-4">
+                    <input type="hidden" id="review-receipt-id" value="">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div><label for="review-merchant" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Shop</label><input type="text" id="review-merchant" placeholder="e.g. Shoprite" class="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-600"></div>
+                        <div><label for="review-amount" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Amount ({{.Currency}})</label><input type="number" inputmode="decimal" step="0.01" min="0" id="review-amount" placeholder="0.00" class="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-600"></div>
+                        <div><label for="review-category" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Category</label>
+                            <select id="review-category" class="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                                <option value="food">Food</option>
+                                <option value="other">Other</option>
+                            </select></div>
+                        <div><label for="review-account" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Paid from</label>
+                            <select id="review-account" class="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                                {{range .Accounts}}
+                                <option value="{{.ID}}">{{.Name}} ({{formatMoney .CurrentBalance $.Currency}})</option>
+                                {{else}}
+                                <option value="0">Default wallet</option>
+                                {{end}}
+                            </select></div>
+                        <div><label for="review-date" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Date</label><input type="date" id="review-date" class="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-600"></div>
+                        <div><label for="review-tags" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Tags</label><input type="text" id="review-tags" value="#receipt" placeholder="#receipt" class="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-600"></div>
+                    </div>
+                    <details class="text-sm">
+                        <summary class="cursor-pointer font-semibold text-slate-600 dark:text-slate-300">Text read from the receipt</summary>
+                        <textarea id="review-notes" readonly aria-label="Text read from the receipt" rows="5" class="mt-2 w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-600"></textarea>
+                    </details>
+                    <button type="button" id="btn-convert-tx" class="w-full sm:w-auto px-6 py-3 rounded-xl text-sm font-bold btn-primary cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">Save as expense</button>
+                    <p id="review-linked-note" class="hidden text-sm text-slate-500 dark:text-slate-400">This receipt is already saved as an expense.</p>
+                </div>
+            </div>
+        </section>
 
         <!-- Receipts Gallery & History Card -->
         <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-5">
             
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                    <h2 class="font-heading text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                        <span>Receipts Archive</span>
+                    <h2 class="font-heading text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                        <span>Your receipts</span>
                         <span id="gallery-count-badge" class="px-2 py-0.5 text-xs font-bold rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">{{len .Receipts}}</span>
                     </h2>
-                    <p class="text-xs text-slate-500 dark:text-slate-400">Search and manage all uploaded and scanned receipts</p>
                 </div>
 
                 <!-- Filters & Search Toolbar -->
                 <div class="flex flex-wrap items-center gap-2">
-                    <div class="relative">
+                    <div class="relative w-full sm:w-auto">
                         <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="absolute left-3 top-2.5 text-slate-500 dark:text-slate-400"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                        <input type="text" id="search-receipts" placeholder="Search merchant..." class="pl-8 pr-3 py-1.5 text-sm font-semibold bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 text-slate-800 dark:text-slate-200 w-40 sm:w-52">
+                        <input type="text" id="search-receipts" placeholder="Search shops" aria-label="Search receipts" class="pl-8 pr-3 py-1.5 text-sm font-semibold bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 text-slate-800 dark:text-slate-200 w-40 sm:w-52">
                     </div>
                     <div class="flex p-0.5 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-semibold">
                         <button type="button" class="filter-tab px-3 py-1 rounded-xl bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs cursor-pointer" data-filter="all">All</button>
-                        <button type="button" class="filter-tab px-3 py-1 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer" data-filter="linked">Linked</button>
-                        <button type="button" class="filter-tab px-3 py-1 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer" data-filter="unlinked">Unlinked</button>
+                        <button type="button" class="filter-tab px-3 py-1 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer" data-filter="linked">Saved</button>
+                        <button type="button" class="filter-tab px-3 py-1 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer" data-filter="unlinked">To save</button>
                     </div>
                 </div>
             </div>
@@ -318,20 +162,18 @@
                             <img src="{{.FilePath}}" alt="{{.Merchant}}" class="h-full w-full object-cover group-hover:scale-105 transition-transform" onerror="this.onerror=null; this.src='/static/assets/imgs/sample_receipt.svg';">
                             <div class="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white gap-2 font-bold text-xs backdrop-blur-xs">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M11 8v6M8 11h6"/></svg>
-                                <span>Inspect</span>
+                                <span>View</span>
                             </div>
                             
                             <!-- Status badge overlay -->
                             <div class="absolute top-2 right-2">
                                 {{if or (gt .TransactionID 0) (eq .Status "linked")}}
-                                <span class="px-2 py-0.5 text-[10px] font-bold rounded-md bg-emerald-500/90 text-white shadow-sm flex items-center gap-1">
+                                <span class="px-2 py-0.5 text-xs font-bold rounded-md bg-emerald-100 text-emerald-900 shadow-sm flex items-center gap-1">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
-                                    Linked
+                                    Saved
                                 </span>
                                 {{else}}
-                                <span class="px-2 py-0.5 text-[10px] font-bold rounded-md bg-amber-500/90 text-white shadow-sm">
-                                    Pending
-                                </span>
+                                <span class="px-2 py-0.5 text-xs font-bold rounded-md bg-amber-100 text-amber-900 shadow-sm">To save</span>
                                 {{end}}
                             </div>
                         </div>
@@ -342,9 +184,9 @@
                                 <h3 class="font-heading text-sm font-bold text-slate-800 dark:text-slate-100 truncate">{{.Merchant}}</h3>
                                 <span class="font-heading text-sm font-extrabold text-slate-900 dark:text-white shrink-0">{{formatMoney .TotalAmount $.Currency}}</span>
                             </div>
-                            <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                            <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
                                 <span>{{.ReceiptDateStr}}</span>
-                                <span class="capitalize px-1.5 py-0.5 rounded-md bg-slate-200/60 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300 font-semibold text-[10px]">{{.SuggestedCategory}}</span>
+                                <span class="capitalize px-1.5 py-0.5 rounded-md bg-slate-200/60 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300 font-semibold text-xs">{{.SuggestedCategory}}</span>
                             </div>
                         </div>
                     </div>
@@ -352,13 +194,9 @@
                     <!-- Actions -->
                     <div class="flex items-center gap-2 mt-4 pt-3 border-t border-slate-200/60 dark:border-slate-700/60">
                         {{if or (gt .TransactionID 0) (eq .Status "linked")}}
-                        <button type="button" class="btn-load-review flex-1 py-1.5 text-xs font-bold rounded-xl text-slate-700 dark:text-slate-300 bg-slate-200/60 dark:bg-slate-700/60 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors text-center cursor-pointer">
-                            View Data
-                        </button>
+                        <button type="button" class="btn-load-review flex-1 py-1.5 text-xs font-bold rounded-xl text-slate-700 dark:text-slate-300 bg-slate-200/60 dark:bg-slate-700/60 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors text-center cursor-pointer">View</button>
                         {{else}}
-                        <button type="button" class="btn-load-review flex-1 py-1.5 text-xs font-bold rounded-xl btn-primary transition-colors text-center cursor-pointer shadow-xs">
-                            Convert
-                        </button>
+                        <button type="button" class="btn-load-review flex-1 py-1.5 text-xs font-bold rounded-xl btn-primary transition-colors text-center cursor-pointer shadow-xs">Check and save</button>
                         {{end}}
                         <button type="button" class="btn-delete-receipt p-1.5 text-slate-500 dark:text-slate-400 hover:text-rose-700 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer" title="Delete receipt">
                             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
@@ -367,12 +205,9 @@
 
                 </div>
                 {{else}}
-                <div id="receipts-none-msg" class="col-span-full py-12 text-center space-y-3">
-                    <div class="w-16 h-16 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 flex items-center justify-center mx-auto text-2xl shadow-inner">
-
-                    </div>
-                    <h3 class="font-heading text-base font-bold text-slate-800 dark:text-slate-200">No Receipts Scanned Yet</h3>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">Drop a receipt in the upload zone above or click any sample receipt to try the OCR scanner instantly.</p>
+                <div id="receipts-none-msg" class="col-span-full py-10 text-center">
+                    <p class="font-semibold text-slate-800 dark:text-slate-200">No receipts yet</p>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Take a photo or choose a file above to add your first one.</p>
                 </div>
                 {{end}}
             </div>
@@ -387,9 +222,9 @@
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2">
                     <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse"></span>
-                    <h3 class="font-heading text-sm font-bold">Snap Receipt Photo</h3>
+                    <h3 class="font-heading text-sm font-bold">Take a photo</h3>
                 </div>
-                <button type="button" id="btn-close-camera" class="p-1.5 rounded-xl bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-white cursor-pointer">
+                <button aria-label="Close" type="button" id="btn-close-camera" class="p-1.5 rounded-xl bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-white cursor-pointer">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg>
                 </button>
             </div>
@@ -400,8 +235,8 @@
                 <canvas id="camera-canvas" class="hidden"></canvas>
                 <!-- Framing box overlay -->
                 <div class="absolute inset-6 border-2 border-emerald-400/70 rounded-2xl pointer-events-none flex flex-col justify-between p-3">
-                    <span class="text-[10px] font-bold text-emerald-400 bg-black/40 px-2 py-0.5 rounded-md self-start">Align receipt edges</span>
-                    <span class="text-[10px] text-slate-300 bg-black/40 px-2 py-0.5 rounded-md self-end">Hold steady</span>
+                    <span class="text-xs font-bold text-emerald-400 bg-black/40 px-2 py-0.5 rounded-md self-start">Fit the whole receipt in the box</span>
+                    <span class="text-xs text-slate-300 bg-black/40 px-2 py-0.5 rounded-md self-end">Hold steady</span>
                 </div>
             </div>
 
@@ -410,7 +245,7 @@
                 <button type="button" id="btn-switch-camera" class="p-3 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer" title="Flip camera">
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m20 16-4 4 4 4"/><path d="M4 8v2a6 6 0 0 0 10.75 3.75"/><path d="M4 8l4-4-4-4"/><path d="M20 16v-2a6 6 0 0 0-10.75-3.75"/></svg>
                 </button>
-                <button type="button" id="btn-capture-photo" class="w-16 h-16 rounded-full border-4 border-white bg-emerald-500 hover:bg-emerald-400 flex items-center justify-center shadow-lg cursor-pointer">
+                <button type="button" aria-label="Take the photo" id="btn-capture-photo" class="w-16 h-16 rounded-full border-4 border-white bg-emerald-500 hover:bg-emerald-400 flex items-center justify-center shadow-lg cursor-pointer">
                     <div class="w-12 h-12 rounded-full bg-white"></div>
                 </button>
                 <div class="w-12"></div> <!-- Spacer for symmetry -->
@@ -422,8 +257,8 @@
     <div id="lightbox-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden flex items-center justify-center p-4">
         <div class="relative max-w-2xl w-full bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
             <div class="flex items-center justify-between p-4 border-b border-slate-800 text-white">
-                <h3 id="lightbox-title" class="font-heading text-sm font-bold truncate">Receipt Document</h3>
-                <button type="button" id="btn-close-lightbox" class="p-1.5 rounded-xl bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-white cursor-pointer">
+                <h3 id="lightbox-title" class="font-heading text-sm font-bold truncate">Receipt</h3>
+                <button aria-label="Close" type="button" id="btn-close-lightbox" class="p-1.5 rounded-xl bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-white cursor-pointer">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg>
                 </button>
             </div>
@@ -435,7 +270,7 @@
                     <span id="lightbox-amount" class="font-extrabold text-emerald-400 text-base"></span>
                     <span id="lightbox-date" class="text-slate-500 dark:text-slate-400"></span>
                 </div>
-                <div id="lightbox-ocr-snippet" class="text-[11px] text-slate-500 dark:text-slate-400 font-mono bg-slate-900 p-2.5 rounded-xl max-h-24 overflow-y-auto whitespace-pre-wrap"></div>
+                <div id="lightbox-ocr-snippet" class="text-xs text-slate-500 dark:text-slate-400 font-mono bg-slate-900 p-2.5 rounded-xl max-h-24 overflow-y-auto whitespace-pre-wrap"></div>
             </div>
         </div>
     </div>
@@ -454,47 +289,6 @@
             return (isNeg ? '-' : '') + currencySymbol + absVal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         }
 
-        // Predefined Sample Receipts for instant test runs
-        const sampleReceipts = {
-            starbucks: {
-                merchant: "Starbucks Coffee",
-                amount: 14.85,
-                category: "food",
-                date: "2026-10-02",
-                notes: "1 Iced Caramel Macchiato $6.45\n1 Bacon Gouda Sandwich $5.95\nSales Tax (8.25%) $1.02\nTip $1.43\nTotal: $14.85",
-                rawText: "STARBUCKS STORE #14920\n104 BROADWAY ST\nNEW YORK NY\nDATE: 10/02/2026 08:42 AM\n1 ICED CARAMEL MACCHIATO $6.45\n1 BACON GOUDA SANDWICH $5.95\nSUBTOTAL $12.40\nTAX $1.02\nTIP $1.43\nTOTAL $14.85\nTHANK YOU FOR VISITING!",
-                img: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='400' viewBox='0 0 300 400'><rect width='100%25' height='100%25' fill='%23fefefe'/><text x='150' y='40' font-family='monospace' font-size='16' font-weight='bold' text-anchor='middle' fill='%23111'>STARBUCKS COFFEE</text><text x='150' y='60' font-family='monospace' font-size='11' text-anchor='middle' fill='%23666'>Store %2314920 - New York NY</text><line x1='30' y1='80' x2='270' y2='80' stroke='%23ddd' stroke-dasharray='4'/><text x='30' y='110' font-family='monospace' font-size='12' fill='%23333'>1 Iced Macchiato</text><text x='270' y='110' font-family='monospace' font-size='12' text-anchor='end' fill='%23333'>$6.45</text><text x='30' y='135' font-family='monospace' font-size='12' fill='%23333'>1 Bacon Gouda</text><text x='270' y='135' font-family='monospace' font-size='12' text-anchor='end' fill='%23333'>$5.95</text><line x1='30' y1='160' x2='270' y2='160' stroke='%23ddd' stroke-dasharray='4'/><text x='30' y='185' font-family='monospace' font-size='11' fill='%23666'>Subtotal</text><text x='270' y='185' font-family='monospace' font-size='11' text-anchor='end' fill='%23666'>$12.40</text><text x='30' y='205' font-family='monospace' font-size='11' fill='%23666'>Tax</text><text x='270' y='205' font-family='monospace' font-size='11' text-anchor='end' fill='%23666'>$1.02</text><text x='30' y='225' font-family='monospace' font-size='11' fill='%23666'>Tip</text><text x='270' y='225' font-family='monospace' font-size='11' text-anchor='end' fill='%23666'>$1.43</text><line x1='30' y1='245' x2='270' y2='245' stroke='%23111' stroke-width='1.5'/><text x='30' y='270' font-family='monospace' font-size='16' font-weight='bold' fill='%23111'>TOTAL</text><text x='270' y='270' font-family='monospace' font-size='16' font-weight='bold' text-anchor='end' fill='%23059669'>$14.85</text><text x='150' y='330' font-family='monospace' font-size='11' text-anchor='middle' fill='%23999'>DATE: 10/02/2026</text><text x='150' y='360' font-family='monospace' font-size='12' text-anchor='middle' fill='%23111'>THANK YOU!</text></svg>"
-            },
-            supermarket: {
-                merchant: "Whole Foods Market",
-                amount: 87.42,
-                category: "groceries",
-                date: "2026-10-01",
-                notes: "Organic Bananas $2.49\nAlmond Milk 64oz $4.99\nWild Sockeye Salmon $24.50\nOrganic Sourdough Bread $5.99\nAvocados 4pk $6.49\nOlive Oil Extra Virgin $18.99\nProduce & Pantry $24.97\nTax $0.00\nTotal: $87.42",
-                rawText: "WHOLE FOODS MARKET #1029\nORGANIC BANANAS $2.49\nALMOND MILK $4.99\nWILD SOCKEYE SALMON $24.50\nORGANIC SOURDOUGH $5.99\nAVOCADOS 4PK $6.49\nOLIVE OIL EV $18.99\nPANTRY ITEMS $24.97\nSUBTOTAL $87.42\nTAX $0.00\nBALANCE DUE: $87.42\nCARD AUTH: 994821\nDATE: 2026-10-01",
-                img: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='400' viewBox='0 0 300 400'><rect width='100%25' height='100%25' fill='%23fafafa'/><text x='150' y='40' font-family='monospace' font-size='16' font-weight='bold' text-anchor='middle' fill='%23047857'>WHOLE FOODS MARKET</text><line x1='30' y1='65' x2='270' y2='65' stroke='%23ccc'/><text x='30' y='95' font-family='monospace' font-size='11' fill='%23333'>Organic Bananas</text><text x='270' y='95' font-family='monospace' font-size='11' text-anchor='end' fill='%23333'>$2.49</text><text x='30' y='120' font-family='monospace' font-size='11' fill='%23333'>Wild Salmon</text><text x='270' y='120' font-family='monospace' font-size='11' text-anchor='end' fill='%23333'>$24.50</text><text x='30' y='145' font-family='monospace' font-size='11' fill='%23333'>Olive Oil EV</text><text x='270' y='145' font-family='monospace' font-size='11' text-anchor='end' fill='%23333'>$18.99</text><text x='30' y='170' font-family='monospace' font-size='11' fill='%23333'>Produce & Pantry</text><text x='270' y='170' font-family='monospace' font-size='11' text-anchor='end' fill='%23333'>$41.44</text><line x1='30' y1='205' x2='270' y2='205' stroke='%23333' stroke-width='1.5'/><text x='30' y='235' font-family='monospace' font-size='15' font-weight='bold' fill='%23111'>TOTAL DUE</text><text x='270' y='235' font-family='monospace' font-size='15' font-weight='bold' text-anchor='end' fill='%23047857'>$87.42</text><text x='150' y='290' font-family='monospace' font-size='11' text-anchor='middle' fill='%23666'>DATE: 10/01/2026</text></svg>"
-            },
-            gas: {
-                merchant: "Shell Oil Station",
-                amount: 45.00,
-                category: "transport",
-                date: "2026-09-29",
-                notes: "Pump #04 Regular Unleaded\n12.500 Gal @ $3.600/Gal\nFuel Total: $45.00",
-                rawText: "SHELL OIL #48102\nPUMP 04\nREGULAR UNLEADED\n12.500 GAL @ $3.600/GAL\nFUEL TOTAL: $45.00\nPAYMENT CREDIT VISA\nDATE: 09/29/2026",
-                img: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='400' viewBox='0 0 300 400'><rect width='100%25' height='100%25' fill='%23fff'/><text x='150' y='45' font-family='monospace' font-size='16' font-weight='bold' text-anchor='middle' fill='%23d97706'>SHELL OIL</text><text x='150' y='70' font-family='monospace' font-size='11' text-anchor='middle' fill='%23555'>Station %2348102</text><line x1='30' y1='95' x2='270' y2='95' stroke='%23eee'/><text x='30' y='130' font-family='monospace' font-size='11' fill='%23333'>Pump 04 Regular</text><text x='270' y='130' font-family='monospace' font-size='11' text-anchor='end' fill='%23333'>$45.00</text><text x='30' y='155' font-family='monospace' font-size='10' fill='%23888'>12.500 GAL @ 3.60</text><line x1='30' y1='180' x2='270' y2='180' stroke='%23333'/><text x='30' y='210' font-family='monospace' font-size='15' font-weight='bold' fill='%23111'>TOTAL PAID</text><text x='270' y='210' font-family='monospace' font-size='15' font-weight='bold' text-anchor='end' fill='%23d97706'>$45.00</text></svg>"
-            },
-            tech: {
-                merchant: "Best Buy",
-                amount: 249.99,
-                category: "shopping",
-                date: "2026-09-25",
-                notes: "Noise-Cancelling Headphones $229.99\nElectronics Tax $20.00\nTotal: $249.99",
-                rawText: "BEST BUY STORE #0412\nNOISE CANCEL HEADPHONES $229.99\nTAX: $20.00\nFINAL TOTAL: $249.99\nDATE: 2026-09-25",
-                img: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='400' viewBox='0 0 300 400'><rect width='100%25' height='100%25' fill='%23fff'/><text x='150' y='45' font-family='monospace' font-size='16' font-weight='bold' text-anchor='middle' fill='%232563eb'>BEST BUY</text><line x1='30' y1='95' x2='270' y2='95' stroke='%23eee'/><text x='30' y='130' font-family='monospace' font-size='11' fill='%23333'>NC Headphones</text><text x='270' y='130' font-family='monospace' font-size='11' text-anchor='end' fill='%23333'>$229.99</text><text x='30' y='155' font-family='monospace' font-size='11' fill='%23666'>Sales Tax</text><text x='270' y='155' font-family='monospace' font-size='11' text-anchor='end' fill='%23666'>$20.00</text><line x1='30' y1='180' x2='270' y2='180' stroke='%23333'/><text x='30' y='210' font-family='monospace' font-size='15' font-weight='bold' fill='%23111'>TOTAL</text><text x='270' y='210' font-family='monospace' font-size='15' font-weight='bold' text-anchor='end' fill='%232563eb'>$249.99</text></svg>"
-            }
-        };
-
-        // DOM elements
         const dropzone = document.getElementById('dropzone');
         const fileInput = document.getElementById('receipt-file-input');
         const ocrProgressCard = document.getElementById('ocr-progress-card');
@@ -513,7 +307,8 @@
         const reviewPreviewImg = document.getElementById('review-preview-img');
         const reviewEmptyState = document.getElementById('review-empty-state');
         const btnConvertTx = document.getElementById('btn-convert-tx');
-        const extractedBadge = document.getElementById('extracted-badge');
+        const reviewCard = document.getElementById('review-card');
+        let wantedCategory = '';
 
         // Camera elements
         const cameraModal = document.getElementById('camera-modal');
@@ -561,7 +356,7 @@
 
         // Drag & Drop handlers
         if (dropzone) {
-            dropzone.addEventListener('click', () => fileInput.click());
+            document.getElementById('btn-choose-file').addEventListener('click', () => fileInput.click());
             ['dragenter', 'dragover'].forEach(name => {
                 dropzone.addEventListener(name, (e) => {
                     e.preventDefault();
@@ -585,35 +380,10 @@
             fileInput.addEventListener('change', (e) => {
                 if (e.target.files && e.target.files.length > 0) {
                     processFile(e.target.files[0]);
+                    e.target.value = ''; // lets the same file be chosen again
                 }
             });
         }
-
-        // Sample Receipt Click Handlers
-        document.querySelectorAll('.btn-sample-receipt').forEach(btn => {
-            btn.addEventListener('click', async () => {
-                const sampleKey = btn.getAttribute('data-sample');
-                const sample = sampleReceipts[sampleKey];
-                if (!sample) return;
-                
-                showProgress(true, "Preparing sample receipt…", 35);
-                btn.disabled = true;
-                try {
-                    const image = await receiptImageDataURL(sample.img);
-                    const res = await fetch('/api/receipts/scan', {
-                        method: 'POST', headers: {'Content-Type':'application/json'},
-                        body: JSON.stringify({image_base64:image, filename:sampleKey+'.png', raw_ocr_text:sample.rawText,
-                            merchant:sample.merchant, amount:sample.amount, category:sample.category})
-                    });
-                    const data = await res.json();
-                    if (!res.ok || !data.receipt) throw new Error(data.error || 'Could not save sample receipt.');
-                    populateReviewForm(data.receipt, image, sample.notes);
-                    prependGalleryCard(data.receipt);
-                    showToast('Sample receipt added. Review it before recording a transaction.', '');
-                } catch (err) { showToast(err.message || 'Could not prepare sample receipt.', 'error'); }
-                finally { showProgress(false); btn.disabled = false; }
-            });
-        });
 
         // OCR Progress Bar Helpers
         function showProgress(show, text = '', pct = 0) {
@@ -649,7 +419,7 @@
                 if (!res.ok || !data.receipt) throw new Error(data.error || 'Could not save receipt.');
                 populateReviewForm(data.receipt, preview, text);
                 prependGalleryCard(data.receipt);
-                showToast(text.trim() ? 'Receipt scanned. Check the details before saving.' : 'No text found. Enter the receipt details manually.', '');
+                showToast(text.trim() ? 'Receipt added. Check the details, then save it.' : 'Could not read any text. Type in the details yourself.', '');
             } catch (err) { showToast(err.message || 'Could not read receipt. Please try again.', 'error'); }
             finally { showProgress(false); receiptProcessing = false; }
         }
@@ -659,22 +429,49 @@
             reviewReceiptId.value = receipt.id || '';
             reviewMerchant.value = receipt.merchant || '';
             reviewAmount.value = receipt.total_amount > 0 ? receipt.total_amount : '';
-            reviewCategory.value = receipt.suggested_category || 'food';
-            reviewDate.value = receipt.receipt_date_str || new Date().toISOString().split('T')[0];
+            wantedCategory = receipt.suggested_category;
+            pickCategory(wantedCategory);
+            reviewDate.value = receipt.receipt_date_str || new Date().toLocaleDateString('en-CA');
             reviewNotes.value = notesText || receipt.raw_ocr_text || '';
 
-            if (imgUrl) {
-                reviewPreviewImg.src = imgUrl;
-                reviewPreviewImg.classList.remove('hidden');
-                reviewEmptyState.classList.add('hidden');
-            }
+            const hasPicture = !!imgUrl && !String(imgUrl).toLowerCase().endsWith('.pdf');
+            if (hasPicture) reviewPreviewImg.src = imgUrl;
+            reviewPreviewImg.classList.toggle('hidden', !hasPicture);
+            reviewEmptyState.classList.toggle('hidden', hasPicture);
 
-            extractedBadge.textContent = 'Ready to Convert';
-            extractedBadge.className = 'px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-400';
-
+            const saved = receipt.status === 'linked';
             btnConvertTx.disabled = false;
-            btnConvertTx.className = 'w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-bold btn-primary cursor-pointer shadow-md transition-all flex items-center justify-center gap-2';
+            btnConvertTx.textContent = 'Save as expense';
+            btnConvertTx.classList.toggle('hidden', saved);
+            document.getElementById('review-linked-note').classList.toggle('hidden', !saved);
+            reviewCard.classList.remove('hidden');
+            reviewCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
+
+        document.getElementById('btn-close-review').addEventListener('click', () => reviewCard.classList.add('hidden'));
+
+        // The user's own expense categories; suggestions they don't have fall back to the closest one.
+        const CLOSEST = { groceries: 'food', utilities: 'bills' };
+        function pickCategory(slug) {
+            const has = v => [...reviewCategory.options].some(o => o.value === v);
+            reviewCategory.value = [slug, CLOSEST[slug], 'other'].find(v => v && has(v)) || reviewCategory.options[0].value;
+        }
+        async function loadReviewCategories() {
+            try {
+                const res = await fetch('/api/categories');
+                if (!res.ok) throw new Error('status ' + res.status);
+                const raw = await res.json();
+                const list = (Array.isArray(raw) ? raw : (raw.categories || [])).filter(c => c.type === 'expense' && (c.slug || c.key));
+                if (!list.length) return;
+                const current = reviewCategory.value;
+                reviewCategory.replaceChildren(...list.map(c => new Option(c.name || c.label, c.slug || c.key)));
+                pickCategory(wantedCategory || current);
+            } catch (err) {
+                console.error('Error loading categories:', err);
+                showToast('Could not load your categories', 'error');
+            }
+        }
+        loadReviewCategories();
 
         // Convert / Save Transaction
         btnConvertTx.addEventListener('click', async () => {
@@ -687,15 +484,12 @@
             const tags = reviewTags.value;
 
             if (!amount || amount <= 0) {
-                showToast('Please specify a valid amount', '');
+                showToast('Enter the amount first', 'error');
                 return;
             }
 
             btnConvertTx.disabled = true;
-            btnConvertTx.innerHTML = `
-                <svg class="animate-spin h-3.5 w-3.5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
-                <span>Recording Expense...</span>
-            `;
+            btnConvertTx.textContent = 'Saving…';
 
             try {
                 const res = await fetch(`/api/receipts/${receiptId}/convert`, {
@@ -714,30 +508,28 @@
                 const data = await res.json();
                 
                 if (data.success) {
-                    showToast(`Transaction #${data.transaction_id} recorded & receipt linked!`, '');
-                    extractedBadge.textContent = 'Linked to Transaction';
-                    extractedBadge.className = 'px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-teal-500/20 text-teal-700 dark:text-teal-400';
-                    btnConvertTx.innerHTML = `<span>✓ Recorded</span>`;
-                    
+                    showToast('Saved as an expense', '');
+                    btnConvertTx.textContent = 'Saved';
+
                     // Update card in gallery if exists
                     const card = document.querySelector(`.receipt-card[data-id="${receiptId}"]`);
                     if (card) {
                         card.setAttribute('data-status', 'linked');
                         const statusBadge = card.querySelector('.absolute.top-2.right-2');
                         if (statusBadge) {
-                            statusBadge.innerHTML = `<span class="px-2 py-0.5 text-[10px] font-bold rounded-md bg-emerald-500/90 text-white shadow-sm flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>Linked</span>`;
+                            statusBadge.innerHTML = `<span class="px-2 py-0.5 text-xs font-bold rounded-md bg-emerald-100 text-emerald-900 shadow-sm flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>Saved</span>`;
                         }
                     }
                     setTimeout(() => location.reload(), 1200);
                 } else {
-                    showToast(data.error || 'Failed to record transaction', '');
+                    showToast(data.error || 'Could not save the expense', 'error');
                     btnConvertTx.disabled = false;
-                    btnConvertTx.textContent = 'Create Expense Transaction';
+                    btnConvertTx.textContent = 'Save as expense';
                 }
             } catch (err) {
-                showToast('Network error converting transaction', '');
+                showToast('Could not save the expense. Check your connection.', 'error');
                 btnConvertTx.disabled = false;
-                btnConvertTx.textContent = 'Create Expense Transaction';
+                btnConvertTx.textContent = 'Save as expense';
             }
         });
 
@@ -766,12 +558,10 @@
                         <img data-receipt-image class="h-full w-full object-cover group-hover:scale-105 transition-transform" onerror="this.onerror=null; this.src='/static/assets/imgs/sample_receipt.svg';">
                         <div class="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white gap-2 font-bold text-xs backdrop-blur-xs">
                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M11 8v6M8 11h6"/></svg>
-                            <span>Inspect</span>
+                            <span>View</span>
                         </div>
                         <div class="absolute top-2 right-2">
-                            <span class="px-2 py-0.5 text-[10px] font-bold rounded-md bg-amber-500/90 text-white shadow-sm">
-                                Pending
-                            </span>
+                            <span class="px-2 py-0.5 text-xs font-bold rounded-md bg-amber-100 text-amber-900 shadow-sm">To save</span>
                         </div>
                     </div>
                     <div class="space-y-1">
@@ -779,16 +569,14 @@
                             <h3 class="font-heading text-sm font-bold text-slate-800 dark:text-slate-100 truncate" data-receipt-merchant></h3>
                             <span class="font-heading text-sm font-extrabold text-slate-900 dark:text-white shrink-0" data-receipt-amount></span>
                         </div>
-                        <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                        <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
                             <span data-receipt-date></span>
-                            <span class="capitalize px-1.5 py-0.5 rounded-md bg-slate-200/60 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300 font-semibold text-[10px]" data-receipt-category></span>
+                            <span class="capitalize px-1.5 py-0.5 rounded-md bg-slate-200/60 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300 font-semibold text-xs" data-receipt-category></span>
                         </div>
                     </div>
                 </div>
                 <div class="flex items-center gap-2 mt-4 pt-3 border-t border-slate-200/60 dark:border-slate-700/60">
-                    <button type="button" class="btn-load-review flex-1 py-1.5 text-xs font-bold rounded-xl btn-primary transition-colors text-center cursor-pointer shadow-xs">
-                        Convert
-                    </button>
+                    <button type="button" class="btn-load-review flex-1 py-1.5 text-xs font-bold rounded-xl btn-primary transition-colors text-center cursor-pointer shadow-xs">Check and save</button>
                     <button type="button" class="btn-delete-receipt p-1.5 text-slate-500 dark:text-slate-400 hover:text-rose-700 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer" title="Delete receipt">
                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
                     </button>
@@ -803,6 +591,17 @@
             card.querySelector('[data-receipt-category]').textContent = receipt.suggested_category || '';
             grid.insertBefore(card, grid.firstChild);
             attachCardEvents(card);
+            updateTotals();
+        }
+
+        // Keep the totals in step with the receipts on the page
+        function updateTotals() {
+            const cards = [...document.querySelectorAll('.receipt-card')];
+            document.getElementById('gallery-count-badge').textContent = cards.length;
+            document.getElementById('stat-total-count').textContent = cards.length;
+            document.getElementById('stat-total-amount').textContent = fmtMoney(cards.reduce((sum, c) => sum + (parseFloat(c.dataset.amount) || 0), 0));
+            document.getElementById('stat-linked-count').textContent = cards.filter(c => c.dataset.status === 'linked').length;
+            document.getElementById('stat-recent-vendor').textContent = cards[0]?.dataset.merchant || 'None yet';
         }
 
         // Attach events to cards
@@ -832,9 +631,9 @@
                         total_amount: parseFloat(amount) || 0,
                         suggested_category: cat,
                         receipt_date_str: date,
-                        raw_ocr_text: notes
+                        raw_ocr_text: notes,
+                        status: card.getAttribute('data-status')
                     }, fp, notes);
-                    window.scrollTo({ top: 300, behavior: 'smooth' });
                 });
             }
 
@@ -846,7 +645,7 @@
                     lightboxImg.src = card.getAttribute('data-filepath');
                     lightboxAmount.textContent = fmtMoney(parseFloat(card.getAttribute('data-amount') || 0));
                     lightboxDate.textContent = card.getAttribute('data-date') || '';
-                    lightboxOcrSnippet.textContent = card.getAttribute('data-notes') || 'No parsed text available.';
+                    lightboxOcrSnippet.textContent = card.getAttribute('data-notes') || 'No text was read from this receipt.';
                     lightboxModal.classList.remove('hidden');
                 });
             }
@@ -856,16 +655,20 @@
                 delBtn.addEventListener('click', async (e) => {
                     e.stopPropagation();
                     const id = card.getAttribute('data-id');
-                    if (!confirm('Are you sure you want to delete this receipt?')) return;
+                    if (!confirm('Delete this receipt?')) return;
                     try {
                         const res = await fetch(`/api/receipts/${id}`, { method: 'DELETE' });
                         const data = await res.json();
                         if (data.success) {
                             card.remove();
+                            updateTotals();
+                            if (reviewReceiptId.value === id) reviewCard.classList.add('hidden');
                             showToast('Receipt deleted', '');
+                        } else {
+                            showToast(data.error || 'Could not delete the receipt', 'error');
                         }
                     } catch (err) {
-                        showToast('Failed to delete receipt', '');
+                        showToast('Could not delete the receipt', 'error');
                     }
                 });
             }
@@ -893,7 +696,7 @@
                 });
                 cameraVideo.srcObject = cameraStream;
             } catch (err) {
-                showToast('Camera access denied or unavailable', '');
+                showToast('Could not open the camera. Choose a file instead.', 'error');
                 cameraModal.classList.add('hidden');
             }
         }
@@ -988,7 +791,6 @@
     {{template "profile-modal" (layout "receipts" .)}}
 
 <script src="{{asset "/static/js/dialogs.js"}}"></script>
-    <script src="{{asset "/static/js/icons.js"}}"></script>
     <script src="{{asset "/static/js/layout.js"}}"></script>
     <script src="{{asset "/static/js/export.js"}}"></script>
     <script src="{{asset "/static/js/assistant.js"}}" defer></script>

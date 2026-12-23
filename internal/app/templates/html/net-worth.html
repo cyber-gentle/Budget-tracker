@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <title>Net Worth & Wealth Tracker — Spendly</title>
+    <title>Net worth — Spendly</title>
     {{template "head-common"}}
     
 
@@ -10,8 +10,6 @@
     
     <!-- Chart.js (self-hosted) -->
     <script src="{{asset "/static/js/vendor/chart.umd.min.js"}}"></script>
-    <style>
-    </style>
 </head>
 <body class="bg-offwhite dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans min-h-screen flex flex-col transition-colors duration-200">
 
@@ -22,163 +20,73 @@
     <div class="h-16" aria-hidden="true"></div>
 
     <!-- Main Container -->
-    <main class="flex-1 max-w-[1680px] w-full mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 py-6 sm:py-8 space-y-6 pb-24 lg:pb-8">
+    <main class="flex-1 max-w-[1280px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 pb-24 lg:pb-8">
 
-        <!-- Top Overview Hero Grid -->
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-            <!-- Grand Net Worth Hero Card -->
-            <div class="lg:col-span-2 relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950 text-white rounded-2xl p-6 sm:p-8 shadow-xl border border-slate-800">
-                <div class="relative z-10 flex flex-col justify-between h-full space-y-6">
-                    <div>
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
-                                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                                Total Net Worth
-                            </span>
-                            <span id="badge-solvency" class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                                Solvent
-                            </span>
-                        </div>
-                        <div class="mt-3 flex items-baseline gap-3 flex-wrap">
-                            <h1 id="hero-net-worth" class="text-3xl sm:text-4xl md:text-5xl font-heading font-extrabold tracking-tight">
-                                {{.Currency}}0.00
-                            </h1>
-                        </div>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">
-                            Sum of all liquid accounts, savings pots, loans owed to you, minus total debts and commitments.
-                        </p>
-                    </div>
-
-                    <!-- Mini KPI Badges Row -->
-                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-4 border-t border-slate-800/80">
-                        <div class="bg-white/5 dark:bg-white/5 rounded-2xl p-3 border border-white/10">
-                            <span class="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 block">Total Assets</span>
-                            <span id="stat-total-assets" class="text-base sm:text-lg font-extrabold text-emerald-400 mt-0.5 block">+{{.Currency}}0.00</span>
-                        </div>
-                        <div class="bg-white/5 dark:bg-white/5 rounded-2xl p-3 border border-white/10">
-                            <span class="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 block">Total Liabilities</span>
-                            <span id="stat-total-liabilities" class="text-base sm:text-lg font-extrabold text-rose-400 mt-0.5 block">-{{.Currency}}0.00</span>
-                        </div>
-                        <div class="col-span-2 sm:col-span-1 bg-white/5 dark:bg-white/5 rounded-2xl p-3 border border-white/10">
-                            <span class="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 block">Debt-to-Asset</span>
-                            <span id="stat-debt-ratio" class="text-base sm:text-lg font-extrabold text-slate-200 mt-0.5 block">0.0%</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Subtle Decorative Gradient Glow -->
-                <div class="absolute -right-20 -bottom-20 w-80 h-80 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none"></div>
-            </div>
-
-            <!-- Financial Health Score Card -->
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-7 shadow-sm flex flex-col justify-between">
-                <div>
-                    <div class="flex items-center justify-between">
-                        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Financial Health Score</h2>
-                        <span id="badge-health-rating" class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
-                            Exceptional
-                        </span>
-                    </div>
-
-                    <!-- Gauge Metric Display -->
-                    <div class="mt-4 flex items-center gap-4">
-                        <div class="relative w-20 h-20 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 p-0.5 flex items-center justify-center shadow-md shadow-emerald-500/10">
-                            <div class="w-full h-full bg-white dark:bg-slate-900 rounded-[14px] flex flex-col items-center justify-center">
-                                <span id="health-score-val" class="text-2xl font-heading font-extrabold text-slate-900 dark:text-white">0</span>
-                                <span class="text-[9px] uppercase font-bold text-slate-500 dark:text-slate-400">/ 100</span>
-                            </div>
-                        </div>
-                        <div class="flex-1 space-y-1">
-                            <p id="health-score-desc" class="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                                Solid financial stability with controlled debt and adequate liquidity runway.
-                            </p>
-                            <span id="runway-text" class="text-[11px] text-emerald-700 dark:text-emerald-400 font-bold block">
-                                 0.0 mo emergency runway
-                            </span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Sub-Metric Progress Bars -->
-                <div class="mt-6 space-y-3 pt-4 border-t border-slate-100 dark:border-slate-800">
-                    <div>
-                        <div class="flex justify-between text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                            <span>Debt Burden</span>
-                            <span id="bar-label-debt">Low</span>
-                        </div>
-                        <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                            <div id="bar-fill-debt" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 85%"></div>
-                        </div>
-                    </div>
-                    <div>
-                        <div class="flex justify-between text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                            <span>Cash Cushion</span>
-                            <span id="bar-label-cushion">Good</span>
-                        </div>
-                        <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                            <div id="bar-fill-cushion" class="h-full bg-teal-500 rounded-full transition-all duration-500" style="width: 75%"></div>
-                        </div>
-                    </div>
-                    <div>
-                        <div class="flex justify-between text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                            <span>Savings Goals</span>
-                            <span id="bar-label-goals">Active</span>
-                        </div>
-                        <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                            <div id="bar-fill-goals" class="h-full bg-indigo-500 rounded-full transition-all duration-500" style="width: 80%"></div>
-                        </div>
-                    </div>
-                </div>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <h1 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Net worth</h1>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Everything you have, minus everything you owe.</p>
             </div>
         </div>
 
-        <!-- Wealth Trajectory & Growth Chart -->
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-7 shadow-sm">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
-                <div>
-                    <h2 class="text-base font-bold text-slate-900 dark:text-white">Wealth Trajectory & Growth</h2>
-                    <p class="text-xs text-slate-500 dark:text-slate-400">Assets vs. Liabilities trend and net capital trajectory over time</p>
+        <!-- Totals -->
+        <section class="bg-emerald-800 dark:bg-emerald-950 dark:border dark:border-emerald-900 text-white rounded-2xl p-4 sm:p-6">
+            <p class="text-sm text-emerald-100">Your net worth</p>
+            <p id="hero-net-worth" class="font-heading text-3xl sm:text-4xl font-extrabold tracking-tight truncate">{{.Currency}}0.00</p>
+            <div class="grid grid-cols-2 gap-2 mt-4">
+                <div class="rounded-xl bg-white/10 px-3 py-2.5 min-w-0">
+                    <p class="text-xs text-emerald-100">What you have</p>
+                    <p id="stat-total-assets" class="font-heading text-base sm:text-lg font-bold text-white truncate">{{.Currency}}0.00</p>
                 </div>
-                <div class="flex items-center gap-2">
-                    <span class="inline-flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-400 font-semibold mr-2">
-                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Assets
-                    </span>
-                    <span class="inline-flex items-center gap-1.5 text-xs text-rose-700 dark:text-rose-400 font-semibold mr-2">
-                        <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Liabilities
-                    </span>
-                    <span class="inline-flex items-center gap-1.5 text-xs text-indigo-600 dark:text-indigo-400 font-semibold">
-                        <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span> Net Worth
-                    </span>
+                <div class="rounded-xl bg-white/10 px-3 py-2.5 min-w-0">
+                    <p class="text-xs text-emerald-100">What you owe</p>
+                    <p id="stat-total-liabilities" class="font-heading text-base sm:text-lg font-bold text-white truncate">{{.Currency}}0.00</p>
                 </div>
             </div>
+        </section>
 
-            <!-- Chart Canvas Container -->
-            <div class="relative w-full h-64 sm:h-72">
-                <canvas id="netWorthChart"></canvas>
+        <!-- Money health -->
+        <section class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-6">
+            <div class="flex items-center justify-between gap-3">
+                <h2 class="font-heading text-base font-bold text-slate-900 dark:text-white">Money health</h2>
+                <p class="text-sm text-slate-500 dark:text-slate-400"><span id="health-score-val" class="font-heading text-xl font-extrabold text-slate-900 dark:text-white">0</span> out of 100, <span id="badge-health-rating" class="font-semibold text-slate-700 dark:text-slate-200"></span></p>
             </div>
-            <p id="net-worth-trend-note" class="hidden text-xs text-slate-500 dark:text-slate-400 mt-3">Your history starts this month. Spendly records your net worth when you open this page, so check in each month to build the chart.</p>
-        </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 mt-4">
+                <div>
+                    <p id="runway-text" class="text-sm text-slate-700 dark:text-slate-200"></p>
+                    <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mt-2"><div id="bar-fill-cushion" class="h-full bg-emerald-700 dark:bg-emerald-400 rounded-full transition-all duration-500" style="width:0%"></div></div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Aim for 6 months.</p>
+                </div>
+                <div>
+                    <p id="debt-text" class="text-sm text-slate-700 dark:text-slate-200"></p>
+                    <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mt-2"><div id="bar-fill-debt" class="h-full bg-amber-600 dark:bg-amber-400 rounded-full transition-all duration-500" style="width:0%"></div></div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Lower is better.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Over time -->
+        <section class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-6">
+            <h2 class="font-heading text-base font-bold text-slate-900 dark:text-white">Over time</h2>
+            <p id="net-worth-trend-note" class="hidden text-sm text-slate-500 dark:text-slate-400 mt-1">Your chart starts next month. Spendly saves your net worth each time you open this page.</p>
+            <div id="net-worth-chart-wrap">
+                <div class="flex flex-wrap gap-4 mt-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#0F766E"></span>Net worth</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#64748B"></span>What you have</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#D97706"></span>What you owe</span>
+                </div>
+                <div class="relative w-full h-56 sm:h-72 mt-3"><canvas id="netWorthChart" role="img" aria-label="Net worth over time"></canvas></div>
+            </div>
+        </section>
 
         <!-- Assets & Liabilities Breakdown Ledger (Side by Side) -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
             <!-- Left: Assets Ledger -->
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-7 shadow-sm flex flex-col">
-                <div class="flex items-center justify-between mb-4">
-                    <div class="flex items-center gap-2.5">
-                        <div class="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-bold text-sm">
-
-                        </div>
-                        <div>
-                            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Assets Breakdown</h3>
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Accounts, savings goals, receivables & custom holdings</p>
-                        </div>
-                    </div>
-                    <button type="button" id="btn-add-asset" class="px-2.5 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 rounded-xl transition-colors cursor-pointer flex items-center gap-1">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
-                        <span>Add Asset</span>
-                    </button>
+                <div class="flex items-center justify-between gap-3 mb-4">
+                    <h2 class="font-heading text-base font-bold text-slate-900 dark:text-white">What you have</h2>
+                    <button type="button" id="btn-add-asset" class="px-3 py-2 text-sm font-bold rounded-xl bg-slate-100 dark:bg-slate-800 text-emerald-800 dark:text-emerald-300 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer" aria-label="Add something you own">Add</button>
                 </div>
 
                 <!-- Assets List -->
@@ -190,27 +98,16 @@
 
                 <!-- Asset Total Footer -->
                 <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                    <span class="text-xs font-bold text-slate-500 dark:text-slate-400">Total Assets</span>
-                    <span id="footer-total-assets" class="text-sm font-extrabold text-emerald-700 dark:text-emerald-400">+{{.Currency}}0.00</span>
+                    <span class="text-xs font-bold text-slate-500 dark:text-slate-400">Total</span>
+                    <span id="footer-total-assets" class="text-sm font-extrabold text-slate-900 dark:text-white">{{.Currency}}0.00</span>
                 </div>
             </div>
 
             <!-- Right: Liabilities Ledger -->
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-7 shadow-sm flex flex-col">
-                <div class="flex items-center justify-between mb-4">
-                    <div class="flex items-center gap-2.5">
-                        <div class="w-8 h-8 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 flex items-center justify-center font-bold text-sm">
-
-                        </div>
-                        <div>
-                            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Liabilities Breakdown</h3>
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Debts, commitments, monthly subscriptions & loans</p>
-                        </div>
-                    </div>
-                    <button type="button" id="btn-add-liability" class="px-2.5 py-1 text-xs font-bold text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 rounded-xl transition-colors cursor-pointer flex items-center gap-1">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
-                        <span>Add Liability</span>
-                    </button>
+                <div class="flex items-center justify-between gap-3 mb-4">
+                    <h2 class="font-heading text-base font-bold text-slate-900 dark:text-white">What you owe</h2>
+                    <button type="button" id="btn-add-liability" class="px-3 py-2 text-sm font-bold rounded-xl bg-slate-100 dark:bg-slate-800 text-emerald-800 dark:text-emerald-300 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer" aria-label="Add something you owe">Add</button>
                 </div>
 
                 <!-- Liabilities List -->
@@ -222,8 +119,8 @@
 
                 <!-- Liability Total Footer -->
                 <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                    <span class="text-xs font-bold text-slate-500 dark:text-slate-400">Total Liabilities</span>
-                    <span id="footer-total-liabilities" class="text-sm font-extrabold text-rose-700 dark:text-rose-400">-{{.Currency}}0.00</span>
+                    <span class="text-xs font-bold text-slate-500 dark:text-slate-400">Total</span>
+                    <span id="footer-total-liabilities" class="text-sm font-extrabold text-slate-900 dark:text-white">{{.Currency}}0.00</span>
                 </div>
             </div>
         </div>
@@ -234,8 +131,8 @@
     <div id="modal-custom-item" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 hidden">
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4">
             <div class="flex items-center justify-between">
-                <h3 id="modal-title" class="text-base font-bold text-slate-900 dark:text-white">Add Asset / Liability</h3>
-                <button type="button" id="btn-close-modal" class="text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 cursor-pointer">
+                <h3 id="modal-title" class="text-base font-bold text-slate-900 dark:text-white">Add to net worth</h3>
+                <button aria-label="Close" type="button" id="btn-close-modal" class="text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 cursor-pointer">
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
                 </button>
             </div>
@@ -245,27 +142,23 @@
 
                 <!-- Segmented Type Selector -->
                 <div>
-                    <label class="block text-sm font-bold text-slate-600 dark:text-slate-400 mb-1.5">Item Type</label>
+                    <label class="block text-sm font-bold text-slate-600 dark:text-slate-400 mb-1.5">What is it?</label>
                     <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
-                        <button type="button" id="type-btn-asset" class="py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer btn-primary shadow-xs">
-                            Asset (+)
-                        </button>
-                        <button type="button" id="type-btn-liability" class="py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900">
-                            Liability (−)
-                        </button>
+                        <button type="button" id="type-btn-asset" class="py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer btn-primary shadow-xs">I own it</button>
+                        <button type="button" id="type-btn-liability" class="py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900">I owe it</button>
                     </div>
                 </div>
 
                 <!-- Name Input -->
                 <div>
-                    <label class="block text-sm font-bold text-slate-600 dark:text-slate-400 mb-1">Name / Title</label>
-                    <input type="text" id="item-name" required placeholder="e.g., Stock Portfolio, Car Value, Student Loan" class="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <label class="block text-sm font-bold text-slate-600 dark:text-slate-400 mb-1">Name</label>
+                    <input type="text" id="item-name" required placeholder="e.g. Car, land, bank loan" class="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
                 </div>
 
                 <!-- Amount & Category Grid -->
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-sm font-bold text-slate-600 dark:text-slate-400 mb-1">Amount / Value</label>
+                        <label class="block text-sm font-bold text-slate-600 dark:text-slate-400 mb-1">Amount</label>
                         <input type="number" step="any" min="0" id="item-amount" required placeholder="0.00" class="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
                     </div>
                     <div>
@@ -278,14 +171,14 @@
 
                 <!-- Institution / Holding Platform -->
                 <div>
-                    <label class="block text-sm font-bold text-slate-600 dark:text-slate-400 mb-1">Institution / Platform <span class="font-normal text-slate-500 dark:text-slate-400">(Optional)</span></label>
-                    <input type="text" id="item-institution" placeholder="e.g., Vanguard, Chase, Binance, Self-Held" class="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <label class="block text-sm font-bold text-slate-600 dark:text-slate-400 mb-1">Bank or company <span class="font-normal text-slate-500 dark:text-slate-400">(Optional)</span></label>
+                    <input type="text" id="item-institution" placeholder="e.g. GTBank" class="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
                 </div>
 
                 <!-- Notes -->
                 <div>
                     <label class="block text-sm font-bold text-slate-600 dark:text-slate-400 mb-1">Notes <span class="font-normal text-slate-500 dark:text-slate-400">(Optional)</span></label>
-                    <textarea id="item-notes" rows="2" placeholder="Additional details or account references" class="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+                    <textarea id="item-notes" rows="2" placeholder="Anything you want to remember" class="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
                 </div>
 
                 <!-- Actions -->
@@ -293,9 +186,7 @@
                     <button type="button" id="btn-cancel-modal" class="px-4 py-2 text-xs font-bold rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer">
                         Cancel
                     </button>
-                    <button type="submit" id="btn-save-modal" class="px-5 py-2 text-xs font-bold rounded-xl btn-primary shadow-sm transition-colors cursor-pointer">
-                        Save Item
-                    </button>
+                    <button type="submit" id="btn-save-modal" class="px-5 py-2 text-xs font-bold rounded-xl btn-primary shadow-sm transition-colors cursor-pointer">Save</button>
                 </div>
             </form>
         </div>
@@ -304,11 +195,8 @@
     <!-- Delete Confirmation Modal -->
     <div id="modal-delete-confirm" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 hidden">
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-sm p-6 shadow-2xl space-y-4">
-            <div class="w-10 h-10 rounded-2xl bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 flex items-center justify-center mx-auto text-lg">
-
-            </div>
             <div class="text-center">
-                <h4 class="text-sm font-bold text-slate-900 dark:text-white">Delete Item?</h4>
+                <h4 class="text-sm font-bold text-slate-900 dark:text-white">Delete this?</h4>
                 <p id="delete-confirm-text" class="text-xs text-slate-500 dark:text-slate-400 mt-1">This custom item will be permanently removed from your net worth calculation.</p>
             </div>
             <div class="flex items-center gap-2">
@@ -373,6 +261,10 @@
             return (isNeg ? '-' : '') + currentCurrency + absVal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         }
 
+        function jsArg(s) {
+            return esc(JSON.stringify(String(s ?? '')));
+        }
+
         function esc(s) {
             return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
         }
@@ -381,22 +273,22 @@
 
         // Category options by type
         const assetCategories = [
-            { key: 'investment', label: ' Stocks / ETFs / Crypto' },
-            { key: 'property', label: ' Real Estate & Property' },
-            { key: 'vehicle', label: ' Vehicle / Automobile' },
-            { key: 'cash_savings', label: ' High-Yield Savings / Cash' },
-            { key: 'business', label: ' Business Equity' },
-            { key: 'jewelry', label: ' Luxury & Collectibles' },
-            { key: 'other', label: ' Other Asset' }
+            { key: 'investment', label: 'Shares or crypto' },
+            { key: 'property', label: 'House or land' },
+            { key: 'vehicle', label: 'Car or bike' },
+            { key: 'cash_savings', label: 'Savings or cash' },
+            { key: 'business', label: 'Business' },
+            { key: 'jewelry', label: 'Jewellery and valuables' },
+            { key: 'other', label: 'Something else' }
         ];
 
         const liabilityCategories = [
-            { key: 'loan', label: ' Personal / Bank Loan' },
-            { key: 'mortgage', label: ' Mortgage / Property Loan' },
-            { key: 'credit_card', label: ' Credit Card Balance' },
-            { key: 'student_loan', label: ' Student / Education Loan' },
-            { key: 'car_loan', label: ' Auto Loan' },
-            { key: 'other', label: ' Other Liability' }
+            { key: 'loan', label: 'Bank or personal loan' },
+            { key: 'mortgage', label: 'Mortgage' },
+            { key: 'credit_card', label: 'Credit card' },
+            { key: 'student_loan', label: 'Student loan' },
+            { key: 'car_loan', label: 'Car loan' },
+            { key: 'other', label: 'Something else' }
         ];
 
         function populateCategories(type) {
@@ -413,7 +305,7 @@
                 btnAsset.className = 'py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer btn-primary shadow-xs';
                 btnLiab.className = 'py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900';
             } else {
-                btnLiab.className = 'py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer bg-rose-600 text-white shadow-xs';
+                btnLiab.className = 'py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer btn-primary shadow-xs';
                 btnAsset.className = 'py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900';
             }
             populateCategories(type);
@@ -433,7 +325,7 @@
         function openModal(type = 'asset', item = null) {
             document.getElementById('form-custom-item').reset();
             document.getElementById('item-id').value = item ? item.id : '';
-            document.getElementById('modal-title').textContent = item ? 'Edit Item' : (type === 'asset' ? 'Add Custom Asset' : 'Add Custom Liability');
+            document.getElementById('modal-title').textContent = item ? 'Edit' : (type === 'asset' ? 'Add something you own' : 'Add something you owe');
             setModalType(item ? item.type : type);
 
             if (item) {
@@ -487,15 +379,15 @@
 
                 if (res.ok) {
                     closeModal();
-                    showToast(id ? 'Item updated successfully' : 'Item added to your wealth ledger');
+                    showToast(id ? 'Changes saved' : 'Added');
                     loadNetWorth();
                 } else {
                     const err = await res.json();
-                    alert(err.error || 'Failed to save item');
+                    showToast(err.error || 'Could not save it', 'error');
                 }
             } catch (err) {
                 console.error(err);
-                alert('An error occurred while saving item');
+                showToast('Could not save it. Check your connection.', 'error');
             }
         });
 
@@ -503,7 +395,7 @@
         const deleteModal = document.getElementById('modal-delete-confirm');
         function confirmDelete(id, name) {
             pendingDeleteId = id;
-            document.getElementById('delete-confirm-text').textContent = `Are you sure you want to delete "${name}"?`;
+            document.getElementById('delete-confirm-text').textContent = `"${name}" will be removed from your net worth.`;
             deleteModal.classList.remove('hidden');
         }
 
@@ -519,11 +411,14 @@
                 if (res.ok) {
                     deleteModal.classList.add('hidden');
                     pendingDeleteId = null;
-                    showToast('Item deleted');
+                    showToast('Deleted');
                     loadNetWorth();
+                } else {
+                    showToast('Could not delete it', 'error');
                 }
             } catch (err) {
                 console.error(err);
+                showToast('Could not delete it. Check your connection.', 'error');
             }
         });
 
@@ -531,80 +426,43 @@
         async function loadNetWorth() {
             try {
                 const res = await fetch('/api/net-worth');
-                if (!res.ok) return;
+                if (!res.ok) throw new Error('status ' + res.status);
                 netWorthData = await res.json();
                 currentCurrency = netWorthData.currency || currentCurrency;
                 renderOverview(netWorthData);
                 renderChart(netWorthData.trend);
             } catch (err) {
                 console.error('Error fetching net worth:', err);
+                showToast('Could not load your net worth. Refresh to try again.', 'error');
             }
         }
 
         function renderOverview(data) {
-            // Hero
-            const heroEl = document.getElementById('hero-net-worth');
-            heroEl.textContent = (data.net_worth < 0 ? '-' : '') + fmtMoney(Math.abs(data.net_worth));
-            heroEl.className = 'text-3xl sm:text-4xl md:text-5xl font-heading font-extrabold tracking-tight ' + (data.net_worth >= 0 ? 'text-white' : 'text-rose-400');
+            const months = data.runway_months || 0;
+            const debtPct = data.debt_to_asset_ratio || 0;
+            document.getElementById('hero-net-worth').textContent = fmtMoney(data.net_worth);
+            document.getElementById('stat-total-assets').textContent = fmtMoney(data.total_assets);
+            document.getElementById('footer-total-assets').textContent = fmtMoney(data.total_assets);
+            document.getElementById('stat-total-liabilities').textContent = fmtMoney(data.total_liabilities);
+            document.getElementById('footer-total-liabilities').textContent = fmtMoney(data.total_liabilities);
 
-            const isAssetsNeg = (data.total_assets || 0) < 0;
-            const assetsPrefix = isAssetsNeg ? '' : '+';
-            const assetsText = assetsPrefix + fmtMoney(data.total_assets);
-            const assetsColorClass = isAssetsNeg ? 'text-rose-700 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400';
-
-            const statAssets = document.getElementById('stat-total-assets');
-            if (statAssets) {
-                statAssets.textContent = assetsText;
-                statAssets.className = 'text-xs font-bold ' + assetsColorClass;
-            }
-
-            const footerAssets = document.getElementById('footer-total-assets');
-            if (footerAssets) {
-                footerAssets.textContent = assetsText;
-                footerAssets.className = 'text-sm font-extrabold ' + assetsColorClass;
-            }
-
-            document.getElementById('stat-total-liabilities').textContent = '-' + fmtMoney(Math.abs(data.total_liabilities || 0));
-            document.getElementById('footer-total-liabilities').textContent = '-' + fmtMoney(Math.abs(data.total_liabilities || 0));
-            document.getElementById('stat-debt-ratio').textContent = (data.debt_to_asset_ratio || 0).toFixed(1) + '%';
-
-            // Solvency badge
-            const solvEl = document.getElementById('badge-solvency');
-            if (data.net_worth >= 0) {
-                solvEl.textContent = 'Solvent';
-                solvEl.className = 'px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
-            } else {
-                solvEl.textContent = 'Insolvent';
-                solvEl.className = 'px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30';
-            }
-
-            // Health Score
+            const RATINGS = { 'Exceptional': 'excellent', 'Strong': 'strong', 'Healthy': 'good', 'Fair': 'fair', 'Needs Attention': 'needs work' };
             document.getElementById('health-score-val').textContent = data.health_score || 0;
-            document.getElementById('badge-health-rating').textContent = data.health_rating || 'Good';
-            document.getElementById('runway-text').textContent = ` ${(data.runway_months || 0).toFixed(1)} mo emergency runway`;
-
-            // Progress bars
-            const debtPct = Math.max(10, Math.min(100, 100 - (data.debt_to_asset_ratio || 0)));
-            document.getElementById('bar-fill-debt').style.width = debtPct + '%';
-            document.getElementById('bar-label-debt').textContent = data.debt_to_asset_ratio < 30 ? 'Low' : (data.debt_to_asset_ratio < 60 ? 'Moderate' : 'High');
-
-            const cushionPct = Math.max(10, Math.min(100, (data.runway_months || 0) * 16));
-            document.getElementById('bar-fill-cushion').style.width = cushionPct + '%';
-            document.getElementById('bar-label-cushion').textContent = data.runway_months >= 3 ? 'Strong' : 'Modest';
-
-            const goalsPct = data.savings_goals_assets > 0 ? 85 : 30;
-            document.getElementById('bar-fill-goals').style.width = goalsPct + '%';
-            document.getElementById('bar-label-goals').textContent = data.savings_goals_assets > 0 ? 'Active' : 'No Goals';
+            document.getElementById('badge-health-rating').textContent = RATINGS[data.health_rating] || '';
+            document.getElementById('runway-text').textContent = `Your cash would cover about ${months.toFixed(1)} months of spending.`;
+            document.getElementById('bar-fill-cushion').style.width = Math.max(0, Math.min(100, months / 6 * 100)) + '%';
+            document.getElementById('debt-text').textContent = debtPct < 0.05 ? "You don't owe anything." : `What you owe is ${debtPct.toFixed(0)}% of what you have.`;
+            document.getElementById('bar-fill-debt').style.width = Math.max(0, Math.min(100, debtPct)) + '%';
 
             // Render Assets List
             const assetsContainer = document.getElementById('assets-list');
             if (!data.assets_list || data.assets_list.length === 0) {
-                assetsContainer.innerHTML = '<div class="text-center py-6 text-xs text-slate-500 dark:text-slate-400">No assets recorded yet. Add wallets, savings goals or custom holdings!</div>';
+                assetsContainer.innerHTML = '<div class="text-center py-6 text-xs text-slate-500 dark:text-slate-400">Nothing here yet.</div>';
             } else {
                 assetsContainer.innerHTML = data.assets_list.map(it => {
                     const isNeg = it.amount < 0;
-                    const sign = isNeg ? '' : '+';
-                    const colorClass = isNeg ? 'text-rose-700 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400';
+                    const sign = '';
+                    const colorClass = isNeg ? 'text-rose-700 dark:text-rose-400' : 'text-slate-900 dark:text-white';
                     return `
                     <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 hover:border-emerald-500/20 transition-all">
                         <div class="flex items-center gap-3 min-w-0">
@@ -613,17 +471,17 @@
                             </span>
                             <div class="min-w-0">
                                 <p class="text-xs font-bold text-slate-900 dark:text-white truncate">${esc(it.name)}</p>
-                                <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${esc(it.subtitle || it.category)}</p>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 truncate">${esc(it.subtitle || it.category)}</p>
                             </div>
                         </div>
                         <div class="flex items-center gap-2 shrink-0 ml-3">
                             <span class="text-xs font-extrabold ${colorClass}">${sign}${fmtMoney(it.amount)}</span>
                             ${it.source === 'custom' ? `
                                 <div class="flex items-center gap-1">
-                                    <button type="button" onclick="editCustomItem(${it.id})" class="p-1 text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer" title="Edit">
+                                    <button type="button" onclick="editCustomItem(${it.id})" class="p-1 text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer" title="Edit" aria-label="Edit">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
                                     </button>
-                                    <button type="button" onclick="confirmDelete(${it.id}, '${esc(it.name)}')" class="p-1 text-rose-400 hover:text-rose-700 cursor-pointer" title="Delete">
+                                    <button type="button" onclick="confirmDelete(${it.id}, ${jsArg(it.name)})" class="p-1 text-rose-400 hover:text-rose-700 cursor-pointer" title="Delete" aria-label="Delete">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18m-2 0v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6m3 0V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
                                     </button>
                                 </div>
@@ -636,7 +494,7 @@
             // Render Liabilities List
             const liabContainer = document.getElementById('liabilities-list');
             if (!data.liabilities_list || data.liabilities_list.length === 0) {
-                liabContainer.innerHTML = '<div class="text-center py-6 text-xs text-slate-500 dark:text-slate-400">No liabilities recorded. You have zero debt obligations!</div>';
+                liabContainer.innerHTML = '<div class="text-center py-6 text-xs text-slate-500 dark:text-slate-400">You owe nothing.</div>';
             } else {
                 liabContainer.innerHTML = data.liabilities_list.map(it => `
                     <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 hover:border-rose-500/20 transition-all">
@@ -646,17 +504,17 @@
                             </span>
                             <div class="min-w-0">
                                 <p class="text-xs font-bold text-slate-900 dark:text-white truncate">${esc(it.name)}</p>
-                                <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${esc(it.subtitle || it.category)}</p>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 truncate">${esc(it.subtitle || it.category)}</p>
                             </div>
                         </div>
                         <div class="flex items-center gap-2 shrink-0 ml-3">
-                            <span class="text-xs font-extrabold text-rose-700 dark:text-rose-400">-${fmtMoney(it.amount)}</span>
+                            <span class="text-xs font-extrabold text-slate-900 dark:text-white">${fmtMoney(it.amount)}</span>
                             ${it.source === 'custom' ? `
                                 <div class="flex items-center gap-1">
-                                    <button type="button" onclick="editCustomItem(${it.id})" class="p-1 text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer" title="Edit">
+                                    <button type="button" onclick="editCustomItem(${it.id})" class="p-1 text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer" title="Edit" aria-label="Edit">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
                                     </button>
-                                    <button type="button" onclick="confirmDelete(${it.id}, '${esc(it.name)}')" class="p-1 text-rose-400 hover:text-rose-700 cursor-pointer" title="Delete">
+                                    <button type="button" onclick="confirmDelete(${it.id}, ${jsArg(it.name)})" class="p-1 text-rose-400 hover:text-rose-700 cursor-pointer" title="Delete" aria-label="Delete">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18m-2 0v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6m3 0V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
                                     </button>
                                 </div>
@@ -679,7 +537,10 @@
             if (!canvas) return;
             const ctx = canvas.getContext('2d');
             if (chartInstance) chartInstance.destroy();
-            document.getElementById('net-worth-trend-note').classList.toggle('hidden', (trendPoints || []).length > 1);
+            const enough = (trendPoints || []).length > 1;
+            document.getElementById('net-worth-trend-note').classList.toggle('hidden', enough);
+            document.getElementById('net-worth-chart-wrap').classList.toggle('hidden', !enough);
+            if (!enough) return;
 
             const isDark = document.documentElement.classList.contains('dark');
             const labels = (trendPoints || []).map(p => p.label);
@@ -692,8 +553,8 @@
 
             // Create gradient for Net Worth fill
             const gradient = ctx.createLinearGradient(0, 0, 0, 300);
-            gradient.addColorStop(0, 'rgba(99, 102, 241, 0.25)');
-            gradient.addColorStop(1, 'rgba(99, 102, 241, 0.0)');
+            gradient.addColorStop(0, 'rgba(15, 118, 110, 0.20)');
+            gradient.addColorStop(1, 'rgba(15, 118, 110, 0)');
 
             chartInstance = new Chart(ctx, {
                 type: 'line',
@@ -701,36 +562,36 @@
                     labels: labels,
                     datasets: [
                         {
-                            label: 'Assets',
+                            label: 'What you have',
                             data: assetData,
-                            borderColor: '#10B981',
+                            borderColor: '#64748B',
                             backgroundColor: 'transparent',
                             borderWidth: 2.5,
                             pointRadius: 4,
                             pointHoverRadius: 6,
-                            tension: 0.35
+                            tension: 0
                         },
                         {
-                            label: 'Liabilities',
+                            label: 'What you owe',
                             data: liabData,
-                            borderColor: '#F43F5E',
+                            borderColor: '#D97706',
                             backgroundColor: 'transparent',
                             borderWidth: 2.5,
                             pointRadius: 4,
                             pointHoverRadius: 6,
-                            tension: 0.35
+                            tension: 0
                         },
                         {
-                            label: 'Net Worth',
+                            label: 'Net worth',
                             data: netData,
-                            borderColor: '#6366F1',
+                            borderColor: '#0F766E',
                             backgroundColor: gradient,
                             fill: true,
                             borderWidth: 3,
                             pointRadius: 5,
                             pointHoverRadius: 7,
-                            pointBackgroundColor: '#6366F1',
-                            tension: 0.35
+                            pointBackgroundColor: '#0F766E',
+                            tension: 0
                         }
                     ]
                 },
@@ -766,7 +627,7 @@
                             ticks: {
                                 color: textColor,
                                 font: { family: 'Inter', size: 11 },
-                                callback: val => fmtMoney(val)
+                                callback: val => currentCurrency + Number(val).toLocaleString('en-US', { notation: 'compact' })
                             }
                         }
                     }
@@ -786,7 +647,6 @@
     <!-- ─── Mobile More Navigation Drawer / Sheet ───────────────────────────── -->
     {{template "more-sheet" (layout "net-worth" .)}}
 
-    <script src="{{asset "/static/js/icons.js"}}"></script>
     <script src="{{asset "/static/js/layout.js"}}"></script>
     <script src="{{asset "/static/js/export.js"}}"></script>
     <script src="{{asset "/static/js/assistant.js"}}" defer></script>
