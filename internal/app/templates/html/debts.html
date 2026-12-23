@@ -570,20 +570,6 @@
             return (isNeg ? '-' : '') + currentCurrency + formatted;
         }
 
-
-        // Currency Selector
-        const currencySelect = document.getElementById('currency-select');
-        currencySelect.addEventListener('change', async (e) => {
-            const newCurr = e.target.value;
-            currentCurrency = newCurr;
-            document.querySelectorAll('.currency-label').forEach(el => el.textContent = newCurr);
-            const fd = new FormData();
-            fd.set('currency', newCurr);
-            await fetch('/api/currency', { method: 'POST', body: fd });
-            showToast(`Currency changed to ${newCurr}`);
-            loadDebts();
-        });
-
         // Tab Switching Logic
         function switchTab(tab) {
             activeTab = tab;

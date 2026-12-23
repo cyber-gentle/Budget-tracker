@@ -111,6 +111,7 @@
     const passFieldsContainer = document.getElementById('password-fields-container');
     const passToggleChevron = document.getElementById('password-toggle-chevron');
 
+    let savedCurrency = '';
     if (btnOpenProfileModal) {
         btnOpenProfileModal.addEventListener('click', async (e) => {
             e.preventDefault();
@@ -135,7 +136,7 @@
                         const cur = document.getElementById('profile-currency');
                         if (fn) fn.value = prof.full_name || '';
                         if (em) em.value = prof.email || '';
-                        if (cur && prof.currency) cur.value = prof.currency;
+                        if (cur && prof.currency) cur.value = savedCurrency = prof.currency;
                     }
                 } catch (err) {
                     console.error('Error fetching profile:', err);
@@ -214,7 +215,7 @@
                 const fd = new FormData();
                 fd.set('full_name', fullName);
                 fd.set('email', email);
-                if (currency) fd.set('currency', currency);
+                if (currency && savedCurrency) fd.set('currency', currency); // never send a choice that was not loaded first
                 if (newPass) {
                     fd.set('current_password', currentPass);
                     fd.set('new_password', newPass);
@@ -235,18 +236,16 @@
                     const badge = document.getElementById('user-avatar-badge');
                     const dropFullname = document.getElementById('dropdown-fullname');
                     const dropEmail = document.getElementById('dropdown-email');
-                    if (badge && data.initials) badge.textContent = data.initials;
-                    if (dropFullname && data.full_name) dropFullname.textContent = data.full_name;
-                    if (dropEmail && data.email) dropEmail.textContent = data.email;
-
-                    if (data.currency) {
-                        const currSelect = document.getElementById('currency-select');
-                        if (currSelect) currSelect.value = data.currency;
-                        document.querySelectorAll('.currency-label').forEach(el => el.textContent = data.currency);
-                    }
+                    const user = data.user || {};
+                    const name = user.full_name || user.username;
+                    if (badge && name) badge.textContent = name.charAt(0).toUpperCase();
+                    if (dropFullname && name) dropFullname.textContent = name;
+                    if (dropEmail && user.email) dropEmail.textContent = user.email;
 
                     closeProfileModal();
-                    showToast('Profile updated successfully!');
+                    // Every amount on the page carries the currency, so open it afresh.
+                    if (user.currency && user.currency !== savedCurrency) setTimeout(() => location.reload(), 1000);
+                    showToast('Profile saved');
                 }
             } catch (err) {
                 console.error('Error updating profile:', err);

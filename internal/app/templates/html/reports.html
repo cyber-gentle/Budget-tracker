@@ -312,28 +312,6 @@
 
         
         // ─── Unified Spendly Header & Profile Controller ────────────────────────
-        
-
-
-        // Currency Selector
-        const currencySelect = document.getElementById('currency-select');
-        if (currencySelect) {
-            currencySelect.value = currentCurrency;
-            currencySelect.addEventListener('change', async function() {
-                currentCurrency = this.value;
-                try {
-                    await fetch('/api/currency', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                        body: 'currency=' + encodeURIComponent(currentCurrency)
-                    });
-                    loadReport();
-                    loadBudgets();
-                } catch (e) {
-                    console.error('Failed to update currency', e);
-                }
-            });
-        }
 
         // Format Helpers
         function fmtMoney(num) {

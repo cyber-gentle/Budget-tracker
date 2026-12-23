@@ -284,14 +284,14 @@
 
     <!-- ─── Modals ──────────────────────────────────────────────────────────── -->
 
-    <!-- Edit Profile Modal -->
+    <!-- Profile settings Modal -->
     <div id="profile-modal"
         class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs hidden p-4">
         <div
-            class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 w-full max-w-md shadow-2xl max-h-[90vh] overflow-y-auto">
+            class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 w-full max-w-md shadow-2xl max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
                 <div>
-                    <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">Edit Profile</h3>
+                    <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">Profile settings</h3>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Manage your personal information and
                         preferences</p>
                 </div>
@@ -325,8 +325,7 @@
                 </div>
 
                 <div>
-                    <label for="profile-currency" class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">Default
-                        Currency</label>
+                    <label for="profile-currency" class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">Currency</label>
                     <select id="profile-currency"
                         class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none focus:border-slate-900 dark:focus:border-slate-500 font-medium cursor-pointer">
                         <option value="₦" class="bg-white dark:bg-slate-900">₦ - Nigerian Naira (NGN)</option>
@@ -334,6 +333,7 @@
                         <option value="€" class="bg-white dark:bg-slate-900">€ - Euro (EUR)</option>
                         <option value="£" class="bg-white dark:bg-slate-900">£ - British Pound (GBP)</option>
                     </select>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">This changes the money sign only. Your amounts are not converted.</p>
                 </div>
 
                 <!-- Password Accordion -->
@@ -1683,19 +1683,6 @@
         // Set Default Date on Form
         document.getElementById('date-input').value = dayISO();
 
-        // Currency Selector
-        const currSelect = document.getElementById('currency-select');
-        currSelect.value = currentCurrency;
-        currSelect.addEventListener('change', async function () {
-            currentCurrency = this.value;
-            document.querySelectorAll('.currency-label').forEach(el => el.textContent = currentCurrency);
-            const fd = new FormData();
-            fd.set('currency', currentCurrency);
-            await fetch('/api/currency', { method: 'POST', body: fd });
-            loadAll();
-            showToast(`Currency changed to ${currentCurrency}`);
-        });
-
         // Quick Add Type Toggle Buttons (Option A styling)
         const typeExpenseBtn = document.getElementById('type-expense-btn');
         const typeIncomeBtn = document.getElementById('type-income-btn');
@@ -2376,6 +2363,7 @@
         });
 
         // Open profile modal
+        let profileCurrencyLoaded = false;
         btnOpenProfileModal.addEventListener('click', async () => {
             userDropdownMenu.classList.add('hidden');
             profileError.classList.add('hidden');
@@ -2393,6 +2381,7 @@
                     document.getElementById('profile-email').value = prof.email || '';
                     if (prof.currency) {
                         document.getElementById('profile-currency').value = prof.currency;
+                        profileCurrencyLoaded = true;
                     }
                 }
             } catch (err) {
@@ -2447,7 +2436,7 @@
                 const fd = new FormData();
                 fd.set('full_name', fullName);
                 fd.set('email', email);
-                fd.set('currency', currency);
+                if (profileCurrencyLoaded) fd.set('currency', currency); // never send a choice that was not loaded first
                 if (newPass) {
                     fd.set('current_password', currentPass);
                     fd.set('new_password', newPass);
@@ -2477,7 +2466,6 @@
                 // If currency changed
                 if (user.currency && user.currency !== currentCurrency) {
                     currentCurrency = user.currency;
-                    document.getElementById('currency-select').value = currentCurrency;
                     document.querySelectorAll('.currency-label').forEach(el => el.textContent = currentCurrency);
                     await loadAll();
                 }

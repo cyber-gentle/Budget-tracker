@@ -174,25 +174,6 @@
                     <span id="theme-toggle-text" class="sr-only">Theme</span>
                 </button>
 
-                <!-- Currency Selector -->
-                <div
-                    class="flex items-center gap-1 sm:gap-1.5 bg-white/10 rounded-xl px-2 h-9 text-white">
-                    <select id="currency-select" aria-label="Currency"
-                        class="header-select bg-transparent font-semibold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded cursor-pointer text-sm">
-                        <option value="₦" class="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">NGN</option>
-                        <option value="$" class="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">USD</option>
-                        <option value="€" class="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">EUR</option>
-                        <option value="£" class="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">GBP</option>
-                        <option value="¥" class="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">JPY</option>
-                        <option value="₹" class="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">INR</option>
-                        <option value="C$" class="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">CAD</option>
-                        <option value="A$" class="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">AUD</option>
-                        <option value="₵" class="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">GHS</option>
-                        <option value="KSh" class="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">KES</option>
-                        <option value="R" class="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">ZAR</option>
-                    </select>
-                </div>
-
                 <!-- Export Button (hidden on phones: the avatar menu has "Export Data") -->
                 <button type="button" id="btn-export-header"
                     class="hidden xl:inline-flex items-center gap-1.5 px-3 h-9 text-sm font-medium text-white bg-white/10 hover:bg-white/20 rounded-xl transition-colors cursor-pointer"
@@ -235,7 +216,7 @@
                                     <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
                                     <circle cx="12" cy="7" r="4" />
                                 </svg>
-                                <span>Edit profile</span>
+                                <span>Profile settings</span>
                             </button>
                             <button type="button" id="btn-open-category-modal-menu"
                                 class="w-full text-left px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5 transition-colors cursor-pointer">
@@ -514,7 +495,7 @@
                     <span class="w-8 h-8 rounded-full bg-emerald-700 dark:bg-emerald-400 text-white dark:text-slate-950 flex items-center justify-center font-bold uppercase">
                         {{if .FullName}}{{printf "%.1s" .FullName}}{{else}}{{printf "%.1s" .Username}}{{end}}
                     </span>
-                    <span>Edit Profile</span>
+                    <span>Profile settings</span>
                 </a>
                 <form method="POST" action="/api/logout">
                     <button type="submit" class="px-3 py-1.5 text-xs font-bold text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl transition-colors">
@@ -573,10 +554,10 @@
 <div id="profile-modal"
         class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs hidden p-4">
         <div
-            class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 w-full max-w-md shadow-2xl max-h-[90vh] overflow-y-auto">
+            class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 w-full max-w-md shadow-2xl max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
                 <div>
-                    <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">Edit Profile</h3>
+                    <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">Profile settings</h3>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Manage your personal information and preferences</p>
                 </div>
                 <button aria-label="Close" type="button" id="profile-modal-close"
@@ -608,7 +589,7 @@
                 </div>
 
                 <div>
-                    <label for="profile-currency" class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">Default Currency</label>
+                    <label for="profile-currency" class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">Currency</label>
                     <select id="profile-currency"
                         class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none focus:border-slate-900 dark:focus:border-slate-500 font-medium cursor-pointer">
                         <option value="₦" class="bg-white dark:bg-slate-900">₦ - Nigerian Naira (NGN)</option>
@@ -623,6 +604,7 @@
                         <option value="KSh" class="bg-white dark:bg-slate-900">KSh - Kenyan Shilling (KES)</option>
                         <option value="R" class="bg-white dark:bg-slate-900">R - South African Rand (ZAR)</option>
                     </select>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">This changes the money sign only. Your amounts are not converted.</p>
                 </div>
 
                 <!-- Password Accordion -->
