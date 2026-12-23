@@ -129,7 +129,7 @@ func TestEditingWithAWrongDateFails(t *testing.T) {
 func TestCreatedAnswersAreJSON(t *testing.T) {
 	app := receiptTestApp(t)
 	w := receiptRequest(app, "POST", "/api/goals", "alice", "application/x-www-form-urlencoded", []byte("name=Trip&target_amount=100"))
-	if w.Code != 201 || w.Header().Get("Content-Type") != "application/json" {
+	if w.Code != 201 || w.Result().Header.Get("Content-Type") != "application/json" {
 		t.Errorf("%d %q %s", w.Code, w.Header().Get("Content-Type"), w.Body)
 	}
 }
@@ -150,11 +150,12 @@ func TestReceiptScansAreLimited(t *testing.T) {
 
 func TestPausedBillCannotBePaid(t *testing.T) {
 	db := testStore(t)
-	sub, err := db.AddSubscription("ada", "Netflix", 10, "bills", "monthly", time.Now())
+	due := time.Date(2026, 12, 28, 0, 0, 0, 0, time.UTC)
+	sub, err := db.AddSubscription("ada", "Netflix", 10, "bills", "monthly", due)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.UpdateSubscription(sub.ID, "ada", "Netflix", 10, "bills", "monthly", time.Now(), "paused"); err != nil {
+	if _, err := db.UpdateSubscription(sub.ID, "ada", "Netflix", 10, "bills", "monthly", due, "paused"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := db.PaySubscription(sub.ID, "ada"); err == nil {
