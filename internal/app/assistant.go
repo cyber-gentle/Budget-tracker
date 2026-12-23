@@ -27,7 +27,7 @@ const (
 	assistantMaxMsgChars  = 1500
 	assistantMaxBodyBytes = 64 << 10
 	defaultGeminiModel    = "gemini-helium"
-	otherGeminiModel      = "gemini-3.5-flash-lite" // only tried by the connection test
+	otherGeminiModel      = "gemini-4-hydrogen" // only tried by the connection test
 )
 
 type assistantMessage struct {
