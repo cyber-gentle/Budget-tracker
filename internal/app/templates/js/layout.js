@@ -4,27 +4,12 @@
 (function initSpendlyHeader() {
     const themeToggleBtn = document.getElementById('theme-toggle-btn');
     const themeToggleDropdownBtn = document.getElementById('btn-toggle-theme-dropdown');
-    const themeIconSun = document.getElementById('theme-icon-sun');
-    const themeIconMoon = document.getElementById('theme-icon-moon');
-    const themeToggleText = document.getElementById('theme-toggle-text');
     const themeLabelDropdown = document.getElementById('theme-label-dropdown');
 
-    function updateThemeUI(isDark) {
-        if (isDark) {
-            document.documentElement.classList.add('dark');
-            if (themeIconSun) themeIconSun.classList.remove('hidden');
-            if (themeIconMoon) themeIconMoon.classList.add('hidden');
-            if (themeToggleText) themeToggleText.textContent = 'Dark';
-            if (themeLabelDropdown) themeLabelDropdown.textContent = 'Dark';
-        } else {
-            document.documentElement.classList.remove('dark');
-            if (themeIconSun) themeIconSun.classList.add('hidden');
-            if (themeIconMoon) themeIconMoon.classList.remove('hidden');
-            if (themeToggleText) themeToggleText.textContent = 'Light';
-            if (themeLabelDropdown) themeLabelDropdown.textContent = 'Light';
-        }
+    function updateThemeUI() {
+        if (themeLabelDropdown) themeLabelDropdown.textContent = spendlyTheme.label();
         try {
-            if (typeof refreshChartThemes === 'function') refreshChartThemes(isDark);
+            if (typeof refreshChartThemes === 'function') refreshChartThemes();
             if (typeof window.currentReport !== 'undefined' && typeof renderCashFlowChart === 'function' && window.currentReport) {
                 renderCashFlowChart(window.currentReport.timeline);
             }
@@ -37,32 +22,15 @@
         } catch (e) {}
     }
 
-    function toggleTheme() {
-        const currentDark = document.documentElement.classList.contains('dark');
-        const newDark = !currentDark;
-        try {
-            localStorage.setItem('spendly-theme', newDark ? 'dark' : 'light');
-            localStorage.setItem('spendly_theme', newDark ? 'dark' : 'light');
-        } catch (e) {}
-        updateThemeUI(newDark);
-    }
-
-    if (themeToggleBtn) {
-        themeToggleBtn.addEventListener('click', (e) => {
-            e.preventDefault();
-            toggleTheme();
-        });
-    }
+    if (themeToggleBtn) themeToggleBtn.addEventListener('click', spendlyTheme.toggle);
     if (themeToggleDropdownBtn) {
         themeToggleDropdownBtn.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            toggleTheme();
+            e.stopPropagation(); // keep the menu open to show the new choice
+            spendlyTheme.next();
         });
     }
-
-    // Sync theme on page load
-    updateThemeUI(document.documentElement.classList.contains('dark'));
+    window.addEventListener('spendly:theme', updateThemeUI);
+    updateThemeUI();
 
     // ─── User Profile Menu Dropdown ──────────────────────────────────────────
     const btnUserMenu = document.getElementById('btn-user-menu');
