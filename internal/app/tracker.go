@@ -62,12 +62,14 @@ type MonthlySummary struct {
 
 // CalculateTrends aggregates income and expense totals for the specified timeframe or date range.
 func CalculateTrends(txs []Transaction, timeframe, startDateStr, endDateStr string) []MonthlySummary {
+	return calculateTrendsAt(time.Now(), txs, timeframe, startDateStr, endDateStr)
+}
+
+func calculateTrendsAt(now time.Time, txs []Transaction, timeframe, startDateStr, endDateStr string) []MonthlySummary {
 	timeframe = strings.ToLower(strings.TrimSpace(timeframe))
 	if timeframe == "" && startDateStr == "" && endDateStr == "" {
 		timeframe = "6m"
 	}
-
-	now := time.Now()
 
 	// Helper for monthly aggregation given a list of year-month keys
 	type monthKey struct {

@@ -255,7 +255,7 @@ func (app *App) HandleAssistantChat(w http.ResponseWriter, r *http.Request) {
 	curr := app.DB.GetCurrency(username)
 	lang := app.DB.GetAssistantLanguage(username)
 	memories, _ := app.DB.GetAssistantMemories(username)
-	system := assistantSystemPrompt(firstName, curr, assistantLanguages[lang], memories, time.Now())
+	system := assistantSystemPrompt(firstName, curr, assistantLanguages[lang], memories, app.DB.now(username))
 
 	settings, err := app.DB.GetAISettings(username)
 	if err != nil {
@@ -264,7 +264,7 @@ func (app *App) HandleAssistantChat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	for _, p := range assistantProviders(settings) {
-		sess := &assistantSession{app: app, username: username, curr: curr, now: time.Now()}
+		sess := &assistantSession{app: app, username: username, curr: curr, now: app.DB.now(username)}
 		reply, err := p.Run(system, history, assistantTools, sess.exec)
 		if err != nil {
 			log.Printf("[Assistant] %s failed: %v", p.Name(), err)
@@ -293,7 +293,7 @@ func (app *App) localAssistantReply(username, text string, offline bool) Assista
 		summaryIntro = "You're in offline mode, so I can only record transactions and give this month's total. You can turn AI back on in AI settings on the dashboard."
 	}
 	accounts, _ := app.DB.GetAccounts(username)
-	parsed := parseWithLocalNLP(text, accounts)
+	parsed := parseWithLocalNLP(text, accounts, app.DB.now(username))
 	if parsed.Amount > 0 {
 		action, err := app.normalizeAssistantAction(username, &AssistantAction{
 			Kind: "add_transaction", Amount: parsed.Amount, Type: parsed.Type,

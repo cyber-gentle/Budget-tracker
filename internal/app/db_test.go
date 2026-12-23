@@ -1507,7 +1507,7 @@ func TestNetWorthAndWealthFlow(t *testing.T) {
 		t.Fatalf("failed to add i_owe debt: %v", err)
 	}
 
-	// B. Subscription monthly cost (Liability)
+	// B. A regular bill is future spending, so it must not count as a liability
 	subDue := time.Now().AddDate(0, 0, 14)
 	_, err = store.AddSubscription(username, "Streaming Bundle", 50, "Entertainment", "monthly", subDue)
 	if err != nil {
@@ -1524,13 +1524,13 @@ func TestNetWorthAndWealthFlow(t *testing.T) {
 	if overview.TotalAssets != 33000 {
 		t.Fatalf("expected total assets 33000, got %.2f", overview.TotalAssets)
 	}
-	// Expected liabilities: 4000 (debt user owes) + 50 (monthly sub) = 4050
-	if overview.TotalLiabilities != 4050 {
-		t.Fatalf("expected total liabilities 4050, got %.2f", overview.TotalLiabilities)
+	// Expected liabilities: 4000 (debt user owes)
+	if overview.TotalLiabilities != 4000 {
+		t.Fatalf("expected total liabilities 4000, got %.2f", overview.TotalLiabilities)
 	}
-	// Expected net worth: 33000 - 4050 = 28950
-	if overview.NetWorth != 28950 {
-		t.Fatalf("expected net worth 28950, got %.2f", overview.NetWorth)
+	// Expected net worth: 33000 - 4000 = 29000
+	if overview.NetWorth != 29000 {
+		t.Fatalf("expected net worth 29000, got %.2f", overview.NetWorth)
 	}
 	if overview.SolvencyStatus != "Solvent" {
 		t.Fatalf("expected SolvencyStatus 'Solvent', got %q", overview.SolvencyStatus)
@@ -1567,8 +1567,8 @@ func TestNetWorthAndWealthFlow(t *testing.T) {
 	if err := json.Unmarshal(recAPI.Body.Bytes(), &apiOverview); err != nil {
 		t.Fatalf("failed to decode GET /api/net-worth response: %v", err)
 	}
-	if apiOverview.NetWorth != 28950 {
-		t.Fatalf("expected API net worth 28950, got %.2f", apiOverview.NetWorth)
+	if apiOverview.NetWorth != 29000 {
+		t.Fatalf("expected API net worth 29000, got %.2f", apiOverview.NetWorth)
 	}
 
 	// 6. Test POST /api/net-worth/items (Create custom asset)
@@ -1653,8 +1653,8 @@ func TestNetWorthAndWealthFlow(t *testing.T) {
 
 	// 10. Re-verify Net Worth after addition of $18,000 custom asset and removal of liability
 	// Total assets = 33000 + 18000 = 51000
-	// Total liabilities = 4050
-	// Net Worth = 51000 - 4050 = 46950
+	// Total liabilities = 4000
+	// Net Worth = 51000 - 4000 = 47000
 	finalOverview, err := store.GetNetWorthOverview(username)
 	if err != nil {
 		t.Fatalf("failed to get final overview: %v", err)
@@ -1662,11 +1662,11 @@ func TestNetWorthAndWealthFlow(t *testing.T) {
 	if finalOverview.TotalAssets != 51000 {
 		t.Fatalf("expected 51000 total assets, got %.2f", finalOverview.TotalAssets)
 	}
-	if finalOverview.TotalLiabilities != 4050 {
-		t.Fatalf("expected 4050 total liabilities, got %.2f", finalOverview.TotalLiabilities)
+	if finalOverview.TotalLiabilities != 4000 {
+		t.Fatalf("expected 4000 total liabilities, got %.2f", finalOverview.TotalLiabilities)
 	}
-	if finalOverview.NetWorth != 46950 {
-		t.Fatalf("expected 46950 net worth, got %.2f", finalOverview.NetWorth)
+	if finalOverview.NetWorth != 47000 {
+		t.Fatalf("expected 47000 net worth, got %.2f", finalOverview.NetWorth)
 	}
 }
 

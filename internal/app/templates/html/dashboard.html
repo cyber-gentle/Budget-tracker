@@ -51,7 +51,7 @@
         <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-20 lg:pt-8 lg:flex lg:items-end lg:justify-between lg:gap-8">
             <div>
                 <h1 id="greeting-text" class="font-heading text-base sm:text-lg font-semibold text-emerald-50"
-                    data-firstname="{{if .FirstName}}{{.FirstName}}{{else}}{{.Username}}{{end}}">Hello, {{if .FirstName}}{{.FirstName}}{{else}}{{.Username}}{{end}}</h1>
+                    data-firstname="{{if .FirstName}}{{.FirstName}}{{else}}{{.Username}}{{end}}">{{.Greeting}}, {{if .FirstName}}{{.FirstName}}{{else}}{{.Username}}{{end}}</h1>
                 <div class="flex items-center gap-2 mt-4 text-sm text-emerald-100">
                     <span>Total balance</span>
                     <button type="button" id="btn-toggle-balance" class="tap-target p-1 rounded-lg hover:bg-white/10 transition-colors cursor-pointer" title="Hide balance" aria-label="Hide balance">
@@ -134,9 +134,9 @@
                     <a href="/transactions" class="tap-target text-sm font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">See all</a>
                 </div>
                 <div id="recent-list" class="divide-y divide-slate-100 dark:divide-slate-800">
-                    <div class="py-3"><div class="skeleton h-9"></div></div>
-                    <div class="py-3"><div class="skeleton h-9"></div></div>
-                    <div class="py-3"><div class="skeleton h-9"></div></div>
+                    <div class="py-3"><div class="skeleton h-10"></div></div>
+                    <div class="py-3"><div class="skeleton h-10"></div></div>
+                    <div class="py-3"><div class="skeleton h-10"></div></div>
                 </div>
             </section>
 
@@ -173,7 +173,7 @@
                             <div>
                                 <label
                                     class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">Date</label>
-                                <input type="date" id="date-input" name="date"
+                                <input type="date" id="date-input" name="date" value="{{.Today}}"
                                     class="w-full px-2.5 py-1.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none focus:border-slate-900 dark:focus:border-slate-500 transition-all">
                             </div>
                         </div>
@@ -271,8 +271,8 @@
                     </div>
                 </div>
                 <div id="account-rows" class="divide-y divide-slate-100 dark:divide-slate-800">
-                    <div class="py-3"><div class="skeleton h-9"></div></div>
-                    <div class="py-3"><div class="skeleton h-9"></div></div>
+                    <div class="py-3"><div class="skeleton h-10"></div></div>
+                    <div class="py-3"><div class="skeleton h-10"></div></div>
                 </div>
             </section>
 
@@ -1682,7 +1682,7 @@
 
         function fmtDate(iso) {
             if (!iso) return '';
-            const d = new Date(iso);
+            const d = parseDay(iso);
             return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
         }
 
@@ -1695,7 +1695,7 @@
         }
 
         // Set Default Date on Form
-        document.getElementById('date-input').value = new Date().toISOString().split('T')[0];
+        document.getElementById('date-input').value = dayISO();
 
         // Toast: stacked top-center (dashboard is self-contained; the shared
         // implementation lives in js/layout.js for all other pages).
@@ -1822,7 +1822,7 @@
             const fd = new FormData(this);
             fd.set('amount', getRawAmount(document.getElementById('amount-input')));
             if (!fd.get('date')) {
-                fd.set('date', new Date().toISOString().split('T')[0]);
+                fd.set('date', dayISO());
             }
 
             try {
@@ -1835,7 +1835,7 @@
                 }
                 this.reset();
                 if (document.getElementById('add-tags')) document.getElementById('add-tags').value = '';
-                document.getElementById('date-input').value = new Date().toISOString().split('T')[0];
+                document.getElementById('date-input').value = dayISO();
                 typeExpenseBtn.click();
                 closeAddTxModal();
                 showToast('Transaction added!');
@@ -1871,7 +1871,7 @@
                 populateAccountSelects();
                 const dateInp = document.getElementById('modal-date-input');
                 if (dateInp && !dateInp.value) {
-                    dateInp.value = new Date().toISOString().split('T')[0];
+                    dateInp.value = dayISO();
                 }
                 const amtInput = document.getElementById('modal-amount-input');
                 if (amtInput) amtInput.focus();
@@ -1968,7 +1968,7 @@
                 const fd = new FormData(this);
                 fd.set('amount', getRawAmount(document.getElementById('modal-amount-input')));
                 if (!fd.get('date')) {
-                    fd.set('date', new Date().toISOString().split('T')[0]);
+                    fd.set('date', dayISO());
                 }
 
                 try {
@@ -1983,7 +1983,7 @@
                     }
                     this.reset();
                     if (document.getElementById('modal-add-tags')) document.getElementById('modal-add-tags').value = '';
-                    if (document.getElementById('modal-date-input')) document.getElementById('modal-date-input').value = new Date().toISOString().split('T')[0];
+                    if (document.getElementById('modal-date-input')) document.getElementById('modal-date-input').value = dayISO();
                     closeAddTxModal();
                     showToast('Transaction added!');
                     await loadAll();
@@ -3067,7 +3067,7 @@
             const dateInput = document.getElementById('transfer-date');
             if (errEl) errEl.classList.add('hidden');
             if (dateInput && !dateInput.value) {
-                dateInput.value = new Date().toISOString().split('T')[0];
+                dateInput.value = dayISO();
             }
             populateAccountSelects();
             if (modal) modal.classList.remove('hidden');
@@ -3096,7 +3096,7 @@
                 const fromId = parseInt(document.getElementById('transfer-from').value, 10);
                 const toId = parseInt(document.getElementById('transfer-to').value, 10);
                 const amount = parseFloat(document.getElementById('transfer-amount').value);
-                const date = document.getElementById('transfer-date').value || new Date().toISOString().split('T')[0];
+                const date = document.getElementById('transfer-date').value || dayISO();
                 const note = document.getElementById('transfer-note').value.trim();
 
                 if (fromId === toId) {

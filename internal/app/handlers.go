@@ -390,7 +390,11 @@ func (app *App) getSessionUser(r *http.Request) (string, bool) {
 	if token == "" {
 		return "", false
 	}
-	return app.DB.ValidateSession(token)
+	username, ok := app.DB.ValidateSession(token)
+	if ok {
+		app.DB.rememberZone(username, r)
+	}
+	return username, ok
 }
 
 // ─── Page Handlers ──────────────────────────────────────────────────────────
@@ -434,16 +438,12 @@ func (app *App) HandleDashboard(w http.ResponseWriter, r *http.Request) {
 	}
 
 	curr := app.DB.GetCurrency(username)
-	income, expenses, balance, _ := app.DB.CalculateTotals(username)
-
-	savingsRate := 0
-	if income > 0 {
-		rate := int(((income - expenses) / income) * 100)
-		if rate < 0 {
-			rate = 0
-		}
-		savingsRate = rate
-	}
+	_, _, balance, _ := app.DB.CalculateTotals(username)
+	// The same figures the page refreshes from HandleAnalytics, so nothing changes
+	// under the reader once it has loaded.
+	now := app.DB.now(username)
+	txs, _ := app.DB.GetTransactions(username)
+	income, expenses, savingsRate := monthTotals(withoutTransfers(txs), now)
 
 	prof, _ := app.DB.GetProfile(username)
 	fullName := ""
@@ -459,33 +459,63 @@ func (app *App) HandleDashboard(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	dateGreeting := time.Now().Format("Monday, Jan 2")
 
 	data := struct {
-		Username     string
-		FirstName    string
-		DateGreeting string
-		FullName     string
-		Email        string
-		Currency     string
-		IncomeFmt    string
-		ExpensesFmt  string
-		BalanceFmt   string
-		SavingsRate  int
+		Username    string
+		FirstName   string
+		Greeting    string
+		Today       string
+		FullName    string
+		Email       string
+		Currency    string
+		IncomeFmt   string
+		ExpensesFmt string
+		BalanceFmt  string
+		SavingsRate int
 	}{
-		Username:     username,
-		FirstName:    firstName,
-		DateGreeting: dateGreeting,
-		FullName:     fullName,
-		Email:        email,
-		Currency:     curr,
-		IncomeFmt:    formatMoney(income, curr),
-		ExpensesFmt:  formatMoney(expenses, curr),
-		BalanceFmt:   formatMoney(balance, curr),
-		SavingsRate:  savingsRate,
+		Username:    username,
+		FirstName:   firstName,
+		Greeting:    greetingWord(now),
+		Today:       now.Format("2006-01-02"),
+		FullName:    fullName,
+		Email:       email,
+		Currency:    curr,
+		IncomeFmt:   formatMoney(income, curr),
+		ExpensesFmt: formatMoney(expenses, curr),
+		BalanceFmt:  formatMoney(balance, curr),
+		SavingsRate: savingsRate,
 	}
 
 	app.renderTemplate(w, "dashboard.html", data)
+}
+
+// monthTotals adds up money in and out for now's month, and the share kept in percent.
+func monthTotals(txs []Transaction, now time.Time) (income, expense float64, savingsRate int) {
+	for _, t := range txs {
+		if t.Date.Year() != now.Year() || t.Date.Month() != now.Month() {
+			continue
+		}
+		if t.Type == "income" {
+			income += t.Amount
+		} else {
+			expense += t.Amount
+		}
+	}
+	if income > expense {
+		savingsRate = int((income - expense) / income * 100)
+	}
+	return income, expense, savingsRate
+}
+
+// greetingWord matches the wording dashboard.html uses.
+func greetingWord(now time.Time) string {
+	switch h := now.Hour(); {
+	case h >= 4 && h < 12:
+		return "Good morning"
+	case h >= 12 && h < 17:
+		return "Good afternoon"
+	}
+	return "Good evening"
 }
 
 func (app *App) HandleTransactionsPage(w http.ResponseWriter, r *http.Request) {
@@ -704,9 +734,9 @@ func (app *App) HandleTransactions(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		txDate := time.Now()
+		txDate := app.DB.now(username)
 		if dateStr != "" {
-			parsedDate, dateOK := parseFormDate(dateStr)
+			parsedDate, dateOK := parseFormDate(dateStr, app.DB.now(username))
 			if !dateOK {
 				jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
 				return
@@ -768,7 +798,7 @@ func (app *App) HandleTransactionByID(w http.ResponseWriter, r *http.Request) {
 		var optDate []time.Time
 		if dateStr != "" {
 			if parsed, err := time.Parse("2006-01-02", dateStr); err == nil {
-				now := time.Now()
+				now := app.DB.now(username)
 				optDate = append(optDate, time.Date(parsed.Year(), parsed.Month(), parsed.Day(), now.Hour(), now.Minute(), now.Second(), 0, time.Local))
 			}
 		}
@@ -916,26 +946,8 @@ func (app *App) HandleAnalytics(w http.ResponseWriter, r *http.Request) {
 
 	txs, _ := app.DB.GetTransactions(username)
 	txs = withoutTransfers(txs)
-	now := time.Now()
-	var thisMonthIncome, thisMonthExpense float64
-	for _, t := range txs {
-		if t.Date.Year() == now.Year() && t.Date.Month() == now.Month() {
-			if t.Type == "income" {
-				thisMonthIncome += t.Amount
-			} else {
-				thisMonthExpense += t.Amount
-			}
-		}
-	}
-
-	savingsRate := 0
-	if thisMonthIncome > 0 {
-		rate := int(((thisMonthIncome - thisMonthExpense) / thisMonthIncome) * 100)
-		if rate < 0 {
-			rate = 0
-		}
-		savingsRate = rate
-	}
+	now := app.DB.now(username)
+	thisMonthIncome, thisMonthExpense, savingsRate := monthTotals(txs, now)
 
 	timeframe := strings.TrimSpace(r.URL.Query().Get("timeframe"))
 	if timeframe == "" {
@@ -967,7 +979,8 @@ func (app *App) HandleAnalytics(w http.ResponseWriter, r *http.Request) {
 	dailyAvg := thisMonthExpense / float64(day)
 
 	// Previous month calculations for Month-over-Month deltas
-	prevMonth := now.AddDate(0, -1, 0)
+	// From the 1st: a month before the 31st can land back in this month.
+	prevMonth := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location()).AddDate(0, -1, 0)
 	var prevMonthIncome, prevMonthExpense float64
 	for _, t := range txs {
 		if t.Date.Year() == prevMonth.Year() && t.Date.Month() == prevMonth.Month() {
@@ -1124,7 +1137,7 @@ func (app *App) HandleReportsAPI(w http.ResponseWriter, r *http.Request) {
 // unparseable — the caller must reject the request rather than silently
 // saving the record with today's date while the client believes its date
 // was stored.
-func parseFormDate(s string) (time.Time, bool) {
+func parseFormDate(s string, now time.Time) (time.Time, bool) {
 	if strings.TrimSpace(s) == "" {
 		return time.Time{}, true
 	}
@@ -1132,7 +1145,6 @@ func parseFormDate(s string) (time.Time, bool) {
 	if err != nil {
 		return time.Time{}, false
 	}
-	now := time.Now()
 	return time.Date(parsed.Year(), parsed.Month(), parsed.Day(), now.Hour(), now.Minute(), now.Second(), 0, time.Local), true
 }
 
@@ -1510,7 +1522,7 @@ func (app *App) HandleDebtsAPI(w http.ResponseWriter, r *http.Request) {
 
 		var dueDate *time.Time
 		if dueDateStr != "" {
-			parsedDate, dateOK := parseFormDate(dueDateStr)
+			parsedDate, dateOK := parseFormDate(dueDateStr, app.DB.now(username))
 			if !dateOK {
 				jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
 				return
@@ -1570,9 +1582,9 @@ func (app *App) HandleDebtByID(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		paymentDate := time.Now()
+		paymentDate := app.DB.now(username)
 		if paymentDateStr != "" {
-			parsedDate, dateOK := parseFormDate(paymentDateStr)
+			parsedDate, dateOK := parseFormDate(paymentDateStr, app.DB.now(username))
 			if !dateOK {
 				jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
 				return
@@ -1628,7 +1640,7 @@ func (app *App) HandleDebtByID(w http.ResponseWriter, r *http.Request) {
 
 		var dueDate *time.Time
 		if dueDateStr != "" {
-			parsedDate, dateOK := parseFormDate(dueDateStr)
+			parsedDate, dateOK := parseFormDate(dueDateStr, app.DB.now(username))
 			if !dateOK {
 				jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
 				return
@@ -1738,9 +1750,9 @@ func (app *App) HandleSubscriptionsAPI(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		nextDueDate := time.Now()
+		nextDueDate := app.DB.now(username)
 		if nextDueDateStr != "" {
-			parsedDate, dateOK := parseFormDate(nextDueDateStr)
+			parsedDate, dateOK := parseFormDate(nextDueDateStr, app.DB.now(username))
 			if !dateOK {
 				jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
 				return
@@ -1834,9 +1846,9 @@ func (app *App) HandleSubscriptionByID(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		nextDueDate := time.Now()
+		nextDueDate := app.DB.now(username)
 		if nextDueDateStr != "" {
-			parsedDate, dateOK := parseFormDate(nextDueDateStr)
+			parsedDate, dateOK := parseFormDate(nextDueDateStr, app.DB.now(username))
 			if !dateOK {
 				jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
 				return
@@ -1951,7 +1963,7 @@ func (app *App) HandleGoalsAPI(w http.ResponseWriter, r *http.Request) {
 
 		var targetDate *time.Time
 		if targetDateStr != "" {
-			parsedDate, dateOK := parseFormDate(targetDateStr)
+			parsedDate, dateOK := parseFormDate(targetDateStr, app.DB.now(username))
 			if !dateOK {
 				jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
 				return
@@ -2116,7 +2128,7 @@ func (app *App) HandleGoalByID(w http.ResponseWriter, r *http.Request) {
 
 		var targetDate *time.Time
 		if targetDateStr != "" {
-			parsedDate, dateOK := parseFormDate(targetDateStr)
+			parsedDate, dateOK := parseFormDate(targetDateStr, app.DB.now(username))
 			if !dateOK {
 				jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
 				return
@@ -2636,9 +2648,9 @@ func (app *App) HandleAccountTransferAPI(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	txDate := time.Now()
+	txDate := app.DB.now(username)
 	if dateStr != "" {
-		parsedDate, dateOK := parseFormDate(dateStr)
+		parsedDate, dateOK := parseFormDate(dateStr, app.DB.now(username))
 		if !dateOK {
 			jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
 			return
@@ -2743,7 +2755,7 @@ func (app *App) HandleSplitsAPI(w http.ResponseWriter, r *http.Request) {
 
 		var dt time.Time
 		if req.Date != "" {
-			parsedDate, dateOK := parseFormDate(req.Date)
+			parsedDate, dateOK := parseFormDate(req.Date, app.DB.now(username))
 			if !dateOK {
 				jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
 				return
@@ -2751,7 +2763,7 @@ func (app *App) HandleSplitsAPI(w http.ResponseWriter, r *http.Request) {
 			dt = parsedDate
 		}
 		if dt.IsZero() {
-			dt = time.Now()
+			dt = app.DB.now(username)
 		}
 
 		split, err := app.DB.CreateSplitExpense(
@@ -3338,7 +3350,7 @@ func (app *App) HandleReceiptScanAPI(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Parse OCR text
-	parsed := ParseReceiptText(rawOCRText)
+	parsed := parseReceiptTextAt(rawOCRText, app.DB.now(username))
 
 	// Apply manual overrides if present
 	merchant := parsed.Merchant
@@ -3384,7 +3396,7 @@ func (app *App) HandleReceiptScanAPI(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app *App) HandleParseReceiptTextAPI(w http.ResponseWriter, r *http.Request) {
-	_, ok := app.getSessionUser(r)
+	username, ok := app.getSessionUser(r)
 	if !ok {
 		jsonError(w, "unauthorized", http.StatusUnauthorized)
 		return
@@ -3400,7 +3412,7 @@ func (app *App) HandleParseReceiptTextAPI(w http.ResponseWriter, r *http.Request
 	}
 	_ = json.NewDecoder(r.Body).Decode(&req)
 
-	parsed := ParseReceiptText(req.Text)
+	parsed := parseReceiptTextAt(req.Text, app.DB.now(username))
 	jsonOK(w, map[string]any{
 		"success": true,
 		"parsed":  parsed,
@@ -3487,7 +3499,7 @@ func (app *App) HandleReceiptByIDAPI(w http.ResponseWriter, r *http.Request) {
 
 		var txDate time.Time
 		if req.Date != "" {
-			parsedDate, dateOK := parseFormDate(req.Date)
+			parsedDate, dateOK := parseFormDate(req.Date, app.DB.now(username))
 			if !dateOK {
 				jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
 				return
@@ -3498,7 +3510,7 @@ func (app *App) HandleReceiptByIDAPI(w http.ResponseWriter, r *http.Request) {
 			txDate = *receipt.ReceiptDate
 		}
 		if txDate.IsZero() {
-			txDate = time.Now()
+			txDate = app.DB.now(username)
 		}
 
 		txID, err := app.DB.AddTransactionWithReceipt(
@@ -3774,9 +3786,9 @@ func (app *App) HandleForecastIncomesAPI(w http.ResponseWriter, r *http.Request)
 			return
 		}
 
-		payDate := time.Now()
+		payDate := app.DB.now(username)
 		if req.NextPayDate != "" {
-			parsedDate, dateOK := parseFormDate(req.NextPayDate)
+			parsedDate, dateOK := parseFormDate(req.NextPayDate, app.DB.now(username))
 			if !dateOK {
 				jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
 				return
@@ -3834,9 +3846,9 @@ func (app *App) HandleForecastIncomeByIDAPI(w http.ResponseWriter, r *http.Reque
 			return
 		}
 
-		payDate := time.Now()
+		payDate := app.DB.now(username)
 		if req.NextPayDate != "" {
-			parsedDate, dateOK := parseFormDate(req.NextPayDate)
+			parsedDate, dateOK := parseFormDate(req.NextPayDate, app.DB.now(username))
 			if !dateOK {
 				jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
 				return
