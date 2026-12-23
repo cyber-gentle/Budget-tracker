@@ -263,47 +263,6 @@
                 </div>
             </div>
         </section>
-
-        <!-- Detailed Transaction Ledger for Selected Period -->
-        <section class="card-box bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-xs overflow-hidden transition-colors">
-            <div class="p-4 sm:p-5 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                    <h3 class="font-heading text-sm font-bold text-slate-900 dark:text-white">Transactions</h3>
-                    <p class="text-xs text-slate-500 dark:text-slate-400" id="ledger-subtitle">For the dates you chose</p>
-                </div>
-                <div class="flex items-center gap-2">
-                    <span id="ledger-count-badge" class="text-xs font-semibold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">0 items</span>
-                </div>
-            </div>
-
-            <!-- Table for Desktop & Tablet -->
-            <div class="hidden md:block overflow-x-auto">
-                <table class="w-full text-left text-xs">
-                    <thead class="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-800 font-semibold">
-                        <tr>
-                            <th class="py-3 px-4">Date</th>
-                            <th class="py-3 px-4">Note</th>
-                            <th class="py-3 px-4">Category</th>
-                            <th class="py-3 px-4">Wallet</th>
-                            <th class="py-3 px-4">Tags</th>
-                            <th class="py-3 px-4 text-right">Amount</th>
-                        </tr>
-                    </thead>
-                    <tbody id="ledger-table-body" class="divide-y divide-slate-100 dark:divide-slate-800">
-                        <tr><td colspan="6" class="py-3 space-y-2">
-                            <div class="skeleton h-4 w-full"></div><div class="skeleton h-4 w-full"></div><div class="skeleton h-4 w-full"></div><div class="skeleton h-4 w-full"></div>
-                        </td></tr>
-                    </tbody>
-                </table>
-            </div>
-
-            <!-- Card View for Mobile -->
-            <div id="ledger-mobile-cards" class="md:hidden divide-y divide-slate-100 dark:divide-slate-800">
-                <div class="p-4 flex items-center gap-3"><div class="flex-1 space-y-2"><div class="skeleton h-3 w-1/3"></div><div class="skeleton h-2.5 w-1/2"></div></div><div class="skeleton h-3 w-16"></div></div>
-                <div class="p-4 flex items-center gap-3"><div class="flex-1 space-y-2"><div class="skeleton h-3 w-1/4"></div><div class="skeleton h-2.5 w-2/5"></div></div><div class="skeleton h-3 w-20"></div></div>
-                <div class="p-4 flex items-center gap-3"><div class="flex-1 space-y-2"><div class="skeleton h-3 w-2/5"></div><div class="skeleton h-2.5 w-1/3"></div></div><div class="skeleton h-3 w-14"></div></div>
-            </div>
-        </section>
     </main>
 
     <!-- Footer -->
@@ -369,7 +328,6 @@
 <script>
         let currentCurrency = '{{.Currency}}' || '₦';
         let activeTimeframe = 'this_month';
-        let categoryNames = {};
         window.currentReport = null; // layout.js redraws the chart from this when the theme changes
 
         
@@ -409,12 +367,6 @@
                 maximumFractionDigits: 2
             });
             return (isNeg ? '-' : '') + currentCurrency + formatted;
-        }
-
-        function fmtDate(iso) {
-            if (!iso) return '';
-            const d = parseDay(iso);
-            return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
         }
 
         function esc(s) {
@@ -487,7 +439,6 @@
                     const catData = await catRes.json();
                     const catSelect = document.getElementById('filter-category');
                     const cats = Array.isArray(catData) ? catData : (catData.categories || []);
-                    categoryNames = Object.fromEntries(cats.map(c => [c.slug || c.key, c.name || c.label]));
                     catSelect.innerHTML = '<option value="all">All Categories</option>' + cats.map(c => `
                         <option value="${c.slug || c.key}">${esc(c.name || c.label)}</option>
                     `).join('');
@@ -576,9 +527,6 @@
 
             // 5. Tag Analytics
             renderTagAnalytics(rep.tags_analytics || []);
-
-            // 6. Ledger Table & Cards
-            renderLedger(rep.transactions || []);
         }
 
         // HTML5 Canvas Cash Flow Bar & Line Chart
@@ -808,78 +756,6 @@
                     <span class="text-xs font-bold px-1.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">${t.count}</span>
                 </div>
             `).join('');
-        }
-
-        function catName(t) {
-            if (t.is_transfer) return t.goal_id > 0 ? 'Savings, not spending' : 'Not income or spending';
-            return categoryNames[t.category] || t.category;
-        }
-
-        // Render Transaction Register (Table & Mobile Cards)
-        function renderLedger(txs) {
-            const tbody = document.getElementById('ledger-table-body');
-            const mobileContainer = document.getElementById('ledger-mobile-cards');
-            const countBadge = document.getElementById('ledger-count-badge');
-
-            countBadge.textContent = `${txs.length} item${txs.length === 1 ? '' : 's'}`;
-
-            if (!txs || txs.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-slate-500 dark:text-slate-400">No transactions match the selected period and filters.</td></tr>';
-                mobileContainer.innerHTML = '<div class="p-8 text-center text-xs text-slate-500 dark:text-slate-400">No transactions match the selected period and filters.</div>';
-                return;
-            }
-
-            // Table Rows
-            tbody.innerHTML = txs.map(t => {
-                const isExp = t.type === 'expense';
-                const sign = isExp ? '-' : '+';
-                const color = isExp || t.is_transfer ? 'text-slate-900 dark:text-white font-bold' : 'text-emerald-700 dark:text-emerald-400 font-bold';
-                const tagsHtml = (t.tag_list && t.tag_list.length > 0)
-                    ? t.tag_list.map(tg => `<span class="px-1.5 py-0.5 rounded-md text-xs bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold mr-1">#${esc(tg)}</span>`).join('')
-                    : '<span class="text-slate-300 dark:text-slate-400">—</span>';
-
-                return `
-                    <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors">
-                        <td class="py-3 px-4 whitespace-nowrap text-slate-500 dark:text-slate-400">${esc(fmtDate(t.date))}</td>
-                        <td class="py-3 px-4 font-semibold text-slate-800 dark:text-slate-200">${esc(t.note || catName(t))}</td>
-                        <td class="py-3 px-4 whitespace-nowrap text-slate-600 dark:text-slate-400">${esc(catName(t))}</td>
-                        <td class="py-3 px-4 whitespace-nowrap">
-                            <span class="inline-flex items-center gap-1 font-semibold text-xs bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-xl text-slate-700 dark:text-slate-300">
-                                <span>${esc(t.account_name || 'Main Wallet')}</span>
-                            </span>
-                        </td>
-                        <td class="py-3 px-4">${tagsHtml}</td>
-                        <td class="py-3 px-4 text-right whitespace-nowrap ${color}">${sign}${fmtMoney(t.amount)}</td>
-                    </tr>
-                `;
-            }).join('');
-
-            // Mobile Cards
-            mobileContainer.innerHTML = txs.map(t => {
-                const isExp = t.type === 'expense';
-                const sign = isExp ? '-' : '+';
-                const color = isExp || t.is_transfer ? 'text-slate-900 dark:text-white font-bold' : 'text-emerald-700 dark:text-emerald-400 font-bold';
-
-                return `
-                    <div class="p-3.5 flex items-center justify-between gap-3">
-                        <div class="min-w-0">
-                            <p class="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">${esc(t.note || catName(t))}</p>
-                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                                ${esc(fmtDate(t.date))} · <span class="font-medium">${esc(catName(t))}</span> · 
-                                <span class="font-semibold text-slate-600 dark:text-slate-300">${esc(t.account_name || 'Wallet')}</span>
-                            </p>
-                            ${t.tag_list && t.tag_list.length > 0 ? `
-                                <div class="flex flex-wrap gap-1 mt-1">
-                                    ${t.tag_list.map(tg => `<span class="text-xs font-semibold text-slate-500 dark:text-slate-400">#${esc(tg)}</span>`).join(' ')}
-                                </div>
-                            ` : ''}
-                        </div>
-                        <div class="text-right shrink-0">
-                            <span class="text-xs ${color}">${sign}${fmtMoney(t.amount)}</span>
-                        </div>
-                    </div>
-                `;
-            }).join('');
         }
 
         // Initialize Page
