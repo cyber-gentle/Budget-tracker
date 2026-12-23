@@ -1375,7 +1375,7 @@
                                     <div class="flex items-center justify-between p-2 sm:p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-xs min-w-0">
                                         <div class="flex items-center gap-2 min-w-0 flex-1 pr-2">
                                             <span class="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center text-xs font-bold shrink-0">
-                                                ${p.is_user ? '' : escapeHtml(p.name.charAt(0).toUpperCase())}
+                                                ${escapeHtml(p.name.charAt(0).toUpperCase())}
                                             </span>
                                             <span class="font-semibold text-slate-700 dark:text-slate-300 truncate">${escapeHtml(p.name)}</span>
                                         </div>

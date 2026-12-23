@@ -36,10 +36,12 @@ type App struct {
 	signupLimiter *IPRateLimiter
 	// assistantLimiter is keyed by username, not IP: it meters the shared free AI key per account.
 	assistantLimiter *IPRateLimiter
-	resetLimiter     *IPRateLimiter
-	sendMail         mailSender // nil when email is not configured
-	assets           *assetStore
-	handler          http.Handler // Mux wrapped with response compression
+	// receiptLimiter is keyed by username: each scan can store up to 10 MiB.
+	receiptLimiter *IPRateLimiter
+	resetLimiter   *IPRateLimiter
+	sendMail       mailSender // nil when email is not configured
+	assets         *assetStore
+	handler        http.Handler // Mux wrapped with response compression
 }
 
 // allowedExtensionOrigins returns the explicitly allowlisted browser-extension
@@ -163,6 +165,7 @@ func NewApp(db *DBStore) *App {
 		loginLimiter:     NewSharedRateLimiter(db, "login", 20, time.Minute),        // max 20 failed logins per minute per IP
 		signupLimiter:    NewSharedRateLimiter(db, "signup", 10, 10*time.Minute),    // max 10 signups per 10 minutes per IP
 		assistantLimiter: NewSharedRateLimiter(db, "assistant", 30, 10*time.Minute), // max 30 assistant messages per 10 minutes per user
+		receiptLimiter:   NewSharedRateLimiter(db, "receipt", 30, 10*time.Minute),   // max 30 receipt scans per 10 minutes per user
 		resetLimiter:     NewSharedRateLimiter(db, "reset", 5, time.Hour),           // max 5 reset emails per hour per IP and per address
 		sendMail:         mailFromEnv(),
 		assets:           assets,
@@ -800,10 +803,12 @@ func (app *App) HandleTransactionByID(w http.ResponseWriter, r *http.Request) {
 
 		var optDate []time.Time
 		if dateStr != "" {
-			if parsed, err := time.Parse("2006-01-02", dateStr); err == nil {
-				now := app.DB.now(username)
-				optDate = append(optDate, time.Date(parsed.Year(), parsed.Month(), parsed.Day(), now.Hour(), now.Minute(), now.Second(), 0, time.Local))
+			parsed, ok := parseFormDate(dateStr, app.DB.now(username))
+			if !ok {
+				jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
+				return
 			}
+			optDate = append(optDate, parsed)
 		}
 
 		tags := strings.TrimSpace(r.FormValue("tags"))
@@ -1395,6 +1400,14 @@ func jsonOK(w http.ResponseWriter, data any) {
 	json.NewEncoder(w).Encode(data)
 }
 
+// jsonCreated is jsonOK with status 201. Headers set after the status are ignored,
+// so the type has to come first.
+func jsonCreated(w http.ResponseWriter, data any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	json.NewEncoder(w).Encode(data)
+}
+
 func jsonError(w http.ResponseWriter, msg string, code int) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)
@@ -1539,8 +1552,7 @@ func (app *App) HandleDebtsAPI(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		w.WriteHeader(http.StatusCreated)
-		jsonOK(w, debt)
+		jsonCreated(w, debt)
 
 	default:
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -1770,8 +1782,7 @@ func (app *App) HandleSubscriptionsAPI(w http.ResponseWriter, r *http.Request) {
 		}
 		sub.AmountFmt = formatMoney(sub.Amount, curr)
 
-		w.WriteHeader(http.StatusCreated)
-		jsonOK(w, sub)
+		jsonCreated(w, sub)
 
 	default:
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -1983,8 +1994,7 @@ func (app *App) HandleGoalsAPI(w http.ResponseWriter, r *http.Request) {
 		goal.SavedFmt = formatMoney(goal.SavedAmount, curr)
 		goal.RemainingFmt = formatMoney(goal.Remaining, curr)
 
-		w.WriteHeader(http.StatusCreated)
-		jsonOK(w, goal)
+		jsonCreated(w, goal)
 
 	default:
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -2238,8 +2248,7 @@ func (app *App) HandleCategoriesAPI(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		w.WriteHeader(http.StatusCreated)
-		jsonOK(w, cat)
+		jsonCreated(w, cat)
 
 	default:
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -2449,8 +2458,7 @@ func (app *App) HandleAccountsAPI(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		w.WriteHeader(http.StatusCreated)
-		jsonOK(w, acc)
+		jsonCreated(w, acc)
 
 	default:
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -2667,8 +2675,7 @@ func (app *App) HandleAccountTransferAPI(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	w.WriteHeader(http.StatusCreated)
-	jsonOK(w, tr)
+	jsonCreated(w, tr)
 }
 
 func (app *App) HandleAccountTransfersListAPI(w http.ResponseWriter, r *http.Request) {
@@ -2779,8 +2786,7 @@ func (app *App) HandleSplitsAPI(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		w.WriteHeader(http.StatusCreated)
-		jsonOK(w, split)
+		jsonCreated(w, split)
 
 	default:
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -3242,6 +3248,11 @@ func (app *App) HandleReceiptScanAPI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !app.receiptLimiter.Allow(username) {
+		jsonError(w, "too many receipts at once, please wait a few minutes", http.StatusTooManyRequests)
+		return
+	}
+
 	var originalFilename string
 	var savedFilePath string
 	var rawOCRText string
@@ -3467,6 +3478,10 @@ func (app *App) HandleReceiptByIDAPI(w http.ResponseWriter, r *http.Request) {
 		}
 
 		amount := req.Amount
+		if !validMoney(amount) {
+			jsonError(w, "invalid amount", http.StatusBadRequest)
+			return
+		}
 		if amount <= 0 {
 			amount = receipt.TotalAmount
 		}
@@ -3533,7 +3548,16 @@ func (app *App) HandleReceiptByIDAPI(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		_ = app.DB.LinkReceiptToTransaction(id, txID, username)
+		// An unlinked receipt could be saved again, counting the expense twice,
+		// so take the transaction back and let the person retry.
+		if err := app.DB.LinkReceiptToTransaction(id, txID, username); err != nil {
+			log.Printf("link receipt failed: %v", err)
+			if _, err := app.DB.DeleteTransaction(txID, username); err != nil {
+				log.Printf("undo receipt transaction %d failed: %v", txID, err)
+			}
+			jsonError(w, "could not save this receipt, please try again", http.StatusInternalServerError)
+			return
+		}
 
 		jsonOK(w, map[string]any{
 			"success":        true,
@@ -3698,6 +3722,11 @@ func (app *App) HandleForecastSimulateAPI(w http.ResponseWriter, r *http.Request
 		return
 	}
 
+	if !validMoney(params.PlannedExpenseAmount) || !validMoney(params.IncomeChangeMonthly) || !validMoney(params.DiscretionarySpendPct) {
+		jsonError(w, "invalid amount", http.StatusBadRequest)
+		return
+	}
+
 	forecast, err := app.DB.GenerateCashFlowForecast(username, params)
 	if err != nil {
 		log.Printf("request failed: %v", err)
@@ -3735,6 +3764,10 @@ func (app *App) HandleForecastSettingsAPI(w http.ResponseWriter, r *http.Request
 			return
 		}
 
+		if !validMoney(req.SafetyBuffer) || !validMoney(req.DiscretionaryDailyBurn) {
+			jsonError(w, "invalid amount", http.StatusBadRequest)
+			return
+		}
 		if err := app.DB.SaveCashFlowSettings(username, req.SafetyBuffer, req.DiscretionaryDailyBurn); err != nil {
 			log.Printf("request failed: %v", err)
 			jsonError(w, "internal error", http.StatusInternalServerError)
@@ -3784,7 +3817,7 @@ func (app *App) HandleForecastIncomesAPI(w http.ResponseWriter, r *http.Request)
 			jsonError(w, "income stream name is required", http.StatusBadRequest)
 			return
 		}
-		if req.Amount <= 0 {
+		if !validPositiveMoney(req.Amount) {
 			jsonError(w, "amount must be greater than zero", http.StatusBadRequest)
 			return
 		}
@@ -3806,8 +3839,7 @@ func (app *App) HandleForecastIncomesAPI(w http.ResponseWriter, r *http.Request)
 			return
 		}
 
-		w.WriteHeader(http.StatusCreated)
-		jsonOK(w, income)
+		jsonCreated(w, income)
 
 	default:
 		jsonError(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -3849,6 +3881,11 @@ func (app *App) HandleForecastIncomeByIDAPI(w http.ResponseWriter, r *http.Reque
 			return
 		}
 
+		if !validPositiveMoney(req.Amount) {
+			jsonError(w, "amount must be greater than zero", http.StatusBadRequest)
+			return
+		}
+
 		payDate := app.DB.now(username)
 		if req.NextPayDate != "" {
 			parsedDate, dateOK := parseFormDate(req.NextPayDate, app.DB.now(username))
@@ -3860,6 +3897,10 @@ func (app *App) HandleForecastIncomeByIDAPI(w http.ResponseWriter, r *http.Reque
 		}
 
 		if err := app.DB.UpdateRecurringIncome(id, username, req.Name, req.Frequency, req.Category, req.Status, req.Amount, payDate); err != nil {
+			if errors.Is(err, errIncomeNotFound) {
+				jsonError(w, err.Error(), http.StatusNotFound)
+				return
+			}
 			log.Printf("request failed: %v", err)
 			jsonError(w, "internal error", http.StatusInternalServerError)
 			return

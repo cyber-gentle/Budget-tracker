@@ -450,6 +450,13 @@ func (s *DBStore) Signup(username, email, password string, optFullName ...string
 	_, err = s.db.Exec("INSERT INTO users (username, full_name, email, password, currency, created_at) VALUES (?, ?, ?, ?, '₦', ?)",
 		username, fullName, email, hash, time.Now())
 	if err != nil {
+		// Someone else can take the name or email between the checks above and here.
+		if strings.Contains(err.Error(), "users.username") {
+			return fmt.Errorf("username already taken")
+		}
+		if strings.Contains(err.Error(), "users.email") {
+			return fmt.Errorf("email address already in use")
+		}
 		return err
 	}
 	// Create the starter wallets now rather than racing to create them on first page load.
@@ -1811,26 +1818,37 @@ func (s *DBStore) UpdateDebt(id int, username, personName, debtType string, amou
 	if !validPositiveMoney(amount) {
 		return fmt.Errorf("amount must be greater than zero")
 	}
+	// Normalize like CreateDebt does: a stray value such as "lent" would
+	// otherwise bypass the owing_me/i_owe classification and silently
+	// inflate TotalUserOwes.
+	debtType = strings.ToLower(strings.TrimSpace(debtType))
+	if debtType != "i_owe" && debtType != "owing_me" {
+		debtType = "owing_me"
+	}
 
-	// Fetch current amount_paid to adjust status
-	var amountPaid float64
-	err := s.db.QueryRow("SELECT amount_paid FROM debts WHERE id = ? AND username = ?", id, username).Scan(&amountPaid)
+	// Derive the status inside the UPDATE: recomputing it from a separate
+	// read raced with RecordDebtPayment — a concurrent payment that just
+	// settled the debt had its status clobbered back to partial/unpaid,
+	// leaving a fully-paid debt treated as active by GetDebts and
+	// SettleContactDebts.
+	_, err := s.db.Exec(
+		`UPDATE debts SET person_name = ?, type = ?, amount = ?, due_date = ?, note = ?,
+		status = CASE
+			WHEN amount_paid >= amount - 0.005 THEN 'settled'
+			WHEN amount_paid > 0 THEN 'partial'
+			ELSE 'unpaid'
+		END
+		WHERE id = ? AND username = ?`,
+		personName, debtType, amount, dueDate, note, id, username,
+	)
 	if err != nil {
 		return err
 	}
-
-	newStatus := "unpaid"
-	if amountPaid >= amount {
-		newStatus = "settled"
-	} else if amountPaid > 0 {
-		newStatus = "partial"
+	var n int
+	if scanErr := s.db.QueryRow("SELECT COUNT(1) FROM debts WHERE id = ? AND username = ?", id, username).Scan(&n); scanErr == nil && n == 0 {
+		return fmt.Errorf("debt not found")
 	}
-
-	_, err = s.db.Exec(
-		"UPDATE debts SET person_name = ?, type = ?, amount = ?, due_date = ?, note = ?, status = ? WHERE id = ? AND username = ?",
-		personName, debtType, amount, dueDate, note, newStatus, id, username,
-	)
-	return err
+	return nil
 }
 
 func (s *DBStore) DeleteDebt(id int, username string) (bool, error) {
@@ -2104,12 +2122,17 @@ func (s *DBStore) UpdateSubscription(id int, username, name string, amount float
 		status = "active"
 	}
 
-	_, err := s.db.Exec(
+	res, err := s.db.Exec(
 		"UPDATE subscriptions SET name = ?, amount = ?, category = ?, billing_cycle = ?, next_due_date = ?, status = ? WHERE id = ? AND username = ?",
 		name, amount, category, billingCycle, nextDueDate, status, id, username,
 	)
 	if err != nil {
 		return nil, err
+	}
+	if n, err := res.RowsAffected(); err != nil {
+		return nil, err
+	} else if n == 0 {
+		return nil, fmt.Errorf("subscription not found")
 	}
 
 	sub := &Subscription{
@@ -2151,6 +2174,11 @@ func (s *DBStore) PaySubscription(id int, username string) (*Subscription, error
 	).Scan(&sub.ID, &sub.Username, &sub.Name, &sub.Amount, &sub.Category, &sub.BillingCycle, &sub.NextDueDate, &sub.Status, &sub.CreatedAt)
 	if err != nil {
 		return nil, fmt.Errorf("subscription not found: %w", err)
+	}
+	// Only active subscriptions can be paid: charging a cancelled or paused
+	// subscription records a phantom expense and resurrects its due date.
+	if sub.Status != "active" {
+		return nil, fmt.Errorf("subscription is %s and cannot be paid", sub.Status)
 	}
 
 	// 1. Record expense transaction
@@ -2503,12 +2531,17 @@ func (s *DBStore) UpdateGoal(id int, username, name string, targetAmount float64
 		status = "in_progress"
 	}
 
-	_, err := s.db.Exec(
+	res, err := s.db.Exec(
 		"UPDATE goals SET name = ?, target_amount = ?, target_date = ?, color = ?, emoji = ?, category = ?, status = ? WHERE id = ? AND username = ?",
 		name, targetAmount, targetDate, color, emoji, category, status, id, username,
 	)
 	if err != nil {
 		return nil, err
+	}
+	if n, err := res.RowsAffected(); err != nil {
+		return nil, err
+	} else if n == 0 {
+		return nil, fmt.Errorf("goal not found")
 	}
 
 	g := &Goal{
@@ -2951,17 +2984,27 @@ var defaultCategoryPresets = []struct {
 func (s *DBStore) EnsureDefaultCategories(username string) error {
 	var count int
 	err := s.db.QueryRow("SELECT COUNT(1) FROM categories WHERE username = ?", username).Scan(&count)
-	if err == nil && count > 0 {
-		return nil
+	if err != nil || count > 0 {
+		return err
 	}
 
-	for _, d := range defaultCategoryPresets {
-		_, _ = s.db.Exec(
-			"INSERT INTO categories (username, name, slug, type, color, emoji, is_default, created_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?)",
-			username, d.Name, d.Slug, d.Type, d.Color, d.Emoji, s.now(username),
-		)
+	// One statement, so that two first page loads at the same moment cannot
+	// both find no categories and each add the full set.
+	now := s.now(username)
+	var values []string
+	var args []any
+	for i, d := range defaultCategoryPresets {
+		values = append(values, "SELECT ? AS ord, ? AS name, ? AS slug, ? AS type, ? AS color, ? AS emoji")
+		args = append(args, i, d.Name, d.Slug, d.Type, d.Color, d.Emoji)
 	}
-	return nil
+	args = append([]any{username, now}, append(args, username)...)
+	_, err = s.db.Exec(`
+		INSERT INTO categories (username, name, slug, type, color, emoji, is_default, created_at)
+		SELECT ?, d.name, d.slug, d.type, d.color, d.emoji, 1, ?
+		FROM (`+strings.Join(values, " UNION ALL ")+`) AS d
+		WHERE NOT EXISTS (SELECT 1 FROM categories WHERE username = ?)
+		ORDER BY d.ord`, args...)
+	return err
 }
 
 func (s *DBStore) GetCategories(username string) ([]Category, error) {
@@ -4370,7 +4413,7 @@ func (s *DBStore) CreateSplitExpense(
 	if username == "" || title == "" {
 		return nil, fmt.Errorf("title is required")
 	}
-	if totalAmount <= 0 {
+	if !validPositiveMoney(totalAmount) {
 		return nil, fmt.Errorf("total amount must be greater than zero")
 	}
 	if len(participants) < 2 {
@@ -4384,7 +4427,7 @@ func (s *DBStore) CreateSplitExpense(
 		if p.Name == "" {
 			return nil, fmt.Errorf("all participants must have a name")
 		}
-		if p.ShareAmount < 0 {
+		if !validMoney(p.ShareAmount) || p.ShareAmount < 0 {
 			return nil, fmt.Errorf("participant share cannot be negative")
 		}
 		sumShares += p.ShareAmount
@@ -4551,21 +4594,8 @@ func (s *DBStore) GetSplits(username string) ([]SplitExpense, error) {
 		sp.PayerIsUser = (payerIsUserInt == 1)
 		sp.DateFmt = sp.Date.Format("2006-01-02")
 
-		parts, err := s.getSplitParticipantsLocked(sp.ID)
-		if err == nil {
-			sp.Participants = parts
-			settledCount := 0
-			for _, p := range parts {
-				if p.IsUser {
-					sp.UserShare = p.ShareAmount
-				}
-				if p.Status == "settled" {
-					settledCount++
-				}
-			}
-			sp.SettledCount = settledCount
-			sp.TotalCount = len(parts)
-			sp.IsSettled = (len(parts) > 0 && settledCount == len(parts))
+		if parts, err := s.getSplitParticipantsLocked(sp.ID); err == nil {
+			sp.setParticipants(parts)
 		}
 
 		splits = append(splits, sp)
@@ -4595,24 +4625,30 @@ func (s *DBStore) getSplitByIDLocked(id int, username string) (*SplitExpense, er
 	sp.PayerIsUser = (payerIsUserInt == 1)
 	sp.DateFmt = sp.Date.Format("2006-01-02")
 
-	parts, err := s.getSplitParticipantsLocked(sp.ID)
-	if err == nil {
-		sp.Participants = parts
-		settledCount := 0
-		for _, p := range parts {
-			if p.IsUser {
-				sp.UserShare = p.ShareAmount
-			}
-			if p.Status == "settled" {
-				settledCount++
-			}
-		}
-		sp.SettledCount = settledCount
-		sp.TotalCount = len(parts)
-		sp.IsSettled = (len(parts) > 0 && settledCount == len(parts))
+	if parts, err := s.getSplitParticipantsLocked(sp.ID); err == nil {
+		sp.setParticipants(parts)
 	}
 
 	return &sp, nil
+}
+
+func (sp *SplitExpense) setParticipants(parts []SplitParticipant) {
+	for i := range parts {
+		p := &parts[i]
+		if p.IsUser {
+			sp.UserShare = p.ShareAmount
+		}
+		// Whoever paid the bill owes nothing on it.
+		if p.IsUser && sp.PayerIsUser || !sp.PayerIsUser && strings.EqualFold(strings.TrimSpace(p.Name), sp.PayerName) {
+			p.Status = "settled"
+		}
+		if p.Status == "settled" {
+			sp.SettledCount++
+		}
+	}
+	sp.Participants = parts
+	sp.TotalCount = len(parts)
+	sp.IsSettled = len(parts) > 0 && sp.SettledCount == len(parts)
 }
 
 func (s *DBStore) getSplitParticipantsLocked(splitID int) ([]SplitParticipant, error) {
@@ -4655,34 +4691,31 @@ func (s *DBStore) getSplitParticipantsLocked(splitID int) ([]SplitParticipant, e
 }
 
 func (s *DBStore) DeleteSplit(id int, username string) (bool, error) {
-	// Only delete children if the split actually belongs to this user: a bare
-	// child delete would let any caller wipe another user's participant rows
-	// by guessing their split ID (the debts delete below is username-scoped too).
-	res, err := s.db.Exec("DELETE FROM splits WHERE id = ? AND username = ?", id, username)
-	if err != nil {
-		return false, err
-	}
-	affected, err := res.RowsAffected()
-	if err != nil {
-		return false, err
-	}
-	if affected == 0 {
-		return false, nil
-	}
-
+	// All or nothing. Nothing is removed unless the split belongs to this user:
+	// the participants carry no owner check of their own.
 	tx, err := s.db.Begin()
 	if err != nil {
 		return false, err
 	}
 	defer tx.Rollback()
 
+	res, err := tx.Exec("DELETE FROM splits WHERE id = ? AND username = ?", id, username)
+	if err != nil {
+		return false, err
+	}
+	if affected, err := res.RowsAffected(); err != nil || affected == 0 {
+		return false, err
+	}
 	if _, err := tx.Exec("DELETE FROM debts WHERE split_id = ? AND username = ?", id, username); err != nil {
 		return false, err
 	}
 	if _, err := tx.Exec("DELETE FROM split_participants WHERE split_id = ?", id); err != nil {
 		return false, err
 	}
-	return true, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 // GetSettlementOverview aggregates debts by contact to calculate mutual net balances.
@@ -4902,13 +4935,10 @@ func (s *DBStore) SettleContactDebts(username, contactName, mode string, account
 		if _, err := tx.Exec("UPDATE debts SET amount_paid = amount, status = 'settled' WHERE id = ?", it.id); err != nil {
 			return nil, err
 		}
-	}
-
-	if _, err := tx.Exec(
-		"UPDATE split_participants SET status = 'settled' WHERE username = ? AND LOWER(TRIM(name)) = LOWER(?)",
-		username, contactName,
-	); err != nil {
-		return nil, err
+		// By debt, not by name: the same person can still owe on another split.
+		if _, err := tx.Exec("UPDATE split_participants SET status = 'settled' WHERE debt_id = ? AND username = ?", it.id, username); err != nil {
+			return nil, err
+		}
 	}
 
 	if logTx && math.Abs(net) > 0.005 {
@@ -5021,6 +5051,9 @@ func (s *DBStore) AddCustomAssetLiability(username string, item CustomAssetLiabi
 			item.Category = "loan"
 		}
 	}
+	if !validMoney(item.Amount) {
+		return nil, fmt.Errorf("invalid amount")
+	}
 	if item.Amount < 0 {
 		item.Amount = math.Abs(item.Amount)
 	}
@@ -5060,6 +5093,9 @@ func (s *DBStore) UpdateCustomAssetLiability(username string, id int, item Custo
 		} else {
 			item.Category = "loan"
 		}
+	}
+	if !validMoney(item.Amount) {
+		return nil, fmt.Errorf("invalid amount")
 	}
 	if item.Amount < 0 {
 		item.Amount = math.Abs(item.Amount)
@@ -5125,18 +5161,22 @@ func (s *DBStore) GetCustomAssetLiabilities(username string) ([]CustomAssetLiabi
 
 func (s *DBStore) RecordNetWorthSnapshot(username string, totalAssets, totalLiabilities, netWorth float64) error {
 	today := s.now(username).Format("2006-01-02")
-	var existingID int
-	err := s.db.QueryRow("SELECT id FROM net_worth_snapshots WHERE username = ? AND date = ?", username, today).Scan(&existingID)
-	if err == nil && existingID > 0 {
-		_, err = s.db.Exec(
-			"UPDATE net_worth_snapshots SET total_assets = ?, total_liabilities = ?, net_worth = ?, created_at = ? WHERE id = ?",
-			totalAssets, totalLiabilities, netWorth, s.now(username), existingID,
-		)
+	now := s.now(username)
+	res, err := s.db.Exec(
+		"UPDATE net_worth_snapshots SET total_assets = ?, total_liabilities = ?, net_worth = ?, created_at = ? WHERE username = ? AND date = ?",
+		totalAssets, totalLiabilities, netWorth, now, username, today,
+	)
+	if err != nil {
 		return err
 	}
-	_, err = s.db.Exec(
-		"INSERT INTO net_worth_snapshots (username, date, total_assets, total_liabilities, net_worth, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-		username, today, totalAssets, totalLiabilities, netWorth, s.now(username),
+	if n, err := res.RowsAffected(); err != nil || n > 0 {
+		return err
+	}
+	// Checked again in the same statement, so two page loads cannot both add today.
+	_, err = s.db.Exec(`
+		INSERT INTO net_worth_snapshots (username, date, total_assets, total_liabilities, net_worth, created_at)
+		SELECT ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM net_worth_snapshots WHERE username = ? AND date = ?)`,
+		username, today, totalAssets, totalLiabilities, netWorth, now, username, today,
 	)
 	return err
 }
@@ -6073,6 +6113,9 @@ func (s *DBStore) GetCashFlowSettings(username string) (*CashFlowSettings, error
 		username,
 	).Scan(&safetyBuffer, &dailyBurn)
 
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return nil, err
+	}
 	if err != nil {
 		return &CashFlowSettings{
 			Username:               username,
@@ -6090,10 +6133,10 @@ func (s *DBStore) GetCashFlowSettings(username string) (*CashFlowSettings, error
 
 func (s *DBStore) SaveCashFlowSettings(username string, safetyBuffer, dailyBurn float64) error {
 
-	if safetyBuffer <= 0 {
+	if !validMoney(safetyBuffer) || safetyBuffer <= 0 {
 		safetyBuffer = 1000.0
 	}
-	if dailyBurn < 0 {
+	if !validMoney(dailyBurn) || dailyBurn < 0 {
 		dailyBurn = 0.0
 	}
 
@@ -6189,6 +6232,8 @@ func (s *DBStore) GetRecurringIncomes(username string) ([]RecurringIncome, error
 	return incomes, nil
 }
 
+var errIncomeNotFound = errors.New("income not found")
+
 func (s *DBStore) UpdateRecurringIncome(id int, username, name, frequency, category, status string, amount float64, nextPayDate time.Time) error {
 
 	name = strings.TrimSpace(name)
@@ -6216,11 +6261,19 @@ func (s *DBStore) UpdateRecurringIncome(id int, username, name, frequency, categ
 		status = "active"
 	}
 
-	_, err := s.db.Exec(
+	res, err := s.db.Exec(
 		"UPDATE recurring_incomes SET name = ?, amount = ?, frequency = ?, next_pay_date = ?, category = ?, status = ? WHERE id = ? AND username = ?",
 		name, amount, frequency, nextPayDate, category, status, id, username,
 	)
-	return err
+	if err != nil {
+		return err
+	}
+	if n, err := res.RowsAffected(); err != nil {
+		return err
+	} else if n == 0 {
+		return errIncomeNotFound
+	}
+	return nil
 }
 
 func (s *DBStore) DeleteRecurringIncome(id int, username string) error {
