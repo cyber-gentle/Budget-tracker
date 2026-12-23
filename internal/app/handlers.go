@@ -800,10 +800,12 @@ func (app *App) HandleTransactionByID(w http.ResponseWriter, r *http.Request) {
 
 		var optDate []time.Time
 		if dateStr != "" {
-			if parsed, err := time.Parse("2006-01-02", dateStr); err == nil {
-				now := app.DB.now(username)
-				optDate = append(optDate, time.Date(parsed.Year(), parsed.Month(), parsed.Day(), now.Hour(), now.Minute(), now.Second(), 0, time.Local))
+			parsed, ok := parseFormDate(dateStr, app.DB.now(username))
+			if !ok {
+				jsonError(w, "invalid date, use YYYY-MM-DD", http.StatusBadRequest)
+				return
 			}
+			optDate = append(optDate, parsed)
 		}
 
 		tags := strings.TrimSpace(r.FormValue("tags"))

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"sync"
 	"testing"
 	"time"
@@ -104,6 +105,23 @@ func TestImpossibleAmountsAreRefused(t *testing.T) {
 	} {
 		if w := receiptRequest(app, "POST", path, "alice", "application/json", []byte(body)); w.Code != 400 {
 			t.Errorf("%s: %d %s", path, w.Code, w.Body)
+		}
+	}
+}
+
+func TestEditingWithAWrongDateFails(t *testing.T) {
+	app := receiptTestApp(t)
+	if err := app.DB.AddTransaction("alice", 10, "food", "lunch", "expense", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	txs, err := app.DB.GetTransactions("alice")
+	if err != nil || len(txs) == 0 {
+		t.Fatal(txs, err)
+	}
+	for date, want := range map[string]int{"2026-13-45": 400, "2026-12-01": 200} {
+		w := receiptRequest(app, "PUT", fmt.Sprintf("/api/transactions/%d", txs[0].ID), "alice", "application/x-www-form-urlencoded", []byte("amount=10&type=expense&category=food&date="+date))
+		if w.Code != want {
+			t.Errorf("%s: %d, want %d: %s", date, w.Code, want, w.Body)
 		}
 	}
 }
