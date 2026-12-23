@@ -6097,6 +6097,9 @@ func (s *DBStore) GetCashFlowSettings(username string) (*CashFlowSettings, error
 		username,
 	).Scan(&safetyBuffer, &dailyBurn)
 
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return nil, err
+	}
 	if err != nil {
 		return &CashFlowSettings{
 			Username:               username,
