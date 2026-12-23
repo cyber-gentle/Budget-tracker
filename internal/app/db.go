@@ -5145,14 +5145,6 @@ func customItemLabel(category string) string {
 	return strings.ToUpper(label[:1]) + label[1:]
 }
 
-// billCaption says how much of a bill the net worth list counts.
-func billCaption(cycle string) string {
-	if strings.EqualFold(cycle, "yearly") {
-		return "Yearly bill, one month's share"
-	}
-	return "Regular bill"
-}
-
 func (s *DBStore) GetNetWorthOverview(username string) (*NetWorthOverview, error) {
 	currency := "₦"
 	prof, _ := s.GetProfile(username)
@@ -5252,7 +5244,8 @@ func (s *DBStore) GetNetWorthOverview(username string) (*NetWorthOverview, error
 		}
 	}
 
-	// 4. Subscriptions
+	// 4. Regular bills. They are future spending, not money owed, so they stay out of
+	// the liabilities and only stand in for monthly spending when there is none yet.
 	subs, _ := s.GetSubscriptions(username)
 	for _, sub := range subs {
 		if sub.Status != "active" {
@@ -5263,16 +5256,6 @@ func (s *DBStore) GetNetWorthOverview(username string) (*NetWorthOverview, error
 			monthlyAmt = sub.Amount / 12
 		}
 		overview.SubscriptionOblig += monthlyAmt
-		overview.LiabilitiesList = append(overview.LiabilitiesList, NetWorthItem{
-			ID:       sub.ID,
-			Source:   "subscription",
-			Name:     sub.Name,
-			Type:     "liability",
-			Category: "Subscription Outflow",
-			Amount:   monthlyAmt,
-			Subtitle: billCaption(sub.BillingCycle),
-			Color:    "#8B5CF6",
-		})
 	}
 
 	// 5. Custom Assets & Liabilities
@@ -5318,7 +5301,7 @@ func (s *DBStore) GetNetWorthOverview(username string) (*NetWorthOverview, error
 
 	// Totals
 	overview.TotalAssets = overview.LiquidAssets + overview.SavingsGoalsAssets + overview.ReceivablesAssets + overview.CustomAssets
-	overview.TotalLiabilities = overview.BorrowedLiabilities + overview.SubscriptionOblig + overview.CustomLiabilities
+	overview.TotalLiabilities = overview.BorrowedLiabilities + overview.CustomLiabilities
 	overview.NetWorth = overview.TotalAssets - overview.TotalLiabilities
 
 	// Key Ratios
