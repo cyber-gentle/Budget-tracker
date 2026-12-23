@@ -36,26 +36,28 @@ type assistantMessage struct {
 // AssistantAction is a drafted change. Summary and Details are always built
 // server-side from validated fields, never taken from the model.
 type AssistantAction struct {
-	Kind          string   `json:"kind"`
-	TransactionID int      `json:"transaction_id,omitempty"`
-	GoalID        int      `json:"goal_id,omitempty"`
-	DebtID        int      `json:"debt_id,omitempty"`
-	MemoryID      int      `json:"memory_id,omitempty"`
-	Amount        float64  `json:"amount,omitempty"`
-	Type          string   `json:"type,omitempty"`
-	Category      string   `json:"category,omitempty"`
-	Note          string   `json:"note,omitempty"`
-	Date          string   `json:"date,omitempty"`
-	AccountID     int      `json:"account_id,omitempty"`
-	Summary       string   `json:"summary"`
-	Details       []string `json:"details,omitempty"`
-	Danger        bool     `json:"danger,omitempty"`
+	Kind          string         `json:"kind"`
+	TransactionID int            `json:"transaction_id,omitempty"`
+	GoalID        int            `json:"goal_id,omitempty"`
+	DebtID        int            `json:"debt_id,omitempty"`
+	MemoryID      int            `json:"memory_id,omitempty"`
+	Amount        float64        `json:"amount,omitempty"`
+	Type          string         `json:"type,omitempty"`
+	Category      string         `json:"category,omitempty"`
+	Note          string         `json:"note,omitempty"`
+	Date          string         `json:"date,omitempty"`
+	AccountID     int            `json:"account_id,omitempty"`
+	Summary       string         `json:"summary"`
+	Details       []string       `json:"details,omitempty"`
+	Danger        bool           `json:"danger,omitempty"`
+	Fields        map[string]any `json:"fields,omitempty"` // arguments of an appOps change
 }
 
 type AssistantReply struct {
-	Reply  string           `json:"reply"`
-	Action *AssistantAction `json:"action,omitempty"`
-	Source string           `json:"source"`
+	Reply   string             `json:"reply"`
+	Action  *AssistantAction   `json:"action,omitempty"`
+	Source  string             `json:"source"`
+	Actions []*AssistantAction `json:"actions,omitempty"` // every draft; Action is the first
 }
 
 // groqChatEndpoint is a var so tests can point it at a fake server.
@@ -147,9 +149,17 @@ FACTS AND FIGURES
 CHANGES TO RECORDS
 - You can never change records yourself. To help with a change, call the matching propose_* tool; the app then shows the user a draft with Confirm and Cancel buttons. Only call a propose_* tool when the user clearly asks for that specific change; general requests like "help me manage my money" are not permission.
 - To edit or delete an existing transaction, first identify it with find_transactions. If several match, ask which one.
+- One request can need several changes (for example three expenses). Make one propose_* call for each, up to 10; every draft gets its own card.
+- If a change depends on another that isn't saved yet (such as an expense in a new category), draft the first, ask the user to confirm it, and draft the rest afterwards.
+- Look up ids and current values with the read tools before editing, paying or deleting anything. Never guess an id.
 - After proposing, tell the user what you've drafted and that it is waiting for their confirmation. NEVER say a change was made, saved, added, deleted or updated: you can't know until the app confirms, and the app tells the user itself.
 - If the user changes their mind about a draft, propose the revised version; it replaces the old draft.
 - Never silently change goals, budgets or preferences.
+
+WHAT YOU CAN DO
+- You can read and draft changes for transactions, budgets, savings goals, debts, split expenses, bills, categories, wallets and transfers between them, regular income and forecast settings, net worth items, saved receipts, and the user's name and currency.
+- You can't do these, so say where they are: change password or email (profile menu, Profile settings); delete the account (profile menu); scan a receipt photo (Receipts page); download or print a report (Reports page). You can't see pictures.
+- Paying a bill, a debt or a transfer only records it in Spendly. Make clear that no real money moves.
 
 SAFETY
 - Never ask for, accept or repeat passwords, PINs, one-time codes, API keys or full card numbers. If the user shares one, tell them not to and don't use it.
@@ -185,7 +195,7 @@ func formatMemories(memories []AssistantMemory) string {
 }
 
 // falseSuccessRe matches replies that claim a change already happened.
-var falseSuccessRe = regexp.MustCompile(`(?i)\b(i'?ve|i have|has been|have been|was|were|successfully)\s+(added|saved|deleted|removed|updated|recorded|logged|changed|set|edited|paid|transferred|deposited|withdrawn)\b`)
+var falseSuccessRe = regexp.MustCompile(`(?i)\b(i'?ve|i have|has been|have been|was|were|successfully)\s+(added|created|saved|deleted|removed|renamed|moved|paused|resumed|cancelled|settled|split|updated|recorded|logged|changed|set|edited|paid|transferred|deposited|withdrawn)\b`)
 
 // guardReply enforces the "never pretend a change happened" rule in code: the chat
 // endpoint never writes data, so any success claim is corrected.
@@ -265,12 +275,20 @@ func (app *App) HandleAssistantChat(w http.ResponseWriter, r *http.Request) {
 	}
 	for _, p := range assistantProviders(settings) {
 		sess := &assistantSession{app: app, username: username, curr: curr, now: app.DB.now(username)}
-		reply, err := p.Run(system, history, assistantTools, sess.exec)
+		prompt, tools := system, assistantTools
+		if p.Name() == "groq:"+GroqFallbackModel {
+			prompt, tools = system+assistantCoreNote, assistantCoreTools
+		}
+		reply, err := p.Run(prompt, history, tools, sess.exec)
 		if err != nil {
 			log.Printf("[Assistant] %s failed: %v", p.Name(), err)
 			continue
 		}
-		jsonOK(w, AssistantReply{Reply: guardReply(reply, sess.draft), Action: sess.draft, Source: p.Name()})
+		var first *AssistantAction
+		if len(sess.drafts) > 0 {
+			first = sess.drafts[0]
+		}
+		jsonOK(w, AssistantReply{Reply: guardReply(reply, first), Action: first, Actions: sess.drafts, Source: p.Name()})
 		return
 	}
 
@@ -338,6 +356,21 @@ func (app *App) HandleAssistantConfirm(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, assistantMaxBodyBytes)
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		jsonError(w, "invalid request body", http.StatusBadRequest)
+		return
+	}
+	if draft, change, known, err := app.buildAppChange(username, &req); known {
+		if err == nil && !sameDraft(&req, draft) {
+			err = errDraftOutdated
+		}
+		if err != nil {
+			jsonError(w, "Not saved: "+err.Error(), http.StatusBadRequest)
+			return
+		}
+		if status, message := app.sendAppChange(r, change); status != http.StatusOK {
+			jsonError(w, "Not saved: "+message, status)
+			return
+		}
+		jsonOK(w, map[string]any{"status": "ok", "summary": draft.Summary})
 		return
 	}
 	action, err := app.normalizeAssistantAction(username, &req)

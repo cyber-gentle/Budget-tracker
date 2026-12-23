@@ -116,7 +116,7 @@ func (p geminiProvider) Run(system string, history []assistantMessage, tools []t
 			"systemInstruction": map[string]any{"parts": []map[string]string{{"text": system}}},
 			"contents":          contents,
 			"tools":             []map[string]any{{"functionDeclarations": decls}},
-			"generationConfig":  map[string]any{"maxOutputTokens": 2048},
+			"generationConfig":  map[string]any{"maxOutputTokens": 4096},
 		}
 		data, err := postJSON(endpoint, headers, payload, 30*time.Second)
 		if err != nil {

@@ -46,6 +46,13 @@ var assistantTools = []toolDef{
 	{Name: "simulate_expense", Description: "What-if: the effect of a planned expense on balance, the category budget, and the 30-day cash-flow forecast. Use for 'can I afford' questions.",
 		Params: obj(map[string]any{"amount": prop("number", "Planned expense amount"), "date": pDate, "category": pCategory, "title": prop("string", "Short label")}, "amount")},
 
+	{Name: "get_categories", Description: "The user's categories (slug, name, income or expense).", Params: obj(map[string]any{})},
+	{Name: "get_shared_expenses", Description: "Split expenses, and who owes whom overall.", Params: obj(map[string]any{})},
+	{Name: "get_net_worth", Description: "Net worth, its parts, and the assets and liabilities the user added.", Params: obj(map[string]any{})},
+	{Name: "get_forecast", Description: "Expected balance ahead, upcoming bills and incomes, regular incomes and warning level.", Params: obj(map[string]any{"days": prop("integer", "30, 60 or 90")})},
+	{Name: "get_receipts", Description: "Latest scanned receipts and whether each is saved as an expense.", Params: obj(map[string]any{})},
+	{Name: "get_transfers", Description: "Latest moves between the user's wallets.", Params: obj(map[string]any{})},
+	{Name: "discard_drafts", Description: "Remove the drafts made so far in this reply, to start them again.", Params: obj(map[string]any{})},
 	{Name: "propose_add_transaction", Description: "Draft a new transaction for the user to confirm. Does not save.",
 		Params: obj(map[string]any{"amount": prop("number", "Amount, positive"), "type": prop("string", "income or expense"), "category": pCategory, "note": prop("string", "Short description"), "date": pDate, "account_id": prop("integer", "Account id, or 0 for default")}, "amount", "type")},
 	{Name: "propose_update_transaction", Description: "Draft an edit to an existing transaction (by id from find_transactions) for the user to confirm. Omit fields that don't change. Does not save.",
@@ -70,7 +77,7 @@ type assistantSession struct {
 	username string
 	curr     string
 	now      time.Time
-	draft    *AssistantAction
+	drafts   []*AssistantAction
 }
 
 func (s *assistantSession) money(v float64) string { return formatMoney(v, s.curr) }
@@ -137,6 +144,21 @@ func (s *assistantSession) exec(c toolCall) any {
 		return s.findTransactions(c.Args)
 	case "simulate_expense":
 		return s.simulate(c.Args)
+	case "get_categories":
+		return s.categories()
+	case "get_shared_expenses":
+		return s.sharedExpenses()
+	case "get_net_worth":
+		return s.netWorth()
+	case "get_forecast":
+		return s.forecast(argInt(c.Args, "days"))
+	case "get_receipts":
+		return s.receipts()
+	case "get_transfers":
+		return s.transfers()
+	case "discard_drafts":
+		s.drafts = nil
+		return map[string]any{"status": "drafts from this reply removed"}
 	}
 	if strings.HasPrefix(c.Name, "propose_") {
 		return s.propose(c)
@@ -477,16 +499,21 @@ func (s *assistantSession) propose(c toolCall) any {
 	case "propose_forget_memory":
 		a.Kind, a.MemoryID = "delete_memory", argInt(c.Args, "memory_id")
 	default:
-		return map[string]any{"error": "unknown tool " + c.Name}
+		a.Kind, a.Fields = strings.TrimPrefix(c.Name, "propose_"), c.Args
+		if _, ok := appOps[a.Kind]; !ok {
+			return map[string]any{"error": "unknown tool " + c.Name}
+		}
 	}
 	draft, err := s.app.normalizeAssistantAction(s.username, a)
 	if err != nil {
 		return map[string]any{"error": err.Error(), "saved": false}
 	}
-	s.draft = draft
+	if err := s.addDraft(draft); err != nil {
+		return map[string]any{"error": err.Error(), "saved": false}
+	}
 	return map[string]any{
 		"status":  "draft shown to the user with Confirm and Cancel buttons; NOT saved",
-		"summary": draft.Summary, "details": draft.Details, "saved": false,
+		"summary": draft.Summary, "details": draft.Details, "saved": false, "drafts_in_this_reply": len(s.drafts),
 	}
 }
 
@@ -518,6 +545,9 @@ func (app *App) validCategory(username, category string) (string, bool) {
 func (app *App) normalizeAssistantAction(username string, a *AssistantAction) (*AssistantAction, error) {
 	if a == nil {
 		return nil, fmt.Errorf("missing action")
+	}
+	if draft, _, known, err := app.buildAppChange(username, a); known {
+		return draft, err
 	}
 	curr := app.DB.GetCurrency(username)
 	money := func(v float64) string { return formatMoney(v, curr) }
