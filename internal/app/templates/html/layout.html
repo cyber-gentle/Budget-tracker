@@ -28,6 +28,11 @@
 
     <link rel="stylesheet" href="{{asset "/static/css/tailwind.css"}}">
     <meta name="theme-color" content="#084A30">
+    <!-- Installing Spendly as an app (pwa.go, js/pwa.js) -->
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="apple-touch-icon" href="{{asset "/static/assets/imgs/apple-touch-icon.png"}}">
+    <meta name="apple-mobile-web-app-title" content="Spendly">
+    <script src="{{asset "/static/js/pwa.js"}}"></script>
     <!-- Before any page script: their render functions use it straight away. -->
     <script src="{{asset "/static/js/icons.js"}}"></script>
     <script src="{{asset "/static/js/preload.js"}}"></script>
@@ -239,6 +244,16 @@
                                     <line x1="12" x2="12" y1="15" y2="3" />
                                 </svg>
                                 <span>Export data</span>
+                            </button>
+                            <button type="button" id="btn-install-app"
+                                class="hidden w-full text-left px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5 transition-colors cursor-pointer">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+                                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                    stroke-linejoin="round">
+                                    <rect width="14" height="20" x="5" y="2" rx="2" />
+                                    <path d="M12 7v7m-3-3 3 3 3-3" />
+                                </svg>
+                                <span>Install app</span>
                             </button>
                             <button type="button" id="btn-toggle-theme-dropdown"
                                 class="w-full text-left px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-between transition-colors cursor-pointer">

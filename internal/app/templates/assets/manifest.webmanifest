@@ -1,0 +1,22 @@
+{
+  "id": "/",
+  "name": "Spendly",
+  "short_name": "Spendly",
+  "description": "Know where your money goes.",
+  "lang": "en",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#084A30",
+  "theme_color": "#084A30",
+  "categories": ["finance"],
+  "icons": [
+    { "src": "/static/assets/imgs/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/static/assets/imgs/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/static/assets/imgs/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Add transaction", "url": "/dashboard?action=add", "icons": [{ "src": "/static/assets/imgs/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Scan receipt", "url": "/receipts", "icons": [{ "src": "/static/assets/imgs/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
