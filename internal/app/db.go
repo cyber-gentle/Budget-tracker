@@ -5121,6 +5121,38 @@ func (s *DBStore) RecordNetWorthSnapshot(username string, totalAssets, totalLiab
 	return err
 }
 
+// walletTypeLabel names a wallet type in plain words.
+func walletTypeLabel(kind string) string {
+	switch kind {
+	case "bank":
+		return "Bank account"
+	case "mobile_money":
+		return "Mobile money"
+	case "cash":
+		return "Cash"
+	case "":
+		return "Wallet"
+	}
+	return strings.ReplaceAll(kind, "_", " ")
+}
+
+// customItemLabel turns a stored category such as "car_loan" into "Car loan".
+func customItemLabel(category string) string {
+	if category == "" || category == "other" {
+		return "Added by you"
+	}
+	label := strings.ReplaceAll(category, "_", " ")
+	return strings.ToUpper(label[:1]) + label[1:]
+}
+
+// billCaption says how much of a bill the net worth list counts.
+func billCaption(cycle string) string {
+	if strings.EqualFold(cycle, "yearly") {
+		return "Yearly bill, one month's share"
+	}
+	return "Regular bill"
+}
+
 func (s *DBStore) GetNetWorthOverview(username string) (*NetWorthOverview, error) {
 	currency := "₦"
 	prof, _ := s.GetProfile(username)
@@ -5147,7 +5179,7 @@ func (s *DBStore) GetNetWorthOverview(username string) (*NetWorthOverview, error
 			Type:     "asset",
 			Category: "Liquid Wallet (" + acc.Type + ")",
 			Amount:   acc.CurrentBalance,
-			Subtitle: fmt.Sprintf("%s balance", acc.Type),
+			Subtitle: walletTypeLabel(acc.Type),
 			Icon:     acc.Icon,
 			Color:    acc.Color,
 		})
@@ -5165,7 +5197,7 @@ func (s *DBStore) GetNetWorthOverview(username string) (*NetWorthOverview, error
 				Type:     "asset",
 				Category: "Savings Goal",
 				Amount:   g.SavedAmount,
-				Subtitle: fmt.Sprintf("Target: %s (%d%%)", formatMoney(g.TargetAmount, currency), int((g.SavedAmount/g.TargetAmount)*100)),
+				Subtitle: fmt.Sprintf("Savings goal, %d%% of %s", int((g.SavedAmount/g.TargetAmount)*100), formatMoney(g.TargetAmount, currency)),
 				Icon:     g.Emoji,
 				Color:    g.Color,
 			})
@@ -5185,11 +5217,11 @@ func (s *DBStore) GetNetWorthOverview(username string) (*NetWorthOverview, error
 		if rem <= 0.001 {
 			continue
 		}
-		dueStr := "No due date"
+		dueStr := "no due date"
 		if d.DueDate != nil {
-			dueStr = "Due " + d.DueDate.Format("Jan 02")
+			dueStr = "due " + d.DueDate.Format("Jan 02")
 		} else if d.DueDateFmt != "" {
-			dueStr = "Due " + d.DueDateFmt
+			dueStr = "due " + d.DueDateFmt
 		}
 
 		switch d.Type {
@@ -5202,7 +5234,7 @@ func (s *DBStore) GetNetWorthOverview(username string) (*NetWorthOverview, error
 				Type:     "asset",
 				Category: "IOU Receivable",
 				Amount:   rem,
-				Subtitle: fmt.Sprintf("Total: %s | %s", formatMoney(d.Amount, currency), dueStr),
+				Subtitle: fmt.Sprintf("%s in total, %s", formatMoney(d.Amount, currency), dueStr),
 				Color:    "#10B981",
 			})
 		case "i_owe", "borrowed":
@@ -5214,7 +5246,7 @@ func (s *DBStore) GetNetWorthOverview(username string) (*NetWorthOverview, error
 				Type:     "liability",
 				Category: "Debt Payable",
 				Amount:   rem,
-				Subtitle: fmt.Sprintf("Total: %s | %s", formatMoney(d.Amount, currency), dueStr),
+				Subtitle: fmt.Sprintf("%s in total, %s", formatMoney(d.Amount, currency), dueStr),
 				Color:    "#EF4444",
 			})
 		}
@@ -5238,7 +5270,7 @@ func (s *DBStore) GetNetWorthOverview(username string) (*NetWorthOverview, error
 			Type:     "liability",
 			Category: "Subscription Outflow",
 			Amount:   monthlyAmt,
-			Subtitle: fmt.Sprintf("%s billing cycle", strings.Title(sub.BillingCycle)),
+			Subtitle: billCaption(sub.BillingCycle),
 			Color:    "#8B5CF6",
 		})
 	}
@@ -5251,7 +5283,7 @@ func (s *DBStore) GetNetWorthOverview(username string) (*NetWorthOverview, error
 			overview.CustomAssets += ci.Amount
 			sub := ci.Institution
 			if sub == "" {
-				sub = "Custom asset"
+				sub = customItemLabel(ci.Category)
 			}
 			overview.AssetsList = append(overview.AssetsList, NetWorthItem{
 				ID:       ci.ID,
@@ -5268,7 +5300,7 @@ func (s *DBStore) GetNetWorthOverview(username string) (*NetWorthOverview, error
 			overview.CustomLiabilities += ci.Amount
 			sub := ci.Institution
 			if sub == "" {
-				sub = "Custom liability"
+				sub = customItemLabel(ci.Category)
 			}
 			overview.LiabilitiesList = append(overview.LiabilitiesList, NetWorthItem{
 				ID:       ci.ID,
