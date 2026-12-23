@@ -90,7 +90,7 @@ func TestPasswordResetExpiryAndSetup(t *testing.T) {
 	if w := post("/api/password/forgot", "", map[string]string{"email": "alice@example.com"}); w.Code != 503 {
 		t.Errorf("without mail settings: %d", w.Code)
 	}
-	if page := receiptRequest(app, "GET", "/forgot-password", "", "", nil).Body.String(); !strings.Contains(page, "set up on this server") || strings.Contains(page, "forgot-form") {
+	if page := receiptRequest(app, "GET", "/forgot-password", "", "", nil).Body.String(); !strings.Contains(page, "available yet") || strings.Contains(page, "forgot-form") {
 		t.Error("page offers a reset that can't work")
 	}
 	app.sendMail = func(string, string, string) error { return nil }
