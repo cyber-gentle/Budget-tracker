@@ -60,11 +60,6 @@ type AssistantReply struct {
 	Actions []*AssistantAction `json:"actions,omitempty"` // every draft; Action is the first
 }
 
-// groqChatEndpoint is a var so tests can point it at a fake server.
-var groqChatEndpoint = "https://api.groq.com/openai/v1/chat/completions"
-
-const openAIChatEndpoint = "https://api.openai.com/v1/chat/completions"
-
 // legacyGeminiModels are models older versions of the settings screen offered;
 // users may still have them saved, so they map to the current default.
 var legacyGeminiModels = map[string]bool{
@@ -74,7 +69,7 @@ var legacyGeminiModels = map[string]bool{
 // geminiModelFor returns the user's chosen Gemini model, or the configured default.
 func geminiModelFor(userModel string) string {
 	userModel = strings.TrimSpace(userModel)
-	if userModel == "" || legacyGeminiModels[userModel] {
+	if !strings.HasPrefix(userModel, "gemini-") || legacyGeminiModels[userModel] {
 		if m := strings.TrimSpace(os.Getenv("GEMINI_MODEL")); m != "" {
 			return m
 		}
@@ -83,50 +78,22 @@ func geminiModelFor(userModel string) string {
 	return userModel
 }
 
-// assistantProviders orders the models to try. A key the user explicitly chose in
-// AI settings goes first (their own quota); then the server's Gemini (the spec's
-// primary model, configurable via GEMINI_MODEL); then free Groq as fallback.
-// A user who chose offline mode gets none: their data must not leave the server.
-func assistantProviders(settings *AISettings) []llmProvider {
+// assistantModel picks the one Gemini model that answers this user: with their own
+// key if they chose that, otherwise with the site's. There is no backup. ok is
+// false when there is no key, and for a user who chose offline mode: their data
+// must not leave the server.
+func assistantModel(settings *AISettings) (p geminiProvider, ok bool) {
 	if settings.offline() {
-		return nil
+		return p, false
 	}
-	geminiModel := geminiModelFor("")
-
-	var userProv llmProvider
-	explicit := false
-	if settings != nil && strings.TrimSpace(settings.APIKey) != "" {
-		key, model := strings.TrimSpace(settings.APIKey), strings.TrimSpace(settings.Model)
-		provider := strings.ToLower(settings.Provider)
-		explicit = provider == "gemini" || provider == "openai"
-		switch {
-		case provider == "gemini" || (provider != "openai" && strings.HasPrefix(key, "AIza")):
-			userProv = geminiProvider{apiKey: key, model: geminiModelFor(model), label: "gemini (your key)"}
-		case provider == "openai" || strings.HasPrefix(key, "sk-"):
-			if model == "" {
-				model = "gpt-4o-mini"
-			}
-			userProv = openAICompatProvider{endpoint: openAIChatEndpoint, apiKey: key, model: model, label: "openai (your key)"}
+	if settings != nil && strings.EqualFold(settings.Provider, "gemini") {
+		if key := strings.TrimSpace(settings.APIKey); key != "" && !strings.HasPrefix(key, "sk-") {
+			return geminiProvider{apiKey: key, model: geminiModelFor(settings.Model), label: "gemini (your key)"}, true
 		}
 	}
-
-	var out []llmProvider
-	if userProv != nil && explicit {
-		out = append(out, userProv)
-	}
-	if key := strings.TrimSpace(os.Getenv("GEMINI_API_KEY")); key != "" {
-		out = append(out, geminiProvider{apiKey: key, model: geminiModel, label: "gemini:" + geminiModel})
-	}
-	if key := strings.TrimSpace(os.Getenv("GROQ_API_KEY")); key != "" {
-		out = append(out,
-			openAICompatProvider{endpoint: groqChatEndpoint, apiKey: key, model: GroqPrimaryModel, label: "groq:" + GroqPrimaryModel},
-			openAICompatProvider{endpoint: groqChatEndpoint, apiKey: key, model: GroqFallbackModel, label: "groq:" + GroqFallbackModel},
-		)
-	}
-	if userProv != nil && !explicit {
-		out = append(out, userProv)
-	}
-	return out
+	model := geminiModelFor("")
+	key := strings.TrimSpace(os.Getenv("GEMINI_API_KEY"))
+	return geminiProvider{apiKey: key, model: model, label: "gemini:" + model}, key != ""
 }
 
 func assistantSystemPrompt(firstName, currency, language string, memories []AssistantMemory, now time.Time) string {
@@ -273,43 +240,69 @@ func (app *App) HandleAssistantChat(w http.ResponseWriter, r *http.Request) {
 		jsonError(w, "failed to load AI settings", http.StatusInternalServerError)
 		return
 	}
-	for _, p := range assistantProviders(settings) {
-		sess := &assistantSession{app: app, username: username, curr: curr, now: app.DB.now(username)}
-		prompt, tools := system, assistantTools
-		if p.Name() == "groq:"+GroqFallbackModel {
-			prompt, tools = system+assistantCoreNote, assistantCoreTools
+	if settings.offline() {
+		reply := app.localAssistantReply(username, history[len(history)-1].Content)
+		if lang != "en" {
+			// Offline mode only speaks English; say so rather than silently switching.
+			reply.Reply = fmt.Sprintf("(Offline mode only supports English, not %s.) %s", assistantLanguages[lang], reply.Reply)
 		}
-		reply, err := p.Run(prompt, history, tools, sess.exec)
-		if err != nil {
-			log.Printf("[Assistant] %s failed: %v", p.Name(), err)
-			continue
-		}
-		var first *AssistantAction
-		if len(sess.drafts) > 0 {
-			first = sess.drafts[0]
-		}
-		jsonOK(w, AssistantReply{Reply: guardReply(reply, first), Action: first, Actions: sess.drafts, Source: p.Name()})
+		jsonOK(w, reply)
 		return
 	}
-
-	reply := app.localAssistantReply(username, history[len(history)-1].Content, settings.offline())
-	if lang != "en" {
-		// The offline fallback only speaks English; say so rather than silently switching.
-		reply.Reply = fmt.Sprintf("(Offline mode only supports English, not %s.) %s", assistantLanguages[lang], reply.Reply)
+	model, ok := assistantModel(settings)
+	if !ok {
+		jsonError(w, errNoAIKey, http.StatusServiceUnavailable)
+		return
 	}
-	jsonOK(w, reply)
+	sess := &assistantSession{app: app, username: username, curr: curr, now: app.DB.now(username)}
+	reply, err := model.Run(system, history, assistantTools, sess.exec)
+	if err != nil {
+		log.Printf("[Assistant] %s failed: %v", model.Name(), err)
+		jsonError(w, failureReason(err), http.StatusBadGateway)
+		return
+	}
+	var first *AssistantAction
+	if len(sess.drafts) > 0 {
+		first = sess.drafts[0]
+	}
+	jsonOK(w, AssistantReply{Reply: guardReply(reply, first), Action: first, Actions: sess.drafts, Source: model.Name()})
 }
 
-// localAssistantReply keeps the assistant useful when no model is reachable or
-// the user chose offline mode: it still recognises new transactions and reports
-// this month's headline figure.
-func (app *App) localAssistantReply(username, text string, offline bool) AssistantReply {
-	draftIntro := "The AI service is unavailable right now, but that looks like a transaction."
-	summaryIntro := "The AI service is unavailable right now, so I can't answer that properly."
-	if offline {
-		draftIntro = "That looks like a transaction."
-		summaryIntro = "You're in offline mode, so I can only record transactions and give this month's total. You can turn AI back on in AI settings on the dashboard."
+// Older accounts may still hold a key for another company; it must not go to Google.
+const errNotGeminiKey = "That key isn't for Gemini. Paste one from Google AI Studio."
+
+const errNoAIKey = "The assistant isn't connected yet: this site has no Gemini key."
+
+// failureReason says in plain words why Gemini did not answer. The full
+// error goes to the log only.
+func failureReason(err error) string {
+	text := strings.ToLower(err.Error())
+	has := func(parts ...string) bool {
+		for _, p := range parts {
+			if strings.Contains(text, p) {
+				return true
+			}
+		}
+		return false
 	}
+	switch {
+	case has("status 429"):
+		return "Gemini's usage limit is used up for now. Please try again later."
+	case has("status 401", "status 403", "api key not valid", "api_key_invalid"):
+		return "Gemini refused the key. Check that it is complete and still active."
+	case has("status 404"):
+		return "The chosen Gemini model isn't available."
+	case has("status 400"):
+		return "Gemini didn't accept the request."
+	}
+	return "Gemini isn't answering right now. Please try again in a moment."
+}
+
+// localAssistantReply answers a user who chose offline mode: it recognises new
+// transactions and reports this month's headline figure.
+func (app *App) localAssistantReply(username, text string) AssistantReply {
+	draftIntro := "That looks like a transaction."
+	summaryIntro := "You're in offline mode, so I can only record transactions and give this month's total. You can turn AI back on from the gear at the top of this chat."
 	accounts, _ := app.DB.GetAccounts(username)
 	parsed := parseWithLocalNLP(text, accounts, app.DB.now(username))
 	if parsed.Amount > 0 {

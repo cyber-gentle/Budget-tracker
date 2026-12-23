@@ -14,14 +14,13 @@ import (
 )
 
 // Behaviour tests for the AI Behaviour Specification. A scripted fake model
-// server stands in for Gemini/Groq, so these check what the application
+// server stands in for Gemini, so these check what the application
 // enforces regardless of what the model says.
 
 func assistantTestApp(t *testing.T) (*App, string) {
 	t.Helper()
 	t.Chdir(t.TempDir())
 	t.Setenv("GEMINI_API_KEY", "")
-	t.Setenv("GROQ_API_KEY", "")
 	t.Setenv("GEMINI_MODEL", "")
 	db := testStore(t)
 	for _, u := range []string{"alice", "bob"} {
@@ -304,37 +303,29 @@ func TestAssistantConfirmActions(t *testing.T) {
 	}
 }
 
-func TestAssistantFallsBackToGroq(t *testing.T) {
+func TestAssistantUsesGeminiOnly(t *testing.T) {
 	app, token := assistantTestApp(t)
-	useFakeGemini(t, &fakeModel{status: 500})
-
-	groq := &fakeModel{responses: []string{
-		`{"choices":[{"message":{"role":"assistant","content":null,"tool_calls":[{"id":"call_1","type":"function","function":{"name":"get_overview","arguments":"{}"}}]}}]}`,
-		`{"choices":[{"message":{"role":"assistant","content":"Your balance is ₦0."}}]}`,
-	}}
-	srv := groq.serve(t)
-	old := groqChatEndpoint
-	groqChatEndpoint = srv.URL
-	t.Cleanup(func() { groqChatEndpoint = old })
-	t.Setenv("GROQ_API_KEY", "test-groq-key")
-
-	out := chat(t, app, token, user("what's my balance?"))
-	if out.Source != "groq:"+GroqPrimaryModel || out.Reply != "Your balance is ₦0." {
-		t.Fatalf("unexpected: %+v", out)
-	}
-	if !strings.Contains(groq.requests[1], `"tool_call_id":"call_1"`) || !strings.Contains(groq.requests[1], "this_month") {
-		t.Fatal("tool result not returned to groq")
+	old := geminiRetryDelay
+	geminiRetryDelay = 0
+	t.Cleanup(func() { geminiRetryDelay = old })
+	f := &fakeModel{status: 503}
+	useFakeGemini(t, f)
+	t.Setenv("GROQ_API_KEY", "still-set")
+	rec := assistantPost(app, token, "/api/assistant/chat", map[string]any{"messages": []assistantMessage{user("spent 3500 on lunch")}})
+	if rec.Code != 502 || strings.Contains(rec.Body.String(), "action") || len(f.requests) != 2 {
+		t.Fatalf("%d %s after %d tries", rec.Code, rec.Body, len(f.requests))
 	}
 }
 
-func TestAssistantLocalFallbackDraftsOnly(t *testing.T) {
+func TestAssistantOfflineDraftsOnly(t *testing.T) {
 	app, token := assistantTestApp(t)
+	app.DB.SaveAISettings("alice", "local", "", "")
 	out := chat(t, app, token, user("spent 3500 on lunch today"))
 	if out.Source != "local" || out.Action == nil || out.Action.Amount != 3500 {
 		t.Fatalf("expected local draft, got %+v", out)
 	}
 	if txCount(t, app, "alice") != 0 {
-		t.Fatal("fallback must not save without confirmation")
+		t.Fatal("offline mode must not save without confirmation")
 	}
 }
 
@@ -558,6 +549,7 @@ func TestAssistantLanguageSettings(t *testing.T) {
 	}
 
 	// Offline mode can't reply in the chosen language and says so.
+	app.DB.SaveAISettings("alice", "local", "", "")
 	app.DB.SetAssistantLanguage("alice", "fr")
 	out := chat(t, app, token, user("how am I doing?"))
 	if out.Source != "local" || !strings.Contains(out.Reply, "only supports English, not French") {

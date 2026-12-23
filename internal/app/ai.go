@@ -20,26 +20,19 @@ type ParsedAITransaction struct {
 	AccountName    string   `json:"account_name"`
 	Tags           string   `json:"tags"`
 	Confidence     float64  `json:"confidence"`
-	Source         string   `json:"source"` // "groq:...", "local_nlp", "gemini", "openai"
+	Source         string   `json:"source"` // "local_nlp"
 	RawText        string   `json:"raw_text"`
 	SuggestedItems []string `json:"suggested_items,omitempty"`
 }
 
 // AISettings stores the user's AI configuration (provider, key and model),
-// shared by the Spendly Assistant's provider chain.
+// used by the Spendly Assistant.
 type AISettings struct {
 	Username string `json:"username"`
-	Provider string `json:"provider"` // "hybrid", "gemini", "openai", "local"
+	Provider string `json:"provider"` // "hybrid" (the site's Gemini key), "gemini" (their own key), "local" (offline)
 	APIKey   string `json:"api_key"`
 	Model    string `json:"model"`
 }
-
-// ─── Groq Cloud API Models ──────────────────────────────────────────────────
-
-const (
-	GroqPrimaryModel  = "llama-3.3-70b-versatile"
-	GroqFallbackModel = "llama-3.1-8b-instant"
-)
 
 // ─── Local Smart NLP Rule & Heuristic Parser ───────────────────────────────
 
