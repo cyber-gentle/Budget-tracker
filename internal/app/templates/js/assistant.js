@@ -465,17 +465,76 @@
         else input.focus();
     }
 
+    // Which Gemini key answers this user, or none at all.
+    function renderAISettings(container, ai) {
+        const choice = el('select', 'sa-input sa-select');
+        choice.setAttribute('aria-label', 'AI connection');
+        [['hybrid', 'Spendly AI (Google Gemini)'], ['gemini', 'My own Gemini key'], ['local', 'Offline: no AI']].forEach(([value, name]) => {
+            const o = el('option', null, name);
+            o.value = value;
+            choice.appendChild(o);
+        });
+        choice.value = ['gemini', 'local'].includes(ai.provider) ? ai.provider : 'hybrid';
+
+        const key = el('input', 'sa-input sa-select');
+        key.type = 'password';
+        key.autocomplete = 'off';
+        key.placeholder = 'Paste your Gemini key';
+        key.setAttribute('aria-label', 'Your Gemini key');
+        key.value = ai.has_key ? '••••••••••••' : '';
+        const link = el('a', null, 'Get a key from Google AI Studio');
+        link.href = 'https://aistudio.google.com/app/apikey';
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.className = 'sa-link';
+
+        const note = el('div', 'sa-sub');
+        const result = el('div', 'sa-sub');
+        result.setAttribute('role', 'status');
+        const test = el('button', 'sa-btn sa-btn-ghost', 'Test connection');
+        const save = el('button', 'sa-btn sa-btn-primary', 'Save');
+        test.type = save.type = 'button';
+        const buttons = el('div', 'sa-card-actions');
+        buttons.append(test, save);
+
+        const show = () => {
+            const own = choice.value === 'gemini', offline = choice.value === 'local';
+            key.style.display = link.style.display = own ? '' : 'none';
+            test.style.display = offline ? 'none' : '';
+            result.textContent = '';
+            note.textContent = offline
+                ? 'Nothing is sent to Google. The assistant can only record simple entries like "spent 2000 on lunch".'
+                : 'Your messages and the records needed to answer them are sent to Google.';
+        };
+        const send = async (button, busyText, url, done) => {
+            const label = button.textContent;
+            test.disabled = save.disabled = true;
+            button.textContent = busyText;
+            result.textContent = '';
+            try { result.textContent = done(await api('POST', url, { provider: choice.value, api_key: key.value.trim() })); }
+            catch (err) { result.textContent = err.message; }
+            test.disabled = save.disabled = false;
+            button.textContent = label;
+        };
+        choice.addEventListener('change', show);
+        test.addEventListener('click', () => send(test, 'Testing…', '/api/ai/test-key', r => r.success ? '✓ Gemini is connected.' : r.error));
+        save.addEventListener('click', () => send(save, 'Saving…', '/api/ai/settings', () => '✓ Saved.'));
+        show();
+        container.append(el('div', 'sa-section', 'AI connection'), choice, key, link, note, buttons, result);
+    }
+
     async function renderManage() {
         manageView.replaceChildren(el('div', 'sa-sub', 'Loading…'));
-        let settings, mems;
+        let settings, mems, ai;
         try {
-            [settings, mems] = await Promise.all([api('GET', '/api/assistant/settings'), api('GET', '/api/assistant/memories')]);
+            [settings, mems, ai] = await Promise.all([api('GET', '/api/assistant/settings'), api('GET', '/api/assistant/memories'), api('GET', '/api/ai/settings')]);
         } catch (err) {
             manageView.replaceChildren(el('div', 'sa-msg sa-err', err.message));
             return;
         }
         manageView.replaceChildren();
         const status = el('div', 'sa-sub');
+        renderAISettings(manageView, ai);
 
         // Language
         manageView.appendChild(el('div', 'sa-section', 'Reply language'));
@@ -586,6 +645,8 @@
     .sa-manage{flex:1;overflow-y:auto;padding:12px 14px;display:none;flex-direction:column;gap:8px}
     .sa-section{font-weight:700;font-size:12px;margin-top:6px}
     .sa-select{flex:none;width:100%}
+    .sa-link{color:#0B5D3B;font-weight:700;font-size:12px}
+    html.dark .sa-link{color:#6ee7b7}
     .sa-mem-list{display:flex;flex-direction:column;gap:6px}
     .sa-mem{display:flex;gap:8px;align-items:flex-start;border:1px solid #e2e8f0;border-radius:12px;padding:8px 10px}
     .sa-mem-text{white-space:pre-wrap;word-wrap:break-word}
@@ -622,8 +683,8 @@
         const memBtn = el('button', 'sa-icon-btn', '');
         memBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>';
         memBtn.type = 'button';
-        memBtn.title = 'Memory, language & voice';
-        memBtn.setAttribute('aria-label', 'Memory, language and voice settings');
+        memBtn.title = 'Assistant settings';
+        memBtn.setAttribute('aria-label', 'Assistant settings');
         memBtn.addEventListener('click', () => showManage(manageView.style.display !== 'flex'));
         actions.append(memBtn, clearBtn, closeBtn);
         head.append(titles, actions);

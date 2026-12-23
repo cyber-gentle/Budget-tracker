@@ -185,14 +185,7 @@ func pID(desc string) map[string]any  { return described("integer", desc) }
 // appOps is keyed by action kind; the tool the model sees is "propose_" + kind.
 var appOps = map[string]appOp{}
 
-// assistantCoreTools leaves out the appOps tools. The small backup model gets
-// these: its free allowance per minute is too low for the full list.
-var assistantCoreTools []toolDef
-
-const assistantCoreNote = "\n\nBACKUP MODE: right now you can only draft changes to transactions, budget limits, goal deposits and withdrawals, debt payments and memories. For any other change, say it isn't available at the moment and name the page where the user can do it."
-
 func init() {
-	assistantCoreTools = assistantTools[:len(assistantTools):len(assistantTools)]
 	for _, op := range []appOp{
 		{toolDef{"goal", "Draft creating, editing or deleting a savings goal. For an edit, send only what changes. Use propose_goal_contribution to move money.",
 			obj(map[string]any{"action": pChoice("", "create", "update", "delete"), "goal_id": pID("For update/delete"), "name": pStr(""),

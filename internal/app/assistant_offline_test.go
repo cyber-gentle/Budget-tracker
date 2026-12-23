@@ -25,14 +25,13 @@ func TestOfflineModeNeverCallsRemoteModels(t *testing.T) {
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				hits.Add(1)
 				w.Header().Set("Content-Type", "application/json")
-				_, _ = w.Write([]byte(`{"choices":[{"message":{"role":"assistant","content":"hello"}}]}`))
+				_, _ = w.Write([]byte(geminiTurn(`{"text":"hello"}`)))
 			}))
 			defer srv.Close()
-			old := groqChatEndpoint
-			groqChatEndpoint = srv.URL
-			defer func() { groqChatEndpoint = old }()
-			t.Setenv("GEMINI_API_KEY", "")
-			t.Setenv("GROQ_API_KEY", "server-key")
+			old := geminiBaseURL
+			geminiBaseURL = srv.URL
+			defer func() { geminiBaseURL = old }()
+			t.Setenv("GEMINI_API_KEY", "server-key")
 
 			app := receiptTestApp(t)
 			if tc.provider != "" {
@@ -81,13 +80,12 @@ func TestAISettingsKeepSavedKey(t *testing.T) {
 		t.Fatalf("masked re-save lost the key: code %d key %q", c, stored())
 	}
 	if c := save("openai", mask); c != 400 || stored() != key {
-		t.Fatalf("a Gemini key was accepted for OpenAI: code %d", c)
+		t.Fatalf("a removed provider was accepted: code %d", c)
 	}
-	if c := save("gemini", ""); c != 200 || stored() != "" {
+	if c := save("gemini", ""); c != 400 || stored() != key {
+		t.Fatalf("own key without a key: code %d", c)
+	}
+	if c := save("hybrid", ""); c != 200 || stored() != "" {
 		t.Fatalf("clearing the key: code %d key %q", c, stored())
-	}
-	page := receiptRequest(app, "GET", "/dashboard", "alice", "", nil).Body.String()
-	if strings.Contains(page, "has_api_key") || !strings.Contains(page, "currentAISettings.has_key") {
-		t.Fatal("dashboard reads a field the settings API does not send")
 	}
 }

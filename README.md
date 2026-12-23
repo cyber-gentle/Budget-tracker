@@ -19,7 +19,7 @@ Spendly is a fast, responsive, and intuitive personal budget tracking web applic
 - **Turso / libSQL Cloud Database**: Permanent serverless database that never sleeps or wipes data.
 - **Installable app (PWA)**: Install Spendly from the account menu. It opens full screen with its own icon. It needs the internet: only design files are kept on the device, never your figures.
 - **Health check**: `/healthz` answers 503 when the database cannot be read. `.github/workflows/uptime.yml` checks the live site every 15 minutes and GitHub emails the owner when it fails.
-- **Spendly Assistant**: A ✨ chat on every page that explains your spending, budgets, goals, debts and bills, compares periods and runs what-if checks. All figures come from the app's own calculations, not the model's guesses. It can draft changes in every part of the app (transactions, budgets, goals, debts, splits, bills, categories, wallets, transfers, regular income, net worth, receipts, name and currency), several at a time. Nothing is saved until you tap **Confirm**; confirmed changes go through the same API as the app's own buttons. It cannot change passwords or email, or delete the account. Built to the AI Behaviour Specification. It uses Gemini 3.8 Flash, falls back to Groq's free models and then an offline parser, and is limited to 30 messages per 10 minutes per user.
+- **Spendly Assistant**: A ✨ chat on every page that explains your spending, budgets, goals, debts and bills, compares periods and runs what-if checks. All figures come from the app's own calculations, not the model's guesses. It can draft changes in every part of the app (transactions, budgets, goals, debts, splits, bills, categories, wallets, transfers, regular income, net worth, receipts, name and currency), several at a time. Nothing is saved until you tap **Confirm**; confirmed changes go through the same API as the app's own buttons. It cannot change passwords or email, or delete the account. Built to the AI Behaviour Specification. It uses Gemini 3.8 Flash only, says plainly when Gemini can't answer, and is limited to 30 messages per 10 minutes per user.
 - **Assistant memory & language**: The assistant remembers goals and preferences only after you approve them, and never stores PINs, passwords or card numbers. You can view, edit or delete what it remembers from 🧠 in the chat. The same panel sets its reply language (13 languages, including Hausa, Yoruba, Igbo and Nigerian Pidgin).
 - **Assistant voice**: Tap 🎤 to ask by voice, and turn on spoken replies with a choice of the voices installed on your device (from 🧠). It uses the browser's built-in speech features, so it costs nothing extra. Typing always works, and the assistant says clearly when voice input, a language or a voice isn't available. In Chrome, voice input is processed by Google's speech service.
 - **Hardened Security**: bcrypt password hashing (older hashes upgrade on login), with persistent sessions across server reboots.
@@ -88,7 +88,6 @@ This repository is pre-configured for instant **Vercel** serverless deployment w
    - `TURSO_AUTH_TOKEN`: your generated token
    - `GEMINI_API_KEY`: *(Recommended)* Gemini API key for the Spendly Assistant. Use a **paid-tier** key: on Google's free tier, prompts (users' financial data) may be used to improve Google's products and read by human reviewers.
    - `GEMINI_MODEL`: *(Optional)* overrides the assistant's Gemini model (default `gemini-3.8-flash`).
-   - `GROQ_API_KEY`: *(Optional)* free Groq Cloud API key, used for server-side AI parsing and as the assistant's fallback (`llama-3.3-70b-versatile`, then `llama-3.1-8b-instant`)
    - `ALLOWED_ORIGINS`: *(Optional)* comma-separated exact origins allowed to call the API cross-origin (e.g. `https://app.example.com`). The app's own host and `spendly.app` are always allowed.
    - `APP_BASE_URL`, `SMTP_HOST`, `MAIL_FROM`: *(Recommended)* turn on password reset by email. See [Password reset email](#password-reset-email).
 4. Click **Deploy**.
@@ -120,7 +119,6 @@ The application walks the forwarded chain from right to left to find the client.
 Receipt uploads accept files up to 10 MiB, though your host may allow less (Vercel
 limits a request to about 4.5 MB). Files are stored in the database, so they are
 kept and backed up with everything else. Receipt URLs require the owner's
-session and are not publicly shareable. Selecting **Smart NLP (Offline)** keeps
-the assistant local even when `GEMINI_API_KEY` or `GROQ_API_KEY` is configured: no
-chat or financial data is sent to a remote model. All other choices may use the
-server's keys, including as a fallback when a user's own key fails.
+session and are not publicly shareable. Choosing **Offline** in the
+assistant's settings (the gear in the chat) means no chat or financial data is
+sent to Google. The other choices use the site's Gemini key or the user's own.

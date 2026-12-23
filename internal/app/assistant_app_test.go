@@ -337,11 +337,6 @@ func TestAssistantToolSchemas(t *testing.T) {
 		names[tool.Name] = true
 		walk(tool.Name, tool.Params)
 	}
-	for _, tool := range assistantCoreTools {
-		if appOps[strings.TrimPrefix(tool.Name, "propose_")].build != nil {
-			t.Errorf("%s is too much for the backup model", tool.Name)
-		}
-	}
 	b, _ := json.Marshal(assistantTools)
 	t.Log(fmt.Sprintf("%d tools, %d bytes", len(assistantTools), len(b)))
 	for _, secret := range []string{"password", "api_key", "email"} {
@@ -351,19 +346,59 @@ func TestAssistantToolSchemas(t *testing.T) {
 	}
 }
 
-func TestAssistantSaysWhyAIIsNotAnswering(t *testing.T) {
+func TestAssistantSaysWhyGeminiIsNotAnswering(t *testing.T) {
 	app, token := assistantTestApp(t)
-	ask := func() string { return chat(t, app, token, user("how am I doing?")).Reply }
-	if got := ask(); !strings.Contains(got, "no AI key is set") {
-		t.Errorf("no key: %s", got)
-	}
-	for status, want := range map[int]string{429: "usage limit", 401: "refused", 403: "refused", 404: "model", 400: "accept", 503: "unavailable right now"} {
-		useFakeGemini(t, &fakeModel{status: status})
-		if got := ask(); !strings.Contains(got, want) || strings.Contains(got, "status") {
-			t.Errorf("%d: %s", status, got)
+	old := geminiRetryDelay
+	geminiRetryDelay = 0
+	t.Cleanup(func() { geminiRetryDelay = old })
+	both := func(want string) {
+		t.Helper()
+		rec := assistantPost(app, token, "/api/assistant/chat", map[string]any{"messages": []assistantMessage{user("hi")}})
+		if rec.Code < 500 || !strings.Contains(rec.Body.String(), want) || strings.Contains(rec.Body.String(), "status ") {
+			t.Errorf("chat: %d %s, want %q", rec.Code, rec.Body, want)
 		}
+		rec = assistantPost(app, token, "/api/ai/test-key", map[string]string{"provider": "hybrid"})
+		if rec.Code != 200 || !strings.Contains(rec.Body.String(), want) || !strings.Contains(rec.Body.String(), `"success":false`) {
+			t.Errorf("test: %d %s, want %q", rec.Code, rec.Body, want)
+		}
+	}
+	both("no Gemini key")
+	for status, want := range map[int]string{429: "usage limit", 401: "refused", 403: "refused", 404: "model", 400: "accept", 503: "answering right now"} {
+		useFakeGemini(t, &fakeModel{status: status})
+		both(want)
 	}
 	if got := failureReason(fmt.Errorf(`status 400: {"message":"API key not valid."}`)); !strings.Contains(got, "refused") {
 		t.Errorf("bad key: %s", got)
+	}
+}
+
+// A person's own key is used only when they chose it, and the site's otherwise.
+func TestAssistantPicksOneKey(t *testing.T) {
+	app, token := assistantTestApp(t)
+	f := &fakeModel{}
+	useFakeGemini(t, f)
+	for _, tc := range []struct{ provider, key, want string }{
+		{"hybrid", "", "test-gemini-key"}, {"gemini", "my-key", "my-key"}, {"hybrid", "my-key", "test-gemini-key"}, {"openai", "sk-old", "test-gemini-key"}, {"gemini", "sk-old", "test-gemini-key"},
+	} {
+		if err := app.DB.SaveAISettings("alice", tc.provider, tc.key, "gpt-4o"); err != nil {
+			t.Fatal(err)
+		}
+		f.responses = []string{geminiTurn(`{"text":"Hi"}`)}
+		chat(t, app, token, user("hello"))
+		n := len(f.headers) - 1
+		if got := f.headers[n].Get("x-goog-api-key"); got != tc.want || !strings.Contains(f.paths[n], defaultGeminiModel) {
+			t.Errorf("%+v used %q on %s", tc, got, f.paths[n])
+		}
+	}
+	f.responses = []string{geminiTurn(`{"text":"OK"}`)}
+	if rec := assistantPost(app, token, "/api/ai/test-key", map[string]string{"provider": "gemini", "api_key": "typed-key"}); !strings.Contains(rec.Body.String(), `"success":true`) ||
+		f.headers[len(f.headers)-1].Get("x-goog-api-key") != "typed-key" {
+		t.Errorf("typed key: %s", rec.Body)
+	}
+	app.DB.SaveAISettings("alice", "openai", "sk-old", "")
+	for _, path := range []string{"/api/ai/test-key", "/api/ai/settings"} {
+		if rec := assistantPost(app, token, path, map[string]string{"provider": "gemini", "api_key": "••••"}); rec.Code != 400 {
+			t.Errorf("%s took another company's key: %d %s", path, rec.Code, rec.Body)
+		}
 	}
 }

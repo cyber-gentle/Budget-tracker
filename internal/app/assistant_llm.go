@@ -14,9 +14,8 @@ import (
 
 // ─── Assistant model providers ──────────────────────────────────────────────
 //
-// Each provider runs its own tool-calling loop, because Gemini's native API and
-// the OpenAI-compatible APIs (Groq, OpenAI) shape tool calls differently. The
-// loop hands every tool call to exec, which is where the app does the real work.
+// The assistant runs on Gemini's native API. The tool-calling loop hands every
+// tool call to exec, which is where the app does the real work.
 
 const assistantMaxToolRounds = 6
 
@@ -33,11 +32,6 @@ type toolCall struct {
 }
 
 type toolExecutor func(toolCall) any
-
-type llmProvider interface {
-	Name() string
-	Run(system string, history []assistantMessage, tools []toolDef, exec toolExecutor) (string, error)
-}
 
 var errTooManyToolRounds = errors.New("model kept calling tools without answering")
 
@@ -83,6 +77,8 @@ func postJSON(endpoint string, headers map[string]string, payload any, timeout t
 // geminiBaseURL is a var so tests can point it at a fake server.
 var geminiBaseURL = "https://generativelanguage.googleapis.com"
 
+var geminiRetryDelay = time.Second
+
 type geminiProvider struct {
 	apiKey string
 	model  string
@@ -119,6 +115,10 @@ func (p geminiProvider) Run(system string, history []assistantMessage, tools []t
 			"generationConfig":  map[string]any{"maxOutputTokens": 4096},
 		}
 		data, err := postJSON(endpoint, headers, payload, 30*time.Second)
+		if err != nil && strings.HasPrefix(err.Error(), "status 5") {
+			time.Sleep(geminiRetryDelay) // busy for a moment; there is no backup model
+			data, err = postJSON(endpoint, headers, payload, 30*time.Second)
+		}
 		if err != nil {
 			return "", err
 		}
@@ -173,87 +173,6 @@ func (p geminiProvider) Run(system string, history []assistantMessage, tools []t
 		}
 		turn, _ := json.Marshal(map[string]any{"role": "user", "parts": responses})
 		contents = append(contents, modelTurn, turn)
-	}
-	return "", errTooManyToolRounds
-}
-
-// ─── OpenAI-compatible chat completions (Groq, OpenAI) ──────────────────────
-
-type openAICompatProvider struct {
-	endpoint string
-	apiKey   string
-	model    string
-	label    string
-}
-
-func (p openAICompatProvider) Name() string { return p.label }
-
-func (p openAICompatProvider) Run(system string, history []assistantMessage, tools []toolDef, exec toolExecutor) (string, error) {
-	messages := []any{map[string]string{"role": "system", "content": system}}
-	for _, m := range history {
-		messages = append(messages, map[string]string{"role": m.Role, "content": m.Content})
-	}
-	toolSpecs := make([]map[string]any, 0, len(tools))
-	for _, t := range tools {
-		toolSpecs = append(toolSpecs, map[string]any{
-			"type":     "function",
-			"function": map[string]any{"name": t.Name, "description": t.Description, "parameters": t.Params},
-		})
-	}
-	headers := map[string]string{"Authorization": "Bearer " + p.apiKey}
-
-	for round := 0; round < assistantMaxToolRounds; round++ {
-		payload := map[string]any{
-			"model":       p.model,
-			"messages":    messages,
-			"tools":       toolSpecs,
-			"tool_choice": "auto",
-			"max_tokens":  1200,
-		}
-		data, err := postJSON(p.endpoint, headers, payload, 20*time.Second)
-		if err != nil {
-			return "", err
-		}
-		var resp struct {
-			Choices []struct {
-				Message json.RawMessage `json:"message"`
-			} `json:"choices"`
-		}
-		if err := json.Unmarshal(data, &resp); err != nil {
-			return "", err
-		}
-		if len(resp.Choices) == 0 {
-			return "", errors.New("empty choices")
-		}
-		var msg struct {
-			Content   string `json:"content"`
-			ToolCalls []struct {
-				ID       string `json:"id"`
-				Function struct {
-					Name      string `json:"name"`
-					Arguments string `json:"arguments"`
-				} `json:"function"`
-			} `json:"tool_calls"`
-		}
-		if err := json.Unmarshal(resp.Choices[0].Message, &msg); err != nil {
-			return "", err
-		}
-		if len(msg.ToolCalls) == 0 {
-			if strings.TrimSpace(msg.Content) == "" {
-				return "", errors.New("model returned no text")
-			}
-			return strings.TrimSpace(msg.Content), nil
-		}
-
-		messages = append(messages, resp.Choices[0].Message)
-		for _, tc := range msg.ToolCalls {
-			var args map[string]any
-			if err := json.Unmarshal([]byte(tc.Function.Arguments), &args); err != nil {
-				args = map[string]any{}
-			}
-			result, _ := json.Marshal(exec(toolCall{Name: tc.Function.Name, Args: args}))
-			messages = append(messages, map[string]string{"role": "tool", "tool_call_id": tc.ID, "content": string(result)})
-		}
 	}
 	return "", errTooManyToolRounds
 }

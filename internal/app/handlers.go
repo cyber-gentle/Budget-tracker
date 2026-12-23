@@ -3919,18 +3919,6 @@ func (app *App) HandleForecastIncomeByIDAPI(w http.ResponseWriter, r *http.Reque
 
 // ─── Step 12: AI Settings Handlers ───────────────────────────────────────────
 
-// keyFitsProvider guards against sending a saved key to the wrong company when
-// the user switches provider without entering a new key.
-func keyFitsProvider(key, provider string) bool {
-	switch strings.ToLower(strings.TrimSpace(provider)) {
-	case "gemini":
-		return !strings.HasPrefix(key, "sk-")
-	case "openai":
-		return !strings.HasPrefix(key, "AIza")
-	}
-	return true
-}
-
 func (app *App) HandleAISettingsAPI(w http.ResponseWriter, r *http.Request) {
 	username, ok := app.getSessionUser(r)
 	if !ok {
@@ -3970,14 +3958,28 @@ func (app *App) HandleAISettingsAPI(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		current, _ := app.DB.GetAISettings(username)
+		switch req.Provider {
+		case "hybrid", "gemini", "local":
+		default:
+			jsonError(w, "choose Spendly AI, your own Gemini key or offline", http.StatusBadRequest)
+			return
+		}
 		apiKey := strings.TrimSpace(req.APIKey)
-		if strings.Contains(apiKey, "••") && current != nil {
-			apiKey = current.APIKey
-			if !keyFitsProvider(apiKey, req.Provider) {
-				jsonError(w, "the saved key belongs to another provider, please enter a new one", http.StatusBadRequest)
+		if strings.Contains(apiKey, "••") {
+			current, err := app.DB.GetAISettings(username)
+			if err != nil {
+				jsonError(w, "failed to load AI settings", http.StatusInternalServerError)
 				return
 			}
+			apiKey = current.APIKey
+		}
+		if req.Provider == "gemini" && strings.HasPrefix(apiKey, "sk-") {
+			jsonError(w, errNotGeminiKey, http.StatusBadRequest)
+			return
+		}
+		if req.Provider == "gemini" && apiKey == "" {
+			jsonError(w, "paste your Gemini key first", http.StatusBadRequest)
+			return
 		}
 
 		if err := app.DB.SaveAISettings(username, req.Provider, apiKey, req.Model); err != nil {
@@ -4019,53 +4021,38 @@ func (app *App) HandleAITestKeyAPI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	apiKey := strings.TrimSpace(req.APIKey)
-	if strings.Contains(apiKey, "••") {
-		current, _ := app.DB.GetAISettings(username)
-		if current != nil {
-			apiKey = current.APIKey
-		}
-		if !keyFitsProvider(apiKey, req.Provider) {
-			jsonError(w, "the saved key belongs to another provider, please enter a new one", http.StatusBadRequest)
+	settings := &AISettings{Provider: req.Provider, APIKey: strings.TrimSpace(req.APIKey), Model: req.Model}
+	if strings.Contains(settings.APIKey, "••") {
+		current, err := app.DB.GetAISettings(username)
+		if err != nil {
+			jsonError(w, "failed to load AI settings", http.StatusInternalServerError)
 			return
 		}
+		settings.APIKey = current.APIKey
 	}
-	if apiKey == "" {
-		jsonError(w, "API key is required to test", http.StatusBadRequest)
+	if strings.EqualFold(req.Provider, "gemini") && settings.APIKey == "" {
+		jsonError(w, "paste your Gemini key first", http.StatusBadRequest)
 		return
 	}
-
-	// Route the test through the assistant's provider classes so the key is
-	// validated against the exact transport the assistant will use.
-	var p llmProvider
-	if strings.ToLower(req.Provider) == "openai" || strings.HasPrefix(apiKey, "sk-") {
-		model := strings.TrimSpace(req.Model)
-		if model == "" {
-			model = "gpt-4o-mini"
-		}
-		p = openAICompatProvider{
-			endpoint: "https://api.openai.com/v1/chat/completions",
-			apiKey:   apiKey,
-			model:    model,
-			label:    "openai",
-		}
-	} else {
-		p = geminiProvider{apiKey: apiKey, model: geminiModelFor(req.Model), label: "gemini"}
+	if strings.EqualFold(req.Provider, "gemini") && strings.HasPrefix(settings.APIKey, "sk-") {
+		jsonError(w, errNotGeminiKey, http.StatusBadRequest)
+		return
 	}
-
-	// A tiny connectivity check: no tools, a single turn.
-	_, err := p.Run(
-		"You are a connectivity check. Reply with exactly: OK",
+	model, ok := assistantModel(settings)
+	if !ok {
+		jsonOK(w, map[string]any{"success": false, "error": errNoAIKey})
+		return
+	}
+	// The same kind of request as a real chat, so a pass here means chat works too.
+	_, err := model.Run(
+		"You are a connectivity check. Do not call any tool. Reply with exactly: OK",
 		[]assistantMessage{{Role: "user", Content: "ping"}},
-		nil,
-		func(toolCall) any { return nil },
+		assistantTools,
+		func(toolCall) any { return map[string]any{"error": "not available in a test"} },
 	)
-
 	if err != nil {
-		jsonOK(w, map[string]any{
-			"success": false,
-			"error":   err.Error(),
-		})
+		log.Printf("[Assistant] key test, %s failed: %v", model.Name(), err)
+		jsonOK(w, map[string]any{"success": false, "error": failureReason(err)})
 		return
 	}
 
