@@ -577,45 +577,26 @@
             }
         }
 
-        function populateCategorySelect(selectedCategory) {
+        // Offers only the categories that fit the type, keeping the chosen one if it still does.
+        function populateCategorySelect(type) {
             const sel = document.getElementById('form-category');
             if (!sel) return;
-            const curVal = (selectedCategory && selectedCategory !== 'expense' && selectedCategory !== 'income') ? selectedCategory : sel.value;
+            const chosen = sel.value;
             sel.innerHTML = '';
-
-            const expGroup = document.createElement('optgroup');
-            expGroup.label = 'Expense Categories';
-            const incGroup = document.createElement('optgroup');
-            incGroup.label = 'Income Categories';
-
             for (const [key, meta] of Object.entries(CATEGORIES)) {
+                if ((meta.type === 'income') !== (type === 'income')) continue;
                 const opt = document.createElement('option');
                 opt.value = key;
                 opt.textContent = meta.label;
                 opt.style.backgroundColor = '#0d1627';
                 opt.style.color = '#ffffff';
                 opt.className = 'bg-surface-inset text-white';
-                if (meta.type === 'income') {
-                    incGroup.appendChild(opt);
-                } else {
-                    expGroup.appendChild(opt);
-                }
+                sel.appendChild(opt);
             }
-            sel.appendChild(expGroup);
-            sel.appendChild(incGroup);
-
-            if (curVal && CATEGORIES[curVal]) {
-                sel.value = curVal;
-                currentFormType = CATEGORIES[curVal].type || currentFormType;
-            } else if (selectedCategory === 'income') {
-                sel.value = 'salary';
-                currentFormType = 'income';
-            } else if (selectedCategory === 'expense') {
-                sel.value = 'food';
-                currentFormType = 'expense';
-            } else if (sel.value && CATEGORIES[sel.value]) {
-                currentFormType = CATEGORIES[sel.value].type || 'expense';
-            }
+            const has = key => [...sel.options].some(o => o.value === key);
+            const usual = type === 'income' ? 'salary' : 'food';
+            if (has(chosen)) sel.value = chosen;
+            else if (has(usual)) sel.value = usual;
         }
 
         // Adds the user's own categories to the built-in ones above.
@@ -898,14 +879,12 @@
             if (tx.category) {
                 const catEl = document.getElementById('form-category');
                 if (catEl) {
-                    // Keep a category that no longer exists instead of silently changing it.
+                    // Keep a category that no longer exists or belongs to the other type
+                    // instead of silently changing it.
                     if (![...catEl.options].some(o => o.value === tx.category)) {
-                        catEl.add(new Option(tx.category, tx.category));
+                        catEl.add(new Option(CATEGORIES[tx.category]?.label || tx.category, tx.category));
                     }
                     catEl.value = tx.category;
-                    if (CATEGORIES[tx.category]) {
-                        currentFormType = CATEGORIES[tx.category].type || currentFormType;
-                    }
                 }
             }
             if (tx.account_id) {
@@ -952,14 +931,6 @@
             document.getElementById('tx-modal')?.addEventListener('click', (e) => {
                 if (e.target === document.getElementById('tx-modal')) {
                     closeTxModal();
-                }
-            });
-
-            // Automatically sync transaction type when category changes
-            document.getElementById('form-category')?.addEventListener('change', (e) => {
-                const cat = e.target.value;
-                if (CATEGORIES[cat]) {
-                    currentFormType = CATEGORIES[cat].type || 'expense';
                 }
             });
 
