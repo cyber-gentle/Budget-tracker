@@ -1233,7 +1233,7 @@ func (s *DBStore) GetDetailedFinancialReport(username, timeframe, startDateStr, 
 	case "custom":
 		timeframeLabel = "Custom Range"
 		if startDateStr != "" {
-			if t, err := time.Parse("2006-01-02", startDateStr); err == nil {
+			if t, err := time.ParseInLocation("2006-01-02", startDateStr, now.Location()); err == nil {
 				start = t
 			}
 		}
@@ -1258,9 +1258,16 @@ func (s *DBStore) GetDetailedFinancialReport(username, timeframe, startDateStr, 
 		timeframeLabel = now.Format("January 2006")
 	}
 
-	days := int(end.Sub(start).Hours()/24) + 1
+	days := calendarDays(start, end)
 	if days < 1 {
 		days = 1
+	}
+
+	// Averages cover only the days that have happened, and what was spent on them.
+	today := time.Date(now.Year(), now.Month(), now.Day(), 23, 59, 59, 999999999, now.Location())
+	avgDays, avgEnd := days, end
+	if end.After(today) && !start.After(today) {
+		avgDays, avgEnd = calendarDays(start, today), today
 	}
 
 	// Lookup accounts for mapping and liquid balance
@@ -1360,8 +1367,19 @@ func (s *DBStore) GetDetailedFinancialReport(username, timeframe, startDateStr, 
 			savingsRate = rate
 		}
 	}
-	dailyAvgSpend := totalExpense / float64(days)
-	dailyAvgIncome := totalIncome / float64(days)
+	var spentSoFar, earnedSoFar float64
+	for _, t := range cashFlow {
+		if t.Date.After(avgEnd) {
+			continue
+		}
+		if t.Type == "income" {
+			earnedSoFar += t.Amount
+		} else {
+			spentSoFar += t.Amount
+		}
+	}
+	dailyAvgSpend := spentSoFar / float64(avgDays)
+	dailyAvgIncome := earnedSoFar / float64(avgDays)
 
 	// Runway calculation
 	var emergencyRunway float64
