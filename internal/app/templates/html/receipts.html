@@ -591,6 +591,17 @@
             card.querySelector('[data-receipt-category]').textContent = receipt.suggested_category || '';
             grid.insertBefore(card, grid.firstChild);
             attachCardEvents(card);
+            updateTotals();
+        }
+
+        // Keep the totals in step with the receipts on the page
+        function updateTotals() {
+            const cards = [...document.querySelectorAll('.receipt-card')];
+            document.getElementById('gallery-count-badge').textContent = cards.length;
+            document.getElementById('stat-total-count').textContent = cards.length;
+            document.getElementById('stat-total-amount').textContent = fmtMoney(cards.reduce((sum, c) => sum + (parseFloat(c.dataset.amount) || 0), 0));
+            document.getElementById('stat-linked-count').textContent = cards.filter(c => c.dataset.status === 'linked').length;
+            document.getElementById('stat-recent-vendor').textContent = cards[0]?.dataset.merchant || 'None yet';
         }
 
         // Attach events to cards
@@ -650,8 +661,7 @@
                         const data = await res.json();
                         if (data.success) {
                             card.remove();
-                            const badge = document.getElementById('gallery-count-badge');
-                            badge.textContent = document.querySelectorAll('.receipt-card').length;
+                            updateTotals();
                             if (reviewReceiptId.value === id) reviewCard.classList.add('hidden');
                             showToast('Receipt deleted', '');
                         } else {
