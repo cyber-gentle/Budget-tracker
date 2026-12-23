@@ -279,7 +279,9 @@
                 const cycleCapitalized = s.billing_cycle.charAt(0).toUpperCase() + s.billing_cycle.slice(1);
 
                 let actionBtn = '';
-                if (s.days_until <= 7) {
+                if (s.status !== 'active') {
+                    // A paused bill is not being paid; set it back to active first.
+                } else if (s.days_until <= 7) {
                     actionBtn = `
                         <button type="button" onclick="paySubscription(${s.id}, ${jsArg(s.name)})" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 btn-primary rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer">
                             <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>

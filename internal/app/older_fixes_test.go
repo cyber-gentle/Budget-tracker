@@ -97,7 +97,7 @@ func TestOneNetWorthRecordADay(t *testing.T) {
 func TestImpossibleAmountsAreRefused(t *testing.T) {
 	app := receiptTestApp(t)
 	for path, body := range map[string]string{
-		"/api/net-worth/custom":  `{"name":"House","type":"asset","amount":1e308}`,
+		"/api/net-worth/items":   `{"name":"House","type":"asset","amount":1e308}`,
 		"/api/forecast/settings": `{"safety_buffer":1e308}`,
 		"/api/forecast/simulate": `{"planned_expense_amount":1e308}`,
 		"/api/forecast/incomes":  `{"name":"Pay","frequency":"monthly","amount":1e308}`,
@@ -145,5 +145,19 @@ func TestReceiptScansAreLimited(t *testing.T) {
 	}
 	if w := receiptRequest(app, "POST", "/api/receipts/scan", "bob", "text/plain", nil); w.Code == 429 {
 		t.Error("bob is blocked by alice's scans")
+	}
+}
+
+func TestPausedBillCannotBePaid(t *testing.T) {
+	db := testStore(t)
+	sub, err := db.AddSubscription("ada", "Netflix", 10, "bills", "monthly", time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.UpdateSubscription(sub.ID, "ada", "Netflix", 10, "bills", "monthly", time.Now(), "paused"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.PaySubscription(sub.ID, "ada"); err == nil {
+		t.Error("a paused bill was paid")
 	}
 }
