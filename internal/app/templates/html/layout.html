@@ -13,16 +13,40 @@
 
     <!-- Synchronous Anti-Flash Theme Initializer -->
     <script>
-        (function () {
-            try {
-                const storedTheme = localStorage.getItem('spendly-theme') || localStorage.getItem('spendly_theme');
-                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-                if (storedTheme === 'dark' || (!storedTheme && prefersDark)) {
-                    document.documentElement.classList.add('dark');
-                } else {
-                    document.documentElement.classList.remove('dark');
-                }
-            } catch (e) {}
+        // The choice is light, dark or system; system follows the device, also
+        // while the page is open. Pages listen for spendly:theme.
+        window.spendlyTheme = (function () {
+            const device = window.matchMedia('(prefers-color-scheme: dark)');
+            let choice = 'system';
+            function read() {
+                try {
+                    const v = localStorage.getItem('spendly-theme') || localStorage.getItem('spendly_theme');
+                    choice = v === 'dark' || v === 'light' ? v : 'system';
+                } catch (e) {}
+            }
+            const isDark = () => choice === 'dark' || (choice === 'system' && device.matches);
+            function apply() {
+                document.documentElement.classList.toggle('dark', isDark());
+                window.dispatchEvent(new Event('spendly:theme'));
+            }
+            function set(v) {
+                choice = v;
+                try {
+                    localStorage.setItem('spendly-theme', v);
+                    localStorage.setItem('spendly_theme', v);
+                } catch (e) {}
+                apply();
+            }
+            read();
+            apply();
+            device.addEventListener('change', apply);
+            window.addEventListener('storage', () => { read(); apply(); }); // changed in another tab
+            return {
+                isDark,
+                label: () => ({ light: 'Light', dark: 'Dark', system: 'System' })[choice],
+                toggle: () => set(isDark() ? 'light' : 'dark'),
+                next: () => set({ light: 'dark', dark: 'system', system: 'light' }[choice]),
+            };
         })();
     </script>
 
@@ -57,10 +81,7 @@
     </div>
 </header>
 <script>
-    document.getElementById('theme-toggle-btn').addEventListener('click', () => {
-        const dark = document.documentElement.classList.toggle('dark');
-        try { localStorage.setItem('spendly-theme', dark ? 'dark' : 'light'); } catch (e) {}
-    });
+    document.getElementById('theme-toggle-btn').addEventListener('click', spendlyTheme.toggle);
 </script>
 {{end}}
 
@@ -153,7 +174,7 @@
                 <!-- Theme Toggle Button (on phones: in the account menu) -->
                 <button type="button" id="theme-toggle-btn"
                     class="w-9 h-9 text-white bg-white/10 hover:bg-white/20 rounded-xl transition-colors hidden sm:flex items-center justify-center cursor-pointer"
-                    title="Toggle theme (Light / Dark)">
+                    title="Switch between light and dark">
                     <span id="theme-icon-container">
                         <!-- Sun Icon (Dark Mode active) -->
                         <svg id="theme-icon-sun" class="hidden dark:block text-amber-400" xmlns="http://www.w3.org/2000/svg"
@@ -255,7 +276,7 @@
                                 </svg>
                                 <span>Install app</span>
                             </button>
-                            <button type="button" id="btn-toggle-theme-dropdown"
+                            <button type="button" id="btn-toggle-theme-dropdown" title="Light, dark, or the same as your device"
                                 class="w-full text-left px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-between transition-colors cursor-pointer">
                                 <span class="flex items-center gap-2.5">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
@@ -266,7 +287,7 @@
                                     <span>Theme</span>
                                 </span>
                                 <span id="theme-label-dropdown"
-                                    class="text-xs font-bold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">Light</span>
+                                    class="text-xs font-bold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">System</span>
                             </button>
                         </div>
                         <div class="py-1">

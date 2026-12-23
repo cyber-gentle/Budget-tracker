@@ -2285,49 +2285,15 @@
         }
 
         // ─── Theme Management ────────────────────────────────────────────────────
-        const themeToggleBtn = document.getElementById('theme-toggle-btn');
-        const themeToggleDropdownBtn = document.getElementById('btn-toggle-theme-dropdown');
-        const themeIconSun = document.getElementById('theme-icon-sun');
-        const themeIconMoon = document.getElementById('theme-icon-moon');
-        const themeToggleText = document.getElementById('theme-toggle-text');
         const themeLabelDropdown = document.getElementById('theme-label-dropdown');
-
-        function updateThemeUI(isDark) {
-            if (isDark) {
-                document.documentElement.classList.add('dark');
-                if (themeIconSun) themeIconSun.classList.remove('hidden');
-                if (themeIconMoon) themeIconMoon.classList.add('hidden');
-                if (themeToggleText) themeToggleText.textContent = 'Dark';
-                if (themeLabelDropdown) themeLabelDropdown.textContent = 'Dark';
-            } else {
-                document.documentElement.classList.remove('dark');
-                if (themeIconSun) themeIconSun.classList.add('hidden');
-                if (themeIconMoon) themeIconMoon.classList.remove('hidden');
-                if (themeToggleText) themeToggleText.textContent = 'Light';
-                if (themeLabelDropdown) themeLabelDropdown.textContent = 'Light';
-            }
-        }
-
-        function toggleTheme() {
-            const currentDark = document.documentElement.classList.contains('dark');
-            const newDark = !currentDark;
-            localStorage.setItem('spendly-theme', newDark ? 'dark' : 'light');
-            localStorage.setItem('spendly_theme', newDark ? 'dark' : 'light');
-            updateThemeUI(newDark);
-        }
-
-        if (themeToggleBtn) {
-            themeToggleBtn.addEventListener('click', toggleTheme);
-        }
-        if (themeToggleDropdownBtn) {
-            themeToggleDropdownBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                toggleTheme();
-            });
-        }
-
-        // Initialize Theme UI on page load
-        updateThemeUI(document.documentElement.classList.contains('dark'));
+        const showThemeChoice = () => { if (themeLabelDropdown) themeLabelDropdown.textContent = spendlyTheme.label(); };
+        document.getElementById('theme-toggle-btn')?.addEventListener('click', spendlyTheme.toggle);
+        document.getElementById('btn-toggle-theme-dropdown')?.addEventListener('click', (e) => {
+            e.stopPropagation(); // keep the menu open to show the new choice
+            spendlyTheme.next();
+        });
+        window.addEventListener('spendly:theme', showThemeChoice);
+        showThemeChoice();
 
         // ─── Profile Management ──────────────────────────────────────────────────
         const btnUserMenu = document.getElementById('btn-user-menu');
