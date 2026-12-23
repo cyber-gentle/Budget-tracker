@@ -112,11 +112,18 @@ func (p geminiProvider) Run(system string, history []assistantMessage, tools []t
 		timeout, retries = 20*time.Second, 0
 	}
 
+	// Thinking counts towards the output limit. Left alone, Helium thinks at its
+	// "high" level, too slow for a chat. Gemini 2 models reject the setting.
+	config := map[string]any{"maxOutputTokens": 16384}
+	if !strings.HasPrefix(p.model, "gemini-2") {
+		config["thinkingConfig"] = map[string]any{"thinkingLevel": "LOW"}
+	}
+
 	for round := 0; round < assistantMaxToolRounds; round++ {
 		payload := map[string]any{
 			"systemInstruction": map[string]any{"parts": []map[string]string{{"text": system}}},
 			"contents":          contents,
-			"generationConfig":  map[string]any{"maxOutputTokens": 4096},
+			"generationConfig":  config,
 		}
 		if len(decls) > 0 {
 			payload["tools"] = []map[string]any{{"functionDeclarations": decls}}

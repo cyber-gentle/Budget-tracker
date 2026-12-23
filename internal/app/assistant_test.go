@@ -136,6 +136,9 @@ func TestAssistantUsesAppFiguresAndEchoesThoughtSignatures(t *testing.T) {
 	if !strings.Contains(f.paths[0], "/models/"+defaultGeminiModel+":generateContent") || f.headers[0].Get("x-goog-api-key") != "test-gemini-key" {
 		t.Fatalf("wrong endpoint or auth: %s", f.paths[0])
 	}
+	if !strings.Contains(f.requests[0], `"thinkingConfig":{"thinkingLevel":"LOW"}`) {
+		t.Fatal("thinking left at the slow default")
+	}
 	second := f.requests[1]
 	if !strings.Contains(second, `"thoughtSignature":"sig-abc"`) {
 		t.Fatal("model turn (with thought signature) was not echoed back unchanged")

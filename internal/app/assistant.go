@@ -26,10 +26,8 @@ const (
 	assistantMaxHistory   = 12
 	assistantMaxMsgChars  = 1500
 	assistantMaxBodyBytes = 64 << 10
-	// Flash-Lite barely "thinks" before answering; 3.8 Flash left people waiting
-	// over 30 seconds.
-	defaultGeminiModel = "gemini-3.5-flash-lite"
-	otherGeminiModel   = "gemini-3.8-flash" // only tried by the connection test
+	defaultGeminiModel    = "gemini-helium"
+	otherGeminiModel      = "gemini-3.5-flash-lite" // only tried by the connection test
 )
 
 type assistantMessage struct {
