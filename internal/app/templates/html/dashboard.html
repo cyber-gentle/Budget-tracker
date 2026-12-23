@@ -51,7 +51,7 @@
         <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-20 lg:pt-8 lg:flex lg:items-end lg:justify-between lg:gap-8">
             <div>
                 <h1 id="greeting-text" class="font-heading text-base sm:text-lg font-semibold text-emerald-50"
-                    data-firstname="{{if .FirstName}}{{.FirstName}}{{else}}{{.Username}}{{end}}">Hello, {{if .FirstName}}{{.FirstName}}{{else}}{{.Username}}{{end}}</h1>
+                    data-firstname="{{if .FirstName}}{{.FirstName}}{{else}}{{.Username}}{{end}}">{{.Greeting}}, {{if .FirstName}}{{.FirstName}}{{else}}{{.Username}}{{end}}</h1>
                 <div class="flex items-center gap-2 mt-4 text-sm text-emerald-100">
                     <span>Total balance</span>
                     <button type="button" id="btn-toggle-balance" class="tap-target p-1 rounded-lg hover:bg-white/10 transition-colors cursor-pointer" title="Hide balance" aria-label="Hide balance">
@@ -134,9 +134,9 @@
                     <a href="/transactions" class="tap-target text-sm font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">See all</a>
                 </div>
                 <div id="recent-list" class="divide-y divide-slate-100 dark:divide-slate-800">
-                    <div class="py-3"><div class="skeleton h-9"></div></div>
-                    <div class="py-3"><div class="skeleton h-9"></div></div>
-                    <div class="py-3"><div class="skeleton h-9"></div></div>
+                    <div class="py-3"><div class="skeleton h-10"></div></div>
+                    <div class="py-3"><div class="skeleton h-10"></div></div>
+                    <div class="py-3"><div class="skeleton h-10"></div></div>
                 </div>
             </section>
 
@@ -173,7 +173,7 @@
                             <div>
                                 <label
                                     class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">Date</label>
-                                <input type="date" id="date-input" name="date"
+                                <input type="date" id="date-input" name="date" value="{{.Today}}"
                                     class="w-full px-2.5 py-1.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none focus:border-slate-900 dark:focus:border-slate-500 transition-all">
                             </div>
                         </div>
@@ -271,8 +271,8 @@
                     </div>
                 </div>
                 <div id="account-rows" class="divide-y divide-slate-100 dark:divide-slate-800">
-                    <div class="py-3"><div class="skeleton h-9"></div></div>
-                    <div class="py-3"><div class="skeleton h-9"></div></div>
+                    <div class="py-3"><div class="skeleton h-10"></div></div>
+                    <div class="py-3"><div class="skeleton h-10"></div></div>
                 </div>
             </section>
 

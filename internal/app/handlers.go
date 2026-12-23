@@ -438,16 +438,12 @@ func (app *App) HandleDashboard(w http.ResponseWriter, r *http.Request) {
 	}
 
 	curr := app.DB.GetCurrency(username)
-	income, expenses, balance, _ := app.DB.CalculateTotals(username)
-
-	savingsRate := 0
-	if income > 0 {
-		rate := int(((income - expenses) / income) * 100)
-		if rate < 0 {
-			rate = 0
-		}
-		savingsRate = rate
-	}
+	_, _, balance, _ := app.DB.CalculateTotals(username)
+	// The same figures the page refreshes from HandleAnalytics, so nothing changes
+	// under the reader once it has loaded.
+	now := app.DB.now(username)
+	txs, _ := app.DB.GetTransactions(username)
+	income, expenses, savingsRate := monthTotals(withoutTransfers(txs), now)
 
 	prof, _ := app.DB.GetProfile(username)
 	fullName := ""
@@ -463,33 +459,63 @@ func (app *App) HandleDashboard(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	dateGreeting := app.DB.now(username).Format("Monday, Jan 2")
 
 	data := struct {
-		Username     string
-		FirstName    string
-		DateGreeting string
-		FullName     string
-		Email        string
-		Currency     string
-		IncomeFmt    string
-		ExpensesFmt  string
-		BalanceFmt   string
-		SavingsRate  int
+		Username    string
+		FirstName   string
+		Greeting    string
+		Today       string
+		FullName    string
+		Email       string
+		Currency    string
+		IncomeFmt   string
+		ExpensesFmt string
+		BalanceFmt  string
+		SavingsRate int
 	}{
-		Username:     username,
-		FirstName:    firstName,
-		DateGreeting: dateGreeting,
-		FullName:     fullName,
-		Email:        email,
-		Currency:     curr,
-		IncomeFmt:    formatMoney(income, curr),
-		ExpensesFmt:  formatMoney(expenses, curr),
-		BalanceFmt:   formatMoney(balance, curr),
-		SavingsRate:  savingsRate,
+		Username:    username,
+		FirstName:   firstName,
+		Greeting:    greetingWord(now),
+		Today:       now.Format("2006-01-02"),
+		FullName:    fullName,
+		Email:       email,
+		Currency:    curr,
+		IncomeFmt:   formatMoney(income, curr),
+		ExpensesFmt: formatMoney(expenses, curr),
+		BalanceFmt:  formatMoney(balance, curr),
+		SavingsRate: savingsRate,
 	}
 
 	app.renderTemplate(w, "dashboard.html", data)
+}
+
+// monthTotals adds up money in and out for now's month, and the share kept in percent.
+func monthTotals(txs []Transaction, now time.Time) (income, expense float64, savingsRate int) {
+	for _, t := range txs {
+		if t.Date.Year() != now.Year() || t.Date.Month() != now.Month() {
+			continue
+		}
+		if t.Type == "income" {
+			income += t.Amount
+		} else {
+			expense += t.Amount
+		}
+	}
+	if income > expense {
+		savingsRate = int((income - expense) / income * 100)
+	}
+	return income, expense, savingsRate
+}
+
+// greetingWord matches the wording dashboard.html uses.
+func greetingWord(now time.Time) string {
+	switch h := now.Hour(); {
+	case h >= 4 && h < 12:
+		return "Good morning"
+	case h >= 12 && h < 17:
+		return "Good afternoon"
+	}
+	return "Good evening"
 }
 
 func (app *App) HandleTransactionsPage(w http.ResponseWriter, r *http.Request) {
@@ -921,25 +947,7 @@ func (app *App) HandleAnalytics(w http.ResponseWriter, r *http.Request) {
 	txs, _ := app.DB.GetTransactions(username)
 	txs = withoutTransfers(txs)
 	now := app.DB.now(username)
-	var thisMonthIncome, thisMonthExpense float64
-	for _, t := range txs {
-		if t.Date.Year() == now.Year() && t.Date.Month() == now.Month() {
-			if t.Type == "income" {
-				thisMonthIncome += t.Amount
-			} else {
-				thisMonthExpense += t.Amount
-			}
-		}
-	}
-
-	savingsRate := 0
-	if thisMonthIncome > 0 {
-		rate := int(((thisMonthIncome - thisMonthExpense) / thisMonthIncome) * 100)
-		if rate < 0 {
-			rate = 0
-		}
-		savingsRate = rate
-	}
+	thisMonthIncome, thisMonthExpense, savingsRate := monthTotals(txs, now)
 
 	timeframe := strings.TrimSpace(r.URL.Query().Get("timeframe"))
 	if timeframe == "" {

@@ -112,3 +112,29 @@ func TestDailyAverageCountsOnlyDaysSoFar(t *testing.T) {
 		t.Fatalf("January: average %v, want 100", rep.KPIs.DailyAvgSpend)
 	}
 }
+
+// The homepage used to open with all-time totals under "This month" until its
+// script corrected them.
+func TestDashboardOpensWithThisMonth(t *testing.T) {
+	app := receiptTestApp(t)
+	now := time.Now()
+	for _, x := range []struct {
+		amount float64
+		kind   string
+		date   time.Time
+	}{{5000, "income", now}, {1000, "expense", now}, {77000, "income", now.AddDate(0, 0, -40)}, {66000, "expense", now.AddDate(0, 0, -40)}} {
+		if err := app.DB.AddTransaction("alice", x.amount, "other", "x", x.kind, x.date); err != nil {
+			t.Fatal(err)
+		}
+	}
+	page := receiptRequest(app, "GET", "/dashboard", "alice", "", nil).Body.String()
+	curr := app.DB.GetCurrency("alice")
+	for _, want := range []string{`data-raw-income="` + formatMoney(5000, curr) + `"`, `data-raw-expense="` + formatMoney(1000, curr) + `"`, ">80%</p>", `value="` + now.Format("2006-01-02") + `"`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("dashboard is missing %s", want)
+		}
+	}
+	if strings.Contains(page, ">Hello, ") {
+		t.Error("dashboard still opens with a placeholder greeting")
+	}
+}
