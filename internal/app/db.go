@@ -2967,17 +2967,27 @@ var defaultCategoryPresets = []struct {
 func (s *DBStore) EnsureDefaultCategories(username string) error {
 	var count int
 	err := s.db.QueryRow("SELECT COUNT(1) FROM categories WHERE username = ?", username).Scan(&count)
-	if err == nil && count > 0 {
-		return nil
+	if err != nil || count > 0 {
+		return err
 	}
 
-	for _, d := range defaultCategoryPresets {
-		_, _ = s.db.Exec(
-			"INSERT INTO categories (username, name, slug, type, color, emoji, is_default, created_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?)",
-			username, d.Name, d.Slug, d.Type, d.Color, d.Emoji, s.now(username),
-		)
+	// One statement, so that two first page loads at the same moment cannot
+	// both find no categories and each add the full set.
+	now := s.now(username)
+	var values []string
+	var args []any
+	for i, d := range defaultCategoryPresets {
+		values = append(values, "SELECT ? AS ord, ? AS name, ? AS slug, ? AS type, ? AS color, ? AS emoji")
+		args = append(args, i, d.Name, d.Slug, d.Type, d.Color, d.Emoji)
 	}
-	return nil
+	args = append([]any{username, now}, append(args, username)...)
+	_, err = s.db.Exec(`
+		INSERT INTO categories (username, name, slug, type, color, emoji, is_default, created_at)
+		SELECT ?, d.name, d.slug, d.type, d.color, d.emoji, 1, ?
+		FROM (`+strings.Join(values, " UNION ALL ")+`) AS d
+		WHERE NOT EXISTS (SELECT 1 FROM categories WHERE username = ?)
+		ORDER BY d.ord`, args...)
+	return err
 }
 
 func (s *DBStore) GetCategories(username string) ([]Category, error) {
