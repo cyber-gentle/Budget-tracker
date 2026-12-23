@@ -1,10 +1,75 @@
 package app
 
 import (
+	"encoding/json"
 	"math"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
 	"testing"
 	"time"
 )
+
+func TestWallClockKeepsTheUsersDay(t *testing.T) {
+	lagos, err := time.LoadLocation("Africa/Lagos")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := wallClock(time.Date(2026, 12, 23, 23, 30, 0, 0, time.UTC), lagos)
+	if want := time.Date(2026, 12, 24, 0, 30, 0, 0, time.Local); !got.Equal(want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+}
+
+// The two zones are 26 hours apart, so whatever time this runs, they are on
+// different days and at least one differs from the server.
+func TestNewRecordsUseTheUsersDay(t *testing.T) {
+	app := receiptTestApp(t)
+	for user, zone := range map[string]string{"alice": "Pacific/Kiritimati", "bob": "Etc/GMT+12"} {
+		loc, err := time.LoadLocation(zone)
+		if err != nil {
+			t.Fatal(err)
+		}
+		send := func(method, path string, form url.Values) *httptest.ResponseRecorder {
+			r := httptest.NewRequest(method, path, strings.NewReader(form.Encode()))
+			r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			r.AddCookie(&http.Cookie{Name: "session", Value: user + "-token"})
+			r.AddCookie(&http.Cookie{Name: zoneCookie, Value: url.QueryEscape(zone)})
+			w := httptest.NewRecorder()
+			app.ServeHTTP(w, r)
+			if w.Code != http.StatusOK {
+				t.Fatalf("%s %s: %d %s", method, path, w.Code, w.Body)
+			}
+			return w
+		}
+		before := time.Now().In(loc).Format("2006-01-02")
+		send("POST", "/api/transactions", url.Values{"amount": {"500"}, "category": {"food"}, "type": {"expense"}})
+		var rep FinancialReport
+		if err := json.Unmarshal(send("GET", "/api/reports?timeframe=30d", nil).Body.Bytes(), &rep); err != nil {
+			t.Fatal(err)
+		}
+		after := time.Now().In(loc).Format("2006-01-02")
+		if len(rep.Transactions) != 1 {
+			t.Fatalf("%s: report has %d transactions, want 1", zone, len(rep.Transactions))
+		}
+		if day := rep.Transactions[0].Date.Format("2006-01-02"); day != before && day != after {
+			t.Fatalf("%s: saved on %s, but it is %s there", zone, day, after)
+		}
+	}
+}
+
+func TestBadZoneIsIgnored(t *testing.T) {
+	store := testStore(t)
+	for _, bad := range []string{"", "Local", "../../etc/passwd", "Nowhere/Land", "%zz", strings.Repeat("a", 100)} {
+		r := httptest.NewRequest("GET", "/", nil)
+		r.AddCookie(&http.Cookie{Name: zoneCookie, Value: bad})
+		store.rememberZone("ada", r)
+		if _, ok := store.zones.Load("ada"); ok {
+			t.Fatalf("accepted zone %q", bad)
+		}
+	}
+}
 
 func TestDailyAverageCountsOnlyDaysSoFar(t *testing.T) {
 	store := testStore(t)

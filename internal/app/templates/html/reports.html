@@ -413,7 +413,7 @@
 
         function fmtDate(iso) {
             if (!iso) return '';
-            const d = new Date(iso);
+            const d = parseDay(iso);
             return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
         }
 
@@ -516,10 +516,10 @@
                 const now = new Date();
                 const past = new Date(Date.now() - 30*86400000);
                 if (!document.getElementById('custom-end-date').value) {
-                    document.getElementById('custom-end-date').value = now.toISOString().split('T')[0];
+                    document.getElementById('custom-end-date').value = dayISO(now);
                 }
                 if (!document.getElementById('custom-start-date').value) {
-                    document.getElementById('custom-start-date').value = past.toISOString().split('T')[0];
+                    document.getElementById('custom-start-date').value = dayISO(past);
                 }
             } else {
                 customContainer.classList.add('hidden');

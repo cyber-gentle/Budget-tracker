@@ -544,7 +544,7 @@ func (app *App) normalizeAssistantAction(username string, a *AssistantAction) (*
 		if out.Note == "" {
 			out.Note = "Assistant entry"
 		}
-		out.Date = dayOrDefault(a.Date, time.Now()).Format("2006-01-02")
+		out.Date = dayOrDefault(a.Date, app.DB.now(username)).Format("2006-01-02")
 		accounts, _ := app.DB.GetAccounts(username)
 		accountName := ""
 		for _, acc := range accounts {
@@ -706,7 +706,7 @@ func truncateRunes(s string, n int) string {
 
 // executeAssistantAction performs an already-normalized action.
 func (app *App) executeAssistantAction(username string, a *AssistantAction) error {
-	now := time.Now()
+	now := app.DB.now(username)
 	atNow := func(day string) time.Time {
 		d := dayOrDefault(day, now)
 		return time.Date(d.Year(), d.Month(), d.Day(), now.Hour(), now.Minute(), now.Second(), 0, time.Local)

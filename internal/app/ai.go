@@ -42,9 +42,8 @@ const (
 
 // ─── Local Smart NLP Rule & Heuristic Parser ───────────────────────────────
 
-func parseWithLocalNLP(text string, accounts []Account) ParsedAITransaction {
+func parseWithLocalNLP(text string, accounts []Account, now time.Time) ParsedAITransaction {
 	rawLower := strings.ToLower(text)
-	now := time.Now()
 	todayStr := now.Format("2006-01-02")
 
 	// 1. Check for Bank Alert / SMS Format

@@ -425,7 +425,7 @@
         const today = new Date();
         const tomorrow = new Date(today);
         tomorrow.setDate(tomorrow.getDate() + 1);
-        const tomorrowStr = tomorrow.toLocaleDateString('en-CA');
+        const tomorrowStr = dayISO(tomorrow);
         const nextPayInput = document.getElementById('inc-next-date');
         if (nextPayInput) nextPayInput.value = tomorrowStr;
         const plannedDateInput = document.getElementById('input-planned-date');

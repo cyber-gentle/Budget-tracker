@@ -1,6 +1,9 @@
 package app
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 func TestCurrencyAmountParsing(t *testing.T) {
 	for _, tc := range []struct {
@@ -12,7 +15,7 @@ func TestCurrencyAmountParsing(t *testing.T) {
 		{"Paid €12,345.67", 12345.67}, {"Paid £250", 250}, {"Paid 15k", 15000},
 	} {
 		t.Run(tc.text, func(t *testing.T) {
-			if got := parseWithLocalNLP(tc.text, nil).Amount; got != tc.amount {
+			if got := parseWithLocalNLP(tc.text, nil, time.Now()).Amount; got != tc.amount {
 				t.Fatalf("amount = %v, want %v", got, tc.amount)
 			}
 		})

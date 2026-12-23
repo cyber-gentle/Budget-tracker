@@ -13,6 +13,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	_ "github.com/tursodatabase/libsql-client-go/libsql"
@@ -21,7 +22,8 @@ import (
 
 // DBStore wraps the SQL connection to Turso / SQLite.
 type DBStore struct {
-	db *sql.DB
+	db    *sql.DB
+	zones sync.Map // username -> *time.Location, see clock.go
 }
 
 // resolveDatabase maps the configured database source onto a driver name and
@@ -765,7 +767,7 @@ func (s *DBStore) AddTransactionFull(username string, amount float64, category, 
 		return err
 	}
 
-	txDate := time.Now()
+	txDate := s.now(username)
 	if len(optDate) > 0 && !optDate[0].IsZero() {
 		txDate = optDate[0]
 	}
@@ -795,7 +797,7 @@ func (s *DBStore) AddTransactionWithReceipt(username string, amount float64, cat
 		return 0, err
 	}
 
-	txDate := time.Now()
+	txDate := s.now(username)
 	if len(optDate) > 0 && !optDate[0].IsZero() {
 		txDate = optDate[0]
 	}
@@ -1056,7 +1058,7 @@ func (s *DBStore) GetTrendsByTimeFrame(username, timeframe, startDateStr, endDat
 	if err != nil {
 		return nil, err
 	}
-	return CalculateTrends(withoutTransfers(txs), timeframe, startDateStr, endDateStr), nil
+	return calculateTrendsAt(s.now(username), withoutTransfers(txs), timeframe, startDateStr, endDateStr), nil
 }
 
 func (s *DBStore) GetMonthlyTrends(username string, monthsBack int) ([]MonthlySummary, error) {
@@ -1072,7 +1074,7 @@ func (s *DBStore) CategoryBreakdown(username string, allTime bool) (map[string]f
 		return nil, err
 	}
 
-	now := time.Now()
+	now := s.now(username)
 	res := make(map[string]float64)
 	for _, t := range txs {
 		if t.Type != "expense" || t.IsTransfer {
@@ -1168,7 +1170,7 @@ func (s *DBStore) GetDetailedFinancialReport(username, timeframe, startDateStr, 
 		return nil, err
 	}
 
-	now := time.Now()
+	now := s.now(username)
 	var start, end time.Time
 	timeframeLabel := "This Month"
 
@@ -1246,7 +1248,7 @@ func (s *DBStore) GetDetailedFinancialReport(username, timeframe, startDateStr, 
 			start = time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())
 		}
 		if end.IsZero() {
-			end = time.Now()
+			end = s.now(username)
 		}
 		if start.After(end) {
 			start, end = end, start
@@ -1686,7 +1688,7 @@ func (s *DBStore) CreateDebt(username, personName, debtType string, amount float
 		debtType = "owing_me"
 	}
 
-	createdAt := time.Now()
+	createdAt := s.now(username)
 	res, err := s.db.Exec(
 		"INSERT INTO debts (username, person_name, amount, amount_paid, type, due_date, note, status, created_at) VALUES (?, ?, ?, 0, ?, ?, ?, 'unpaid', ?)",
 		username, personName, amount, debtType, dueDate, note, createdAt,
@@ -1914,7 +1916,7 @@ func (s *DBStore) RecordDebtPayment(id int, username string, paymentAmount float
 	// Automatically record transaction into main ledger if requested
 	if logTransaction {
 		if paymentDate.IsZero() {
-			paymentDate = time.Now()
+			paymentDate = s.now(username)
 		}
 
 		var txnType, category, txNote string
@@ -1983,7 +1985,7 @@ func (s *DBStore) GetSubscriptions(username string) ([]Subscription, error) {
 	defer rows.Close()
 
 	var subs []Subscription
-	now := time.Now()
+	now := s.now(username)
 	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
 
 	for rows.Next() {
@@ -2038,12 +2040,12 @@ func (s *DBStore) AddSubscription(username, name string, amount float64, categor
 		billingCycle = "monthly"
 	}
 	if nextDueDate.IsZero() {
-		nextDueDate = time.Now()
+		nextDueDate = s.now(username)
 	}
 
 	res, err := s.db.Exec(
 		"INSERT INTO subscriptions (username, name, amount, category, billing_cycle, next_due_date, status, created_at) VALUES (?, ?, ?, ?, ?, ?, 'active', ?)",
-		username, name, amount, category, billingCycle, nextDueDate, time.Now(),
+		username, name, amount, category, billingCycle, nextDueDate, s.now(username),
 	)
 	if err != nil {
 		return nil, err
@@ -2060,10 +2062,10 @@ func (s *DBStore) AddSubscription(username, name string, amount float64, categor
 		NextDueDate:  nextDueDate,
 		DueDateFmt:   nextDueDate.Format("2006-01-02"),
 		Status:       "active",
-		CreatedAt:    time.Now(),
+		CreatedAt:    s.now(username),
 	}
 
-	now := time.Now()
+	now := s.now(username)
 	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
 	dueDay := time.Date(nextDueDate.Year(), nextDueDate.Month(), nextDueDate.Day(), 0, 0, 0, 0, nextDueDate.Location())
 	sub.DaysUntil = int(dueDay.Sub(today).Hours() / 24)
@@ -2155,7 +2157,7 @@ func (s *DBStore) PaySubscription(id int, username string) (*Subscription, error
 	txNote := fmt.Sprintf("%s (%s bill)", sub.Name, sub.BillingCycle)
 	_, err = tx.Exec(
 		"INSERT INTO transactions (username, amount, category, note, date, type) VALUES (?, ?, ?, ?, ?, 'expense')",
-		username, sub.Amount, sub.Category, txNote, time.Now(),
+		username, sub.Amount, sub.Category, txNote, s.now(username),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("failed to log payment transaction: %w", err)
@@ -2172,7 +2174,7 @@ func (s *DBStore) PaySubscription(id int, username string) (*Subscription, error
 		next = next.AddDate(0, 1, 0)
 	}
 
-	now := time.Now()
+	now := s.now(username)
 	for next.Before(now) {
 		switch strings.ToLower(sub.BillingCycle) {
 		case "weekly":
@@ -2302,7 +2304,7 @@ func (s *DBStore) GetGoals(username string) ([]Goal, GoalSummary, error) {
 
 	var goals []Goal
 	var summary GoalSummary
-	now := time.Now()
+	now := s.now(username)
 	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
 
 	for rows.Next() {
@@ -2453,7 +2455,7 @@ func (s *DBStore) CreateGoal(username, name string, targetAmount float64, target
 
 	res, err := s.db.Exec(
 		"INSERT INTO goals (username, name, target_amount, saved_amount, category, target_date, color, emoji, status, created_at) VALUES (?, ?, ?, 0, ?, ?, ?, ?, 'in_progress', ?)",
-		username, name, targetAmount, category, targetDate, color, emoji, time.Now(),
+		username, name, targetAmount, category, targetDate, color, emoji, s.now(username),
 	)
 	if err != nil {
 		return nil, err
@@ -2473,7 +2475,7 @@ func (s *DBStore) CreateGoal(username, name string, targetAmount float64, target
 		Color:        color,
 		Emoji:        emoji,
 		Status:       "in_progress",
-		CreatedAt:    time.Now(),
+		CreatedAt:    s.now(username),
 	}
 	if targetDate != nil {
 		g.TargetDateFmt = targetDate.Format("2006-01-02")
@@ -2552,7 +2554,7 @@ func (s *DBStore) DeleteGoal(id int, username string) (returned float64, deleted
 	for _, r := range refunds {
 		if _, err := tx.Exec(
 			"INSERT INTO transactions (username, amount, category, note, date, type, account_id, is_transfer, goal_id) VALUES (?, ?, 'savings', ?, ?, 'income', ?, 1, ?)",
-			username, r.amount, fmt.Sprintf("Returned from deleted goal [%s]", name), time.Now(), r.accountID, id,
+			username, r.amount, fmt.Sprintf("Returned from deleted goal [%s]", name), s.now(username), r.accountID, id,
 		); err != nil {
 			return 0, false, err
 		}
@@ -2747,7 +2749,7 @@ func (s *DBStore) DepositToGoal(id int, username string, amount float64, note st
 	}
 	_, err = tx.Exec(
 		"INSERT INTO goal_contributions (goal_id, username, amount, type, note, created_at) VALUES (?, ?, ?, 'deposit', ?, ?)",
-		id, username, amount, note, time.Now(),
+		id, username, amount, note, s.now(username),
 	)
 
 	if err != nil {
@@ -2759,7 +2761,7 @@ func (s *DBStore) DepositToGoal(id int, username string, amount float64, note st
 		txNote := fmt.Sprintf("Deposit to Goal [%s]: %s", g.Name, note)
 		_, err = tx.Exec(
 			"INSERT INTO transactions (username, amount, category, note, date, type, is_transfer, goal_id) VALUES (?, ?, 'savings', ?, ?, 'expense', 1, ?)",
-			username, amount, txNote, time.Now(), id,
+			username, amount, txNote, s.now(username), id,
 		)
 		if err != nil {
 			return nil, err
@@ -2851,7 +2853,7 @@ func (s *DBStore) WithdrawFromGoal(id int, username string, amount float64, note
 	}
 	_, err = tx.Exec(
 		"INSERT INTO goal_contributions (goal_id, username, amount, type, note, created_at) VALUES (?, ?, ?, 'withdrawal', ?, ?)",
-		id, username, amount, note, time.Now(),
+		id, username, amount, note, s.now(username),
 	)
 
 	if err != nil {
@@ -2863,7 +2865,7 @@ func (s *DBStore) WithdrawFromGoal(id int, username string, amount float64, note
 		txNote := fmt.Sprintf("Withdrawal from Goal [%s]: %s", g.Name, note)
 		_, err = tx.Exec(
 			"INSERT INTO transactions (username, amount, category, note, date, type, is_transfer, goal_id) VALUES (?, ?, 'savings', ?, ?, 'income', 1, ?)",
-			username, amount, txNote, time.Now(), id,
+			username, amount, txNote, s.now(username), id,
 		)
 		if err != nil {
 			return nil, err
@@ -2956,7 +2958,7 @@ func (s *DBStore) EnsureDefaultCategories(username string) error {
 	for _, d := range defaultCategoryPresets {
 		_, _ = s.db.Exec(
 			"INSERT INTO categories (username, name, slug, type, color, emoji, is_default, created_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?)",
-			username, d.Name, d.Slug, d.Type, d.Color, d.Emoji, time.Now(),
+			username, d.Name, d.Slug, d.Type, d.Color, d.Emoji, s.now(username),
 		)
 	}
 	return nil
@@ -3042,7 +3044,7 @@ func (s *DBStore) CreateCategory(username, name, catType, emoji, color string) (
 		return nil, fmt.Errorf("a category with this name already exists")
 	}
 
-	now := time.Now()
+	now := s.now(username)
 	res, err := s.db.Exec(
 		"INSERT INTO categories (username, name, slug, type, color, emoji, is_default, created_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?)",
 		username, name, slug, catType, color, emoji, now,
@@ -3194,7 +3196,7 @@ func (s *DBStore) ensureDefaultAccounts(username string) error {
 		) AS d
 		WHERE NOT EXISTS (SELECT 1 FROM accounts WHERE username = ?)
 		ORDER BY d.ord`,
-		username, curr, time.Now(), username,
+		username, curr, s.now(username), username,
 	)
 	return err
 }
@@ -3394,7 +3396,7 @@ func (s *DBStore) CreateAccount(username, name, accType, currency, color, icon s
 		}
 	}
 
-	now := time.Now()
+	now := s.now(username)
 	isDefInt := 0
 	if isDefault {
 		isDefInt = 1
@@ -3613,11 +3615,11 @@ func (s *DBStore) CreateAccountTransfer(username string, fromID, toID int, amoun
 		return nil, fmt.Errorf("destination account not found")
 	}
 
-	txDate := time.Now()
+	txDate := s.now(username)
 	if len(optDate) > 0 && !optDate[0].IsZero() {
 		txDate = optDate[0]
 	}
-	now := time.Now()
+	now := s.now(username)
 
 	res, err := s.db.Exec(
 		"INSERT INTO account_transfers (username, from_account_id, to_account_id, amount, note, date, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -3780,7 +3782,7 @@ func (s *DBStore) GetSmartBudgetReport(username string) (*SmartBudgetReport, err
 		currency = "₦"
 	}
 
-	now := time.Now()
+	now := s.now(username)
 	firstOfNextMonth := time.Date(now.Year(), now.Month()+1, 1, 0, 0, 0, 0, now.Location())
 	lastOfThisMonth := firstOfNextMonth.Add(-time.Nanosecond)
 	daysInMonth := lastOfThisMonth.Day()
@@ -4420,7 +4422,7 @@ func (s *DBStore) CreateSplitExpense(
 		category = "General"
 	}
 	if date.IsZero() {
-		date = time.Now()
+		date = s.now(username)
 	}
 
 	payerIsUserInt := 0
@@ -4428,7 +4430,7 @@ func (s *DBStore) CreateSplitExpense(
 		payerIsUserInt = 1
 	}
 
-	createdAt := time.Now()
+	createdAt := s.now(username)
 	res, err := tx.Exec(
 		"INSERT INTO splits (username, title, total_amount, payer_name, payer_is_user, category, date, split_type, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
 		username, title, totalAmount, payerName, payerIsUserInt, category, date, splitType, note, createdAt,
@@ -4910,7 +4912,7 @@ func (s *DBStore) SettleContactDebts(username, contactName, mode string, account
 	}
 
 	if logTx && math.Abs(net) > 0.005 {
-		now := time.Now()
+		now := s.now(username)
 		if net > 0 {
 			if _, err := tx.Exec(
 				"INSERT INTO transactions (username, amount, category, note, date, type, tags, account_id, is_transfer) VALUES (?, ?, 'Debt Repayment', ?, ?, 'income', 'settlement', ?, 1)",
@@ -5023,7 +5025,7 @@ func (s *DBStore) AddCustomAssetLiability(username string, item CustomAssetLiabi
 		item.Amount = math.Abs(item.Amount)
 	}
 
-	now := time.Now()
+	now := s.now(username)
 	res, err := s.db.Exec(
 		"INSERT INTO custom_assets_liabilities (username, name, type, category, amount, institution, notes, updated_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
 		username, item.Name, item.Type, item.Category, item.Amount, strings.TrimSpace(item.Institution), strings.TrimSpace(item.Notes), now, now,
@@ -5063,7 +5065,7 @@ func (s *DBStore) UpdateCustomAssetLiability(username string, id int, item Custo
 		item.Amount = math.Abs(item.Amount)
 	}
 
-	now := time.Now()
+	now := s.now(username)
 	res, err := s.db.Exec(
 		"UPDATE custom_assets_liabilities SET name = ?, type = ?, category = ?, amount = ?, institution = ?, notes = ?, updated_at = ? WHERE id = ? AND username = ?",
 		item.Name, item.Type, item.Category, item.Amount, strings.TrimSpace(item.Institution), strings.TrimSpace(item.Notes), now, id, username,
@@ -5122,19 +5124,19 @@ func (s *DBStore) GetCustomAssetLiabilities(username string) ([]CustomAssetLiabi
 }
 
 func (s *DBStore) RecordNetWorthSnapshot(username string, totalAssets, totalLiabilities, netWorth float64) error {
-	today := time.Now().Format("2006-01-02")
+	today := s.now(username).Format("2006-01-02")
 	var existingID int
 	err := s.db.QueryRow("SELECT id FROM net_worth_snapshots WHERE username = ? AND date = ?", username, today).Scan(&existingID)
 	if err == nil && existingID > 0 {
 		_, err = s.db.Exec(
 			"UPDATE net_worth_snapshots SET total_assets = ?, total_liabilities = ?, net_worth = ?, created_at = ? WHERE id = ?",
-			totalAssets, totalLiabilities, netWorth, time.Now(), existingID,
+			totalAssets, totalLiabilities, netWorth, s.now(username), existingID,
 		)
 		return err
 	}
 	_, err = s.db.Exec(
 		"INSERT INTO net_worth_snapshots (username, date, total_assets, total_liabilities, net_worth, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-		username, today, totalAssets, totalLiabilities, netWorth, time.Now(),
+		username, today, totalAssets, totalLiabilities, netWorth, s.now(username),
 	)
 	return err
 }
@@ -5340,7 +5342,7 @@ func (s *DBStore) GetNetWorthOverview(username string) (*NetWorthOverview, error
 	// Average Monthly Expense & Runway
 	var avgMonthlyExpense float64
 	var totalExpensesLast3Months float64
-	threeMonthsAgo := time.Now().AddDate(0, -3, 0)
+	threeMonthsAgo := s.now(username).AddDate(0, -3, 0)
 	err := s.db.QueryRow(
 		"SELECT COALESCE(SUM(amount), 0) FROM transactions WHERE username = ? AND type = 'expense' AND is_transfer = 0 AND date >= ?",
 		username, threeMonthsAgo,
@@ -5419,7 +5421,7 @@ func (s *DBStore) GetNetWorthOverview(username string) (*NetWorthOverview, error
 
 	// Build the 6-month trend from recorded snapshots only. Months without one
 	// are left out: guessing them would show growth that never happened.
-	now := time.Now()
+	now := s.now(username)
 	thisMonth := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())
 	for i := 5; i >= 0; i-- {
 		m := thisMonth.AddDate(0, -i, 0)
@@ -5564,6 +5566,11 @@ func receiptTotal(lines []string) float64 {
 
 // ParseReceiptText uses pattern recognition and heuristic OCR analysis to parse receipt text.
 func ParseReceiptText(text string) ParsedReceiptData {
+	return parseReceiptTextAt(text, time.Now())
+}
+
+// parseReceiptTextAt uses now when the receipt shows no date.
+func parseReceiptTextAt(text string, now time.Time) ParsedReceiptData {
 	data := ParsedReceiptData{
 		RawText:           text,
 		SuggestedCategory: "",
@@ -5684,7 +5691,6 @@ func ParseReceiptText(text string) ParsedReceiptData {
 	dateRegex2 := regexp.MustCompile(`\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})\b`) // 09/15/2026
 	dateRegex3 := regexp.MustCompile(`(?i)\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2}),?\s+(\d{4})\b`)
 
-	now := time.Now()
 	var parsedDate *time.Time
 
 	for _, line := range cleanLines {
@@ -5798,7 +5804,7 @@ func (s *DBStore) CreateReceipt(username, filePath, originalFilename, merchant s
 // writable disk. A nil file saves only the record.
 func (s *DBStore) CreateReceiptWithFile(username, filePath string, file []byte, originalFilename, merchant string, totalAmount, taxAmount, tipAmount float64, receiptDate *time.Time, suggestedCategory, rawOCRText string) (*Receipt, error) {
 
-	rDate := time.Now()
+	rDate := s.now(username)
 	if receiptDate != nil && !receiptDate.IsZero() {
 		rDate = *receiptDate
 	}
@@ -5846,8 +5852,8 @@ func (s *DBStore) CreateReceiptWithFile(username, filePath string, file []byte, 
 		RawOCRText:        rawOCRText,
 		Status:            "scanned",
 		TransactionID:     0,
-		CreatedAt:         time.Now(),
-		CreatedAtStr:      time.Now().Format("Jan 02, 2006"),
+		CreatedAt:         s.now(username),
+		CreatedAtStr:      s.now(username).Format("Jan 02, 2006"),
 	}
 	return r, nil
 }
@@ -6126,7 +6132,7 @@ func (s *DBStore) CreateRecurringIncome(username, name, frequency, category stri
 	}
 
 	if nextPayDate.IsZero() {
-		nextPayDate = time.Now()
+		nextPayDate = s.now(username)
 	}
 
 	res, err := s.db.Exec(
@@ -6148,7 +6154,7 @@ func (s *DBStore) CreateRecurringIncome(username, name, frequency, category stri
 		NextPayFmt:  nextPayDate.Format("2006-01-02"),
 		Category:    category,
 		Status:      "active",
-		CreatedAt:   time.Now(),
+		CreatedAt:   s.now(username),
 	}, nil
 }
 
@@ -6267,7 +6273,7 @@ func (s *DBStore) GenerateCashFlowForecast(username string, params WhatIfSimulat
 	if cfg.DiscretionaryDailyBurn > 0 {
 		baseDailyBurn = cfg.DiscretionaryDailyBurn
 	} else {
-		now := time.Now()
+		now := s.now(username)
 		thirtyDaysAgo := now.AddDate(0, 0, -30)
 		var past30Spent float64
 		// Bill payments are left out: active bills are projected separately below.
@@ -6288,7 +6294,7 @@ func (s *DBStore) GenerateCashFlowForecast(username string, params WhatIfSimulat
 	}
 
 	// 4. Setup Simulation Timeline Bounds
-	now := time.Now()
+	now := s.now(username)
 	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.Local)
 	endDate := today.AddDate(0, 0, timeframe)
 

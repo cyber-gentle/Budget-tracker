@@ -386,7 +386,7 @@
             document.getElementById('sub-status').value = 'active';
 
             // default next due date to today
-            const today = new Date().toISOString().split('T')[0];
+            const today = dayISO();
             document.getElementById('sub-due-date').value = today;
 
             modalEl.classList.remove('hidden');

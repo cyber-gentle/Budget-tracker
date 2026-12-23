@@ -501,7 +501,7 @@
 
         function fmtDate(isoStr) {
             if (!isoStr) return '';
-            const d = new Date(isoStr);
+            const d = parseDay(isoStr);
             if (isNaN(d.getTime())) return isoStr;
             return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
         }
@@ -678,7 +678,7 @@
             filteredTransactions = allTransactions.filter(tx => {
                 // Period filter
                 if (!isAllTime && tx.date) {
-                    const d = new Date(tx.date);
+                    const d = parseDay(tx.date);
                     if (d.getFullYear() !== selectedYear || d.getMonth() !== selectedMonth) {
                         return false;
                     }
@@ -835,7 +835,7 @@
             const noteEl = document.getElementById('form-note');
             if (noteEl) noteEl.value = '';
             const dateEl = document.getElementById('form-date');
-            if (dateEl) dateEl.value = new Date().toISOString().split('T')[0];
+            if (dateEl) dateEl.value = dayISO();
 
             setFormType('expense');
 
@@ -892,7 +892,7 @@
             const noteEl = document.getElementById('form-note');
             if (noteEl) noteEl.value = tx.note || '';
             const dateEl = document.getElementById('form-date');
-            if (dateEl) dateEl.value = (tx.date || '').split('T')[0] || new Date().toISOString().split('T')[0];
+            if (dateEl) dateEl.value = (tx.date || '').split('T')[0] || dayISO();
 
             setFormType(tx.type || 'expense');
             if (tx.category) {

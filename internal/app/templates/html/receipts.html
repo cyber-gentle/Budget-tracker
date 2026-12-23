@@ -431,7 +431,7 @@
             reviewAmount.value = receipt.total_amount > 0 ? receipt.total_amount : '';
             wantedCategory = receipt.suggested_category;
             pickCategory(wantedCategory);
-            reviewDate.value = receipt.receipt_date_str || new Date().toLocaleDateString('en-CA');
+            reviewDate.value = receipt.receipt_date_str || dayISO();
             reviewNotes.value = notesText || receipt.raw_ocr_text || '';
 
             const hasPicture = !!imgUrl && !String(imgUrl).toLowerCase().endsWith('.pdf');

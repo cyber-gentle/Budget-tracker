@@ -904,7 +904,7 @@
                 : `Recording payment to ${debt.person_name}`;
             document.getElementById('payment-remaining-amount').textContent = fmtMoney(debt.remaining);
             document.getElementById('payment-amount').value = debt.remaining;
-            document.getElementById('payment-date').value = new Date().toISOString().split('T')[0];
+            document.getElementById('payment-date').value = dayISO();
             document.getElementById('payment-modal-error').classList.add('hidden');
 
             const logLabel = document.getElementById('payment-log-label');
@@ -1070,7 +1070,7 @@
             document.getElementById('split-modal-error').classList.add('hidden');
             document.getElementById('split-title').value = '';
             document.getElementById('split-total-amount').value = '';
-            document.getElementById('split-date').value = new Date().toISOString().split('T')[0];
+            document.getElementById('split-date').value = dayISO();
             document.getElementById('split-note').value = '';
             splitPayerSelect.value = 'You';
             splitCustomPayerBox.classList.add('hidden');

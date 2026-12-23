@@ -1682,7 +1682,7 @@
 
         function fmtDate(iso) {
             if (!iso) return '';
-            const d = new Date(iso);
+            const d = parseDay(iso);
             return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
         }
 
@@ -1695,7 +1695,7 @@
         }
 
         // Set Default Date on Form
-        document.getElementById('date-input').value = new Date().toISOString().split('T')[0];
+        document.getElementById('date-input').value = dayISO();
 
         // Toast: stacked top-center (dashboard is self-contained; the shared
         // implementation lives in js/layout.js for all other pages).
@@ -1822,7 +1822,7 @@
             const fd = new FormData(this);
             fd.set('amount', getRawAmount(document.getElementById('amount-input')));
             if (!fd.get('date')) {
-                fd.set('date', new Date().toISOString().split('T')[0]);
+                fd.set('date', dayISO());
             }
 
             try {
@@ -1835,7 +1835,7 @@
                 }
                 this.reset();
                 if (document.getElementById('add-tags')) document.getElementById('add-tags').value = '';
-                document.getElementById('date-input').value = new Date().toISOString().split('T')[0];
+                document.getElementById('date-input').value = dayISO();
                 typeExpenseBtn.click();
                 closeAddTxModal();
                 showToast('Transaction added!');
@@ -1871,7 +1871,7 @@
                 populateAccountSelects();
                 const dateInp = document.getElementById('modal-date-input');
                 if (dateInp && !dateInp.value) {
-                    dateInp.value = new Date().toISOString().split('T')[0];
+                    dateInp.value = dayISO();
                 }
                 const amtInput = document.getElementById('modal-amount-input');
                 if (amtInput) amtInput.focus();
@@ -1968,7 +1968,7 @@
                 const fd = new FormData(this);
                 fd.set('amount', getRawAmount(document.getElementById('modal-amount-input')));
                 if (!fd.get('date')) {
-                    fd.set('date', new Date().toISOString().split('T')[0]);
+                    fd.set('date', dayISO());
                 }
 
                 try {
@@ -1983,7 +1983,7 @@
                     }
                     this.reset();
                     if (document.getElementById('modal-add-tags')) document.getElementById('modal-add-tags').value = '';
-                    if (document.getElementById('modal-date-input')) document.getElementById('modal-date-input').value = new Date().toISOString().split('T')[0];
+                    if (document.getElementById('modal-date-input')) document.getElementById('modal-date-input').value = dayISO();
                     closeAddTxModal();
                     showToast('Transaction added!');
                     await loadAll();
@@ -3067,7 +3067,7 @@
             const dateInput = document.getElementById('transfer-date');
             if (errEl) errEl.classList.add('hidden');
             if (dateInput && !dateInput.value) {
-                dateInput.value = new Date().toISOString().split('T')[0];
+                dateInput.value = dayISO();
             }
             populateAccountSelects();
             if (modal) modal.classList.remove('hidden');
@@ -3096,7 +3096,7 @@
                 const fromId = parseInt(document.getElementById('transfer-from').value, 10);
                 const toId = parseInt(document.getElementById('transfer-to').value, 10);
                 const amount = parseFloat(document.getElementById('transfer-amount').value);
-                const date = document.getElementById('transfer-date').value || new Date().toISOString().split('T')[0];
+                const date = document.getElementById('transfer-date').value || dayISO();
                 const note = document.getElementById('transfer-note').value.trim();
 
                 if (fromId === toId) {
