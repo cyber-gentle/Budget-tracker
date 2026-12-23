@@ -1163,6 +1163,11 @@ type FinancialReport struct {
 }
 
 func (s *DBStore) GetDetailedFinancialReport(username, timeframe, startDateStr, endDateStr string, accountID int, categoryFilter string) (*FinancialReport, error) {
+	txs, err := s.GetTransactions(username)
+	if err != nil {
+		return nil, err
+	}
+
 	now := time.Now()
 	var start, end time.Time
 	timeframeLabel := "This Month"
@@ -1211,8 +1216,18 @@ func (s *DBStore) GetDetailedFinancialReport(username, timeframe, startDateStr, 
 		timeframeLabel = "Last 12 Months"
 
 	case "all", "all_time":
-		start = time.Date(2000, 1, 1, 0, 0, 0, 0, now.Location())
-		end = time.Date(2100, 1, 1, 0, 0, 0, 0, now.Location())
+		// From the first month with a transaction to this month (or later, if
+		// something is dated ahead), so averages and charts cover real history.
+		start = time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())
+		end = start.AddDate(0, 1, 0).Add(-time.Nanosecond)
+		for _, t := range txs {
+			if t.Date.Before(start) {
+				start = time.Date(t.Date.Year(), t.Date.Month(), 1, 0, 0, 0, 0, t.Date.Location())
+			}
+			if t.Date.After(end) {
+				end = time.Date(t.Date.Year(), t.Date.Month(), 1, 0, 0, 0, 0, t.Date.Location()).AddDate(0, 1, 0).Add(-time.Nanosecond)
+			}
+		}
 		timeframeLabel = "All Time"
 
 	case "custom":
@@ -1260,11 +1275,6 @@ func (s *DBStore) GetDetailedFinancialReport(username, timeframe, startDateStr, 
 	}
 	if defaultAccID == 0 && len(accounts) > 0 {
 		defaultAccID = accounts[0].ID
-	}
-
-	txs, err := s.GetTransactions(username)
-	if err != nil {
-		return nil, err
 	}
 
 	var filtered []Transaction
@@ -1539,8 +1549,10 @@ func (s *DBStore) GetDetailedFinancialReport(username, timeframe, startDateStr, 
 		monthTotals := make(map[string]*ReportTimelinePoint)
 		var orderedKeys []string
 
-		cur := time.Date(start.Year(), start.Month(), 1, 0, 0, 0, 0, start.Location())
-		lastMonth := time.Date(end.Year(), end.Month(), 1, 0, 0, 0, 0, end.Location())
+		// Same zone for both: start and end can carry different ones, which
+		// would drop the last month.
+		cur := time.Date(start.Year(), start.Month(), 1, 0, 0, 0, 0, time.UTC)
+		lastMonth := time.Date(end.Year(), end.Month(), 1, 0, 0, 0, 0, time.UTC)
 
 		for !cur.After(lastMonth) {
 			k := cur.Format("2006-01")
