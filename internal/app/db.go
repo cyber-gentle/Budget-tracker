@@ -4577,21 +4577,8 @@ func (s *DBStore) GetSplits(username string) ([]SplitExpense, error) {
 		sp.PayerIsUser = (payerIsUserInt == 1)
 		sp.DateFmt = sp.Date.Format("2006-01-02")
 
-		parts, err := s.getSplitParticipantsLocked(sp.ID)
-		if err == nil {
-			sp.Participants = parts
-			settledCount := 0
-			for _, p := range parts {
-				if p.IsUser {
-					sp.UserShare = p.ShareAmount
-				}
-				if p.Status == "settled" {
-					settledCount++
-				}
-			}
-			sp.SettledCount = settledCount
-			sp.TotalCount = len(parts)
-			sp.IsSettled = (len(parts) > 0 && settledCount == len(parts))
+		if parts, err := s.getSplitParticipantsLocked(sp.ID); err == nil {
+			sp.setParticipants(parts)
 		}
 
 		splits = append(splits, sp)
@@ -4621,24 +4608,30 @@ func (s *DBStore) getSplitByIDLocked(id int, username string) (*SplitExpense, er
 	sp.PayerIsUser = (payerIsUserInt == 1)
 	sp.DateFmt = sp.Date.Format("2006-01-02")
 
-	parts, err := s.getSplitParticipantsLocked(sp.ID)
-	if err == nil {
-		sp.Participants = parts
-		settledCount := 0
-		for _, p := range parts {
-			if p.IsUser {
-				sp.UserShare = p.ShareAmount
-			}
-			if p.Status == "settled" {
-				settledCount++
-			}
-		}
-		sp.SettledCount = settledCount
-		sp.TotalCount = len(parts)
-		sp.IsSettled = (len(parts) > 0 && settledCount == len(parts))
+	if parts, err := s.getSplitParticipantsLocked(sp.ID); err == nil {
+		sp.setParticipants(parts)
 	}
 
 	return &sp, nil
+}
+
+func (sp *SplitExpense) setParticipants(parts []SplitParticipant) {
+	for i := range parts {
+		p := &parts[i]
+		if p.IsUser {
+			sp.UserShare = p.ShareAmount
+		}
+		// Whoever paid the bill owes nothing on it.
+		if p.IsUser && sp.PayerIsUser || !sp.PayerIsUser && strings.EqualFold(strings.TrimSpace(p.Name), sp.PayerName) {
+			p.Status = "settled"
+		}
+		if p.Status == "settled" {
+			sp.SettledCount++
+		}
+	}
+	sp.Participants = parts
+	sp.TotalCount = len(parts)
+	sp.IsSettled = len(parts) > 0 && sp.SettledCount == len(parts)
 }
 
 func (s *DBStore) getSplitParticipantsLocked(splitID int) ([]SplitParticipant, error) {
@@ -4928,14 +4921,12 @@ func (s *DBStore) SettleContactDebts(username, contactName, mode string, account
 		if _, err := tx.Exec("UPDATE debts SET amount_paid = amount, status = 'settled' WHERE id = ?", it.id); err != nil {
 			return nil, err
 		}
+		// By debt, not by name: the same person can still owe on another split.
+		if _, err := tx.Exec("UPDATE split_participants SET status = 'settled' WHERE debt_id = ? AND username = ?", it.id, username); err != nil {
+			return nil, err
+		}
 	}
 
-	if _, err := tx.Exec(
-		"UPDATE split_participants SET status = 'settled' WHERE username = ? AND LOWER(TRIM(name)) = LOWER(?)",
-		username, contactName,
-	); err != nil {
-		return nil, err
-	}
 
 	if logTx && math.Abs(net) > 0.005 {
 		now := s.now(username)

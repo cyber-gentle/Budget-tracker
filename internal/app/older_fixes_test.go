@@ -3,6 +3,7 @@ package app
 import (
 	"sync"
 	"testing"
+	"time"
 )
 
 // Opening a new account's first page asks for several things at once.
@@ -23,5 +24,40 @@ func TestDefaultCategoriesUnderConcurrentFirstLoad(t *testing.T) {
 	}
 	if len(cats) != len(defaultCategoryPresets) {
 		t.Fatalf("%d categories, want %d", len(cats), len(defaultCategoryPresets))
+	}
+}
+
+func TestRepaidSplitIsSettledAndOthersAreNot(t *testing.T) {
+	db := testStore(t)
+	if err := db.Signup("ada", "ada@example.com", "secret1"); err != nil {
+		t.Fatal(err)
+	}
+	split := func(title, payer string, names ...string) int {
+		parts := []SplitParticipantInput{{Name: "You", IsUser: true, ShareAmount: 50}}
+		for _, n := range names {
+			parts = append(parts, SplitParticipantInput{Name: n, ShareAmount: 50})
+		}
+		sp, err := db.CreateSplitExpense("ada", title, "food", "", float64(50*len(parts)), time.Now(), payer, payer == "You", "equal", parts, false, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return sp.ID
+	}
+	lunch := split("Lunch", "You", "Ben")
+	taxi := split("Taxi", "Chidi", "Chidi", "Ben") // Ben owes Chidi here, not ada
+	if sp, _ := db.GetSplitByID(lunch, "ada"); sp.IsSettled || sp.SettledCount != 1 {
+		t.Errorf("lunch before: %+v", sp)
+	}
+	if _, err := db.SettleContactDebts("ada", "Ben", "full", 0, false); err != nil {
+		t.Fatal(err)
+	}
+	if sp, _ := db.GetSplitByID(lunch, "ada"); !sp.IsSettled {
+		t.Errorf("lunch was repaid but is not settled: %+v", sp)
+	}
+	sp, _ := db.GetSplitByID(taxi, "ada")
+	for _, p := range sp.Participants {
+		if want := map[string]string{"You": "pending", "Chidi": "settled", "Ben": "pending"}[p.Name]; p.Status != want {
+			t.Errorf("taxi: %s is %s, want %s", p.Name, p.Status, want)
+		}
 	}
 }
