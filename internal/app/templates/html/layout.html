@@ -148,16 +148,10 @@
                 <div class="relative">
                     <button type="button" id="btn-user-menu"
                         class="flex items-center gap-2.5 hover:opacity-90 transition-all focus:outline-none cursor-pointer group"
-                        title="Account settings">
+                        title="Your account" aria-label="Your account">
                         <div class="w-9 h-9 rounded-full bg-white text-emerald-800 font-heading font-bold text-sm flex items-center justify-center uppercase"
                             id="user-avatar-badge">
                             {{if .FullName}}{{printf "%.1s" .FullName}}{{else}}{{printf "%.1s" .Username}}{{end}}
-                        </div>
-                        <div class="hidden md:flex flex-col text-left">
-                            <span
-                                class="font-semibold text-sm text-white leading-tight truncate max-w-[120px]"
-                                id="user-display-name">{{if .FullName}}{{.FullName}}{{else}}{{.Username}}{{end}}</span>
-                            <span class="text-xs text-emerald-100">@{{.Username}}</span>
                         </div>
                     </button>
 

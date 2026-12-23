@@ -31,7 +31,7 @@
 </head>
 
 <body
-    class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col antialiased transition-colors duration-200">
+    class="bg-offwhite dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col antialiased transition-colors duration-200">
 
     <!-- Toast Notification Container -->
     <div id="toast-container"
@@ -50,17 +50,8 @@
         <!-- Page Header & Action Toolbar -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
             <div>
-                <div class="flex items-center gap-2.5">
-                    <span
-                        class="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-bold text-base shrink-0 border border-emerald-200/60 dark:border-emerald-800/60">
-
-                    </span>
-                    <h1
-                        class="font-heading text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-                        Transaction History</h1>
-                </div>
-                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">Search, filter, categorize, and
-                    inspect your full financial transaction history.</p>
+                <h1 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Transactions</h1>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">All your money in and out. Tap one to change it.</p>
             </div>
             <div class="flex items-center gap-2 w-full sm:w-auto">
                 <button type="button" id="btn-export"
@@ -80,49 +71,27 @@
             </div>
         </div>
 
-        <!-- Selected Period Summary Metrics Banner -->
-        <div
-            class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3.5 sm:p-5 shadow-xs transition-colors">
-            <div
-                class="flex items-center justify-between gap-2 flex-wrap mb-3 pb-3 border-b border-slate-100 dark:border-slate-800">
-                <div class="flex items-center gap-2 flex-wrap">
-                    <span
-                        class="text-xs sm:text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Filtered
-                        Period:</span>
-                    <span id="period-display-label"
-                        class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">This Month</span>
-                    <span id="tx-count-pill"
-                        class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">0
-                        transactions</span>
-                </div>
-                <div class="text-xs text-slate-500 dark:text-slate-400" id="period-date-range"></div>
+        <!-- Totals for the chosen month and filters -->
+        <section class="bg-emerald-800 dark:bg-emerald-950 dark:border dark:border-emerald-900 text-white rounded-2xl p-4 sm:p-6">
+            <div class="flex items-baseline justify-between gap-3 mb-3">
+                <h2 id="period-display-label" class="font-heading text-base font-semibold">This month</h2>
+                <span id="tx-count-pill" class="text-xs text-emerald-100">0 transactions</span>
             </div>
-
-            <!-- Financial Metrics Grid: 2 columns on mobile (Net Cash Flow spans 2), 3 columns on sm+ -->
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-4">
-                <div
-                    class="col-span-1 bg-slate-50/80 dark:bg-slate-800/60 p-2.5 sm:p-4 rounded-xl border border-slate-100 dark:border-slate-800">
-                    <span class="text-xs sm:text-xs font-semibold text-slate-500 dark:text-slate-400 block">Total
-                        Inflow</span>
-                    <p class="font-heading text-xs sm:text-lg md:text-xl font-black text-emerald-700 dark:text-emerald-400 mt-0.5 break-words"
-                        id="kpi-inflow">+₦0.00</p>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                <div class="rounded-xl bg-white/10 px-3 py-2.5 ">
+                    <p class="text-xs text-emerald-100">Money in</p>
+                    <p id="kpi-inflow" class="font-heading text-base sm:text-lg font-bold text-white truncate">+₦0.00</p>
                 </div>
-                <div
-                    class="col-span-1 bg-slate-50/80 dark:bg-slate-800/60 p-2.5 sm:p-4 rounded-xl border border-slate-100 dark:border-slate-800">
-                    <span class="text-xs sm:text-xs font-semibold text-slate-500 dark:text-slate-400 block">Total
-                        Outflow</span>
-                    <p class="font-heading text-xs sm:text-lg md:text-xl font-black text-rose-700 dark:text-rose-400 mt-0.5 break-words"
-                        id="kpi-outflow">-₦0.00</p>
+                <div class="rounded-xl bg-white/10 px-3 py-2.5 ">
+                    <p class="text-xs text-emerald-100">Money out</p>
+                    <p id="kpi-outflow" class="font-heading text-base sm:text-lg font-bold text-white truncate">-₦0.00</p>
                 </div>
-                <div
-                    class="col-span-2 sm:col-span-1 bg-slate-50/80 dark:bg-slate-800/60 p-2.5 sm:p-4 rounded-xl border border-slate-100 dark:border-slate-800">
-                    <span class="text-xs sm:text-xs font-semibold text-slate-500 dark:text-slate-400 block">Net Cash
-                        Flow</span>
-                    <p class="font-heading text-xs sm:text-lg md:text-xl font-black text-slate-900 dark:text-white mt-0.5 break-words"
-                        id="kpi-net">₦0.00</p>
+                <div class="rounded-xl bg-white/10 px-3 py-2.5 col-span-2 sm:col-span-1">
+                    <p class="text-xs text-emerald-100">Left over</p>
+                    <p id="kpi-net" class="font-heading text-base sm:text-lg font-bold text-white truncate">₦0.00</p>
                 </div>
             </div>
-        </div>
+        </section>
 
         <!-- Search & Comprehensive Filters Toolbar -->
         <div
@@ -243,16 +212,6 @@
         <div
             class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-xs overflow-hidden transition-colors">
 
-            <!-- Table Header (Desktop Only) -->
-            <div
-                class="hidden md:grid grid-cols-12 gap-3 px-5 py-3 bg-slate-50/80 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-800 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                <div class="col-span-2">Date</div>
-                <div class="col-span-3">Category & Note</div>
-                <div class="col-span-3">Wallet / Account</div>
-                <div class="col-span-2 text-right">Amount</div>
-                <div class="col-span-2 text-right">Actions</div>
-            </div>
-
             <!-- Loading State -->
             <div id="tx-loading" class="space-y-2.5">
                 <div class="flex items-center gap-3 p-3"><div class="skeleton w-10 h-10 rounded-xl shrink-0"></div><div class="flex-1 space-y-2"><div class="skeleton h-3 w-1/3"></div><div class="skeleton h-2.5 w-1/2"></div></div><div class="skeleton h-3 w-20"></div></div>
@@ -263,13 +222,8 @@
 
             <!-- Empty State -->
             <div id="tx-empty" class="py-20 text-center px-4 hidden">
-                <div
-                    class="w-14 h-14 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center mx-auto mb-3 text-2xl text-slate-500 dark:text-slate-400">
-
-                </div>
                 <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">No transactions found</h3>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">Try adjusting your date
-                    range or filters, or record a new transaction with "+ Add Transaction".</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">Try another month or clear the filters. To record one, use Add Transaction.</p>
             </div>
 
             <!-- Transactions List Container -->
@@ -442,6 +396,8 @@
                         <span>Save Transaction</span>
                     </button>
                 </div>
+                <button type="button" id="btn-delete-in-form" class="hidden w-full py-2.5 text-sm font-semibold text-rose-400 hover:bg-rose-500/10 rounded-xl transition-colors cursor-pointer"
+                    onclick="const id = document.getElementById('form-tx-id').value; closeTxModal(); promptDeleteTransaction(id)">Delete this transaction</button>
             </form>
         </div>
     </div>
@@ -564,7 +520,6 @@
         function updateMonthNavigator() {
             const labelEl = document.getElementById('month-display-text');
             const periodLabel = document.getElementById('period-display-label');
-            const dateRangeEl = document.getElementById('period-date-range');
             const allBtn = document.getElementById('btn-all-time');
 
             if (isAllTime) {
@@ -573,7 +528,6 @@
                 if (allBtn) {
                     allBtn.className = 'text-xs font-extrabold px-2 py-0.5 rounded-xl btn-primary transition-colors cursor-pointer ml-1';
                 }
-                if (dateRangeEl) dateRangeEl.textContent = 'All dates included';
                 return;
             }
 
@@ -588,12 +542,6 @@
             const text = isThisMonth ? 'This Month' : `${monthNames[selectedMonth]} ${selectedYear}`;
             if (labelEl) labelEl.textContent = text;
             if (periodLabel) periodLabel.textContent = `${monthNames[selectedMonth]} ${selectedYear}`;
-
-            const startD = new Date(selectedYear, selectedMonth, 1);
-            const endD = new Date(selectedYear, selectedMonth + 1, 0);
-            if (dateRangeEl) {
-                dateRangeEl.textContent = `${startD.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – ${endD.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
-            }
         }
 
         async function loadAccounts() {
@@ -804,7 +752,6 @@
             if (outflowEl) outflowEl.textContent = '-' + fmtMoney(outflow);
             if (netEl) {
                 netEl.textContent = (net >= 0 ? '+' : '') + fmtMoney(net);
-                netEl.className = `font-heading text-xs sm:text-lg md:text-xl font-black break-words ${net >= 0 ? 'text-slate-900 dark:text-white' : 'text-rose-700'}`;
             }
             if (countEl) countEl.textContent = `${filteredTransactions.length} transaction${filteredTransactions.length === 1 ? '' : 's'}`;
         }
@@ -823,50 +770,37 @@
             if (empty) empty.classList.add('hidden');
             list.style.display = 'block';
 
+            // Newest or oldest first: group under day headings. Sorted by amount: show the date on each row.
+            const byDay = (document.getElementById('sort-order')?.value || 'date-desc').startsWith('date');
+            let lastDay = null;
+
             list.innerHTML = filteredTransactions.map(tx => {
                 const isIncome = tx.type === 'income';
-                const meta = CATEGORIES[tx.category] || { label: tx.category || 'Transaction', icon: isIncome ? '' : '' };
+                const meta = CATEGORIES[tx.category] || { label: tx.category || 'Transaction' };
                 const acc = accounts.find(a => String(a.id) === String(tx.account_id));
                 const accName = acc ? acc.name : (tx.account_name || 'Main Wallet');
+                const title = tx.note || meta.label;
+                const day = fmtDate(tx.date);
+                const kind = tx.is_transfer ? (tx.goal_id > 0 ? 'Savings, not spending' : 'Not income or spending') : meta.label;
+                // Money that only moved (savings, loans) is neither good nor bad news, so it stays neutral.
+                const tone = isIncome && !tx.is_transfer ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-900 dark:text-white';
+                const heading = byDay && day !== lastDay
+                    ? `<h2 class="px-4 sm:px-5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/50">${esc(day)}</h2>` : '';
+                lastDay = day;
 
-                return `
-                    <div class="px-3.5 sm:px-5 py-2.5 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors flex items-center gap-2.5 sm:gap-3 group cursor-pointer" onclick="if (!event.target.closest('button')) editTransaction('${tx.id}')">
-                        
-                        <div class="w-8.5 h-8.5 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shrink-0 text-sm font-bold ${isIncome ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
-                    }">
-                            ${(SpendlyIcons.strip(tx.note || meta.label).charAt(0) || '•').toUpperCase()}
+                return `${heading}
+                    <div class="px-4 sm:px-5 py-3 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors flex items-center gap-3 group cursor-pointer" onclick="if (!event.target.closest('button')) editTransaction('${tx.id}')">
+                        <div aria-hidden="true" class="w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-sm font-bold ${isIncome && !tx.is_transfer ? 'bg-emerald-50 dark:bg-emerald-900 text-emerald-700 dark:text-emerald-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'}">
+                            ${esc((SpendlyIcons.strip(title).charAt(0) || '•').toUpperCase())}
                         </div>
-
-                        <div class="min-w-0 flex-1 py-0.5">
-                            <p class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate leading-tight">
-                                ${esc(tx.note || meta.label)}
-                            </p>
-                            <div class="flex items-center gap-1.5 mt-1 text-xs text-slate-500 dark:text-slate-400 overflow-x-hidden leading-tight">
-                                <span class="text-xs font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                                    ${esc(meta.label)}
-                                </span>
-                                ${tx.is_transfer ? '<span class="whitespace-nowrap font-semibold">Not counted as income or spending</span>' : ''}
-                                <span class="whitespace-nowrap">${fmtDate(tx.date)}</span>
-                                <span class="text-slate-300 dark:text-slate-400">•</span>
-                                <span class="whitespace-nowrap text-slate-500 dark:text-slate-400 font-medium"> ${esc(accName)}</span>
-                            </div>
-                        </div>
-
-                        <div class="flex items-center justify-end shrink-0 pl-1 gap-1.5 sm:gap-2">
-                            <div class="flex items-center gap-0.5 opacity-90 sm:opacity-0 group-hover:opacity-100 transition-opacity">
-                                <button type="button" onclick="event.stopPropagation(); editTransaction('${tx.id}')" data-id="${tx.id}" class="btn-edit-transaction p-1.5 sm:p-1 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer" title="Edit">
-                                    <svg class="pointer-events-none" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
-                                </button>
-                                <button type="button" onclick="event.stopPropagation(); promptDeleteTransaction('${tx.id}')" data-id="${tx.id}" class="btn-delete-transaction p-1.5 sm:p-1 rounded-xl text-rose-400 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer" title="Delete">
-                                    <svg class="pointer-events-none" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
-                                </button>
-                            </div>
-                            <span class="font-heading text-[13px] sm:text-sm font-black whitespace-nowrap leading-tight ${isIncome ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'
-                    }">
-                                ${isIncome ? '+' : '−'}${fmtMoney(tx.amount)}
-                            </span>
-                        </div>
-
+                        <button type="button" onclick="editTransaction('${tx.id}')" class="min-w-0 flex-1 text-left cursor-pointer">
+                            <span class="block text-sm font-semibold text-slate-900 dark:text-white truncate">${esc(title)}</span>
+                            <span class="block text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">${esc(kind)} · ${byDay ? '' : esc(day) + ' · '}${esc(accName)}</span>
+                        </button>
+                        <span class="font-heading text-sm font-bold whitespace-nowrap ${tone}">${isIncome ? '+' : '−'}\u2009${fmtMoney(tx.amount)}</span>
+                        <button type="button" onclick="promptDeleteTransaction('${tx.id}')" data-id="${tx.id}" class="btn-delete-transaction hidden sm:block p-1.5 rounded-xl text-slate-500 dark:text-slate-400 hover:text-rose-700 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer" title="Delete" aria-label="Delete">
+                            <svg class="pointer-events-none" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                        </button>
                     </div>
                 `;
             }).join('');
@@ -893,6 +827,8 @@
         }
 
         function openAddModal() {
+            document.getElementById('modal-title-display').textContent = 'Add Transaction';
+            document.getElementById('btn-delete-in-form').classList.add('hidden');
             const titleEl = document.getElementById('modal-title');
             if (titleEl) {
                 if (titleEl.tagName === 'INPUT') titleEl.value = 'Add Transaction';
@@ -948,6 +884,8 @@
                 if (titleEl.tagName === 'INPUT') titleEl.value = 'Edit Transaction';
                 else titleEl.textContent = 'Edit Transaction';
             }
+            document.getElementById('modal-title-display').textContent = 'Edit Transaction';
+            document.getElementById('btn-delete-in-form').classList.remove('hidden');
             const submitBtnLabel = document.querySelector('#btn-submit-tx span');
             if (submitBtnLabel) submitBtnLabel.textContent = 'Update Transaction';
 

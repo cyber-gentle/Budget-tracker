@@ -3640,7 +3640,6 @@
                 const displayName = user.full_name || user.username || 'User';
                 const avatarInitial = displayName.charAt(0).toUpperCase();
 
-                document.getElementById('user-display-name').textContent = displayName;
                 document.getElementById('dropdown-fullname').textContent = displayName;
                 document.getElementById('dropdown-email').textContent = user.email || `@${user.username}`;
                 document.getElementById('user-avatar-badge').textContent = avatarInitial;
@@ -4292,7 +4291,7 @@
         // Master Load
         let recentTransactions = [];
         async function loadRecent() {
-            const res = await fetch('/api/transactions?limit=6');
+            const res = await fetch('/api/transactions?limit=3');
             if (!res.ok) throw new Error('transactions: ' + res.status);
             recentTransactions = await res.json();
             renderRecent();
