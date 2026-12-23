@@ -3539,7 +3539,16 @@ func (app *App) HandleReceiptByIDAPI(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		_ = app.DB.LinkReceiptToTransaction(id, txID, username)
+		// An unlinked receipt could be saved again, counting the expense twice,
+		// so take the transaction back and let the person retry.
+		if err := app.DB.LinkReceiptToTransaction(id, txID, username); err != nil {
+			log.Printf("link receipt failed: %v", err)
+			if _, err := app.DB.DeleteTransaction(txID, username); err != nil {
+				log.Printf("undo receipt transaction %d failed: %v", txID, err)
+			}
+			jsonError(w, "could not save this receipt, please try again", http.StatusInternalServerError)
+			return
+		}
 
 		jsonOK(w, map[string]any{
 			"success":        true,
