@@ -541,7 +541,6 @@
         </div>
     </div>
 
-    <!-- Toast: shared showToast() from js/layout.js -->
 
     <!-- ─── Script Controller ─────────────────────────────────────────────────── -->
     
@@ -573,7 +572,6 @@
             return (isNeg ? '-' : '') + currentCurrency + formatted;
         }
 
-        // Toast: shared showToast(msg, type) from js/layout.js
 
         // Currency Selector
         const currencySelect = document.getElementById('currency-select');
@@ -584,7 +582,7 @@
             const fd = new FormData();
             fd.set('currency', newCurr);
             await fetch('/api/currency', { method: 'POST', body: fd });
-            showToast(`Currency updated to ${newCurr}`);
+            showToast(`Currency changed to ${newCurr}`);
             loadDebts();
         });
 
@@ -867,7 +865,7 @@
                     return;
                 }
                 debtModal.classList.add('hidden');
-                showToast(id ? 'Record updated!' : 'Record added successfully!');
+                showToast(id ? 'Changes saved' : 'Debt added');
                 await loadDebts();
             } catch (err) {
                 errEl.textContent = 'Network error. Please try again.';
@@ -947,7 +945,7 @@
                     return;
                 }
                 paymentModal.classList.add('hidden');
-                showToast(`Payment of ${fmtMoney(amount)} recorded!`);
+                showToast(`Payment of ${fmtMoney(amount)} saved`);
                 await loadDebts();
             } catch (err) {
                 errEl.textContent = 'Network error. Please try again.';
@@ -967,13 +965,13 @@
             try {
                 const res = await fetch(`/api/debts/${deleteTargetId}`, { method: 'DELETE' });
                 if (res.ok) {
-                    showToast('Record deleted!');
+                    showToast('Debt deleted');
                     await loadDebts();
                 } else {
-                    showToast('Failed to delete', '✕');
+                    showToast('Could not delete it. Please try again.', 'error');
                 }
             } catch (err) {
-                showToast('Network error', '✕');
+                showToast('No connection. Check your internet and try again.', 'error');
             }
             confirmModal.classList.add('hidden');
         });
@@ -1296,7 +1294,7 @@
                 }
 
                 closeSplitModal();
-                showToast(`Split "${title}" created and IOUs generated!`);
+                showToast(`"${title}" split. What each person owes is now in your debts.`);
                 await loadSplits();
                 await loadDebts();
             } catch (err) {
@@ -1430,14 +1428,14 @@
             try {
                 const res = await fetch(`/api/splits/${id}`, { method: 'DELETE' });
                 if (res.ok) {
-                    showToast('Split expense removed');
+                    showToast('Split deleted');
                     await loadSplits();
                     await loadDebts();
                 } else {
-                    showToast('Failed to delete split', '✕');
+                    showToast('Could not delete the split. Please try again.', 'error');
                 }
             } catch (e) {
-                showToast('Network error', '✕');
+                showToast('No connection. Check your internet and try again.', 'error');
             }
         };
 
@@ -1598,14 +1596,14 @@
                 });
                 const data = await res.json().catch(() => ({}));
                 if (!res.ok) {
-                    showToast(data.error || 'Failed to simplify debts', '✕');
+                    showToast(data.error || 'Could not combine the debts. Please try again.', 'error');
                     return;
                 }
-                showToast(data.message || `Debts with ${contactName} simplified!`);
+                showToast(data.message || `Debts with ${contactName} combined`);
                 await loadSettlements();
                 await loadDebts();
             } catch (e) {
-                showToast('Network error', '✕');
+                showToast('No connection. Check your internet and try again.', 'error');
             }
         };
 
@@ -1675,7 +1673,7 @@
                 }
 
                 closeSettleModal();
-                showToast(data.message || `Account with ${contactName} settled!`);
+                showToast(data.message || `All settled with ${contactName}`);
                 await loadSettlements();
                 await loadDebts();
                 await loadSplits();

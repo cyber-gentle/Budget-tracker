@@ -11,8 +11,6 @@
 </head>
 <body class="bg-offwhite dark:bg-slate-950 min-h-screen text-slate-800 dark:text-slate-100 flex flex-col antialiased selection:bg-slate-200 dark:selection:bg-slate-800 transition-colors duration-200">
 
-    <!-- Toast Notification Container -->
-    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
 <!-- Navigation Header -->
     {{template "app-header" (layout "goals" .)}}
@@ -395,8 +393,6 @@
             });
         }
 
-        // Toast Notification Helper
-        // Toast: shared showToast(msg, type) from js/layout.js
 
 
         // ─── Unified Spendly Header & Profile Controller ────────────────────────
@@ -416,7 +412,7 @@
                     currentCurrency = newCurr;
                     document.querySelectorAll('.currency-label').forEach(el => el.textContent = newCurr);
                     loadGoals();
-                    showToast(`Currency updated to ${newCurr}`);
+                    showToast(`Currency changed to ${newCurr}`);
                 }
             } catch (e) {
                 console.error(e);
@@ -682,13 +678,13 @@
                 if (res.ok) {
                     closeGoalModal();
                     loadGoals();
-                    showToast(id ? 'Goal updated successfully' : 'Goal added');
+                    showToast(id ? 'Changes saved' : 'Goal added');
                 } else {
                     const err = await res.json();
-                    showToast(err.error || 'Failed to save goal', 'error');
+                    showToast(err.error || 'Could not save the goal. Please try again.', 'error');
                 }
             } catch (err) {
-                showToast('Network error while saving goal', 'error');
+                showToast('No connection. Check your internet and try again.', 'error');
             }
         });
 
@@ -704,10 +700,10 @@
                     const data = await res.json().catch(() => ({}));
                     showToast(data.returned > 0 ? `Deleted "${name}". ${data.returned_fmt} is back in your wallet.` : `Deleted "${name}"`);
                 } else {
-                    showToast('Failed to delete goal', 'error');
+                    showToast('Could not delete the goal. Please try again.', 'error');
                 }
             } catch (e) {
-                showToast('Network error', 'error');
+                showToast('No connection. Check your internet and try again.', 'error');
             }
         }
 
@@ -761,13 +757,13 @@
                 if (res.ok) {
                     closeDepositModal();
                     loadGoals();
-                    showToast('Deposit recorded successfully! ');
+                    showToast('Money added to your goal');
                 } else {
                     const err = await res.json();
-                    showToast(err.error || 'Failed to deposit', 'error');
+                    showToast(err.error || 'Could not add the money. Please try again.', 'error');
                 }
             } catch (e) {
-                showToast('Network error', 'error');
+                showToast('No connection. Check your internet and try again.', 'error');
             }
         });
 
@@ -776,7 +772,7 @@
             const goal = allGoals.find(g => g.id === id);
             if (!goal) return;
             if (goal.saved_amount <= 0) {
-                showToast('There is nothing saved in this goal yet.', 'error');
+                showToast('There is nothing saved in this goal yet.', 'info');
                 return;
             }
             currentGoalForWithdraw = goal;
@@ -821,13 +817,13 @@
                 if (res.ok) {
                     closeWithdrawModal();
                     loadGoals();
-                    showToast('Withdrawal successful');
+                    showToast('Money taken out of your goal');
                 } else {
                     const err = await res.json();
-                    showToast(err.error || 'Failed to withdraw', 'error');
+                    showToast(err.error || 'Could not take the money out. Please try again.', 'error');
                 }
             } catch (e) {
-                showToast('Network error', 'error');
+                showToast('No connection. Check your internet and try again.', 'error');
             }
         });
 

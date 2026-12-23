@@ -275,7 +275,6 @@
         </div>
     </div>
 
-    <!-- Toast: shared showToast() from js/layout.js -->
 
     <!-- Client-side Logic Script -->
     <script>
@@ -352,7 +351,6 @@
             });
         }
 
-        // Toast: shared showToast(msg, type) from js/layout.js
 
         // Drag & Drop handlers
         if (dropzone) {
@@ -405,7 +403,7 @@
         // Process File (Upload & OCR)
         let receiptProcessing = false;
         async function processFile(file) {
-            if (receiptProcessing) { showToast('Please wait for the current receipt to finish.', ''); return; }
+            if (receiptProcessing) { showToast('Please wait for the current receipt to finish.', 'info'); return; }
             receiptProcessing = true;
             showProgress(true, "Preparing receipt…", 20);
             try {
@@ -419,7 +417,7 @@
                 if (!res.ok || !data.receipt) throw new Error(data.error || 'Could not save receipt.');
                 populateReviewForm(data.receipt, preview, text);
                 prependGalleryCard(data.receipt);
-                showToast(text.trim() ? 'Receipt added. Check the details, then save it.' : 'Could not read any text. Type in the details yourself.', '');
+                showToast(text.trim() ? 'Receipt added. Check the details, then save it.' : 'Could not read any text. Type in the details yourself.', text.trim() ? 'success' : 'warning');
             } catch (err) { showToast(err.message || 'Could not read receipt. Please try again.', 'error'); }
             finally { showProgress(false); receiptProcessing = false; }
         }
@@ -468,7 +466,7 @@
                 pickCategory(wantedCategory || current);
             } catch (err) {
                 console.error('Error loading categories:', err);
-                showToast('Could not load your categories', 'error');
+                showToast('Could not load your categories. Refresh to try again.', 'error');
             }
         }
         loadReviewCategories();

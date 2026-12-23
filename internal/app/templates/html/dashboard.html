@@ -36,9 +36,6 @@
 <body
     class="bg-offwhite dark:bg-slate-950 min-h-screen text-slate-800 dark:text-slate-100 antialiased selection:bg-slate-200 dark:selection:bg-slate-800 transition-colors duration-150">
 
-    <!-- Toast Notification Container -->
-    <div id="toast-container"
-        class="fixed top-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2"></div>
 
     <!-- Navigation Header -->
     {{template "app-header" (layout "dashboard" .)}}
@@ -1697,41 +1694,6 @@
         // Set Default Date on Form
         document.getElementById('date-input').value = dayISO();
 
-        // Toast: stacked top-center (dashboard is self-contained; the shared
-        // implementation lives in js/layout.js for all other pages).
-        function showToast(msg, type = 'success') {
-            const LEGACY_ICONS = { '✓': 'success', '✅': 'success', '⚠': 'warning', '✕': 'error', '✗': 'error', 'ℹ': 'info' };
-            const kind = LEGACY_ICONS[type] || (['success', 'error', 'info', 'warning'].includes(type) ? type : 'success');
-
-            const STYLES = {
-                success: 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-800',
-                error: 'bg-rose-900 text-white border-rose-800',
-                info: 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-800',
-                warning: 'bg-amber-900 text-white border-amber-800',
-            };
-            const ICONS = { success: '✓', error: '✕', info: 'ℹ', warning: '⚠' };
-
-            let container = document.getElementById('toast-container');
-            if (!container) {
-                container = document.createElement('div');
-                container.id = 'toast-container';
-                container.className = 'fixed top-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2';
-                document.body.appendChild(container);
-            }
-
-            const toast = document.createElement('div');
-            toast.setAttribute('role', 'status');
-            toast.className = `toast-animate pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg border text-xs font-semibold flex items-center gap-2 ${STYLES[kind]}`;
-            toast.innerHTML = `<span aria-hidden="true">${ICONS[kind]}</span><span>${esc(msg)}</span>`;
-            container.appendChild(toast);
-
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                toast.style.transition = 'opacity 0.3s ease';
-                setTimeout(() => toast.remove(), 300);
-            }, 3000);
-        }
-
         // Currency Selector
         const currSelect = document.getElementById('currency-select');
         currSelect.value = currentCurrency;
@@ -1742,7 +1704,7 @@
             fd.set('currency', currentCurrency);
             await fetch('/api/currency', { method: 'POST', body: fd });
             loadAll();
-            showToast(`Currency updated to ${currentCurrency}`);
+            showToast(`Currency changed to ${currentCurrency}`);
         });
 
         // Quick Add Type Toggle Buttons (Option A styling)
@@ -1838,7 +1800,7 @@
                 document.getElementById('date-input').value = dayISO();
                 typeExpenseBtn.click();
                 closeAddTxModal();
-                showToast('Transaction added!');
+                showToast('Transaction added');
                 await loadAll();
             } finally {
                 submitBtn.disabled = false;
@@ -1985,7 +1947,7 @@
                     if (document.getElementById('modal-add-tags')) document.getElementById('modal-add-tags').value = '';
                     if (document.getElementById('modal-date-input')) document.getElementById('modal-date-input').value = dayISO();
                     closeAddTxModal();
-                    showToast('Transaction added!');
+                    showToast('Transaction added');
                     await loadAll();
                 } finally {
                     if (submitBtn) submitBtn.disabled = false;
@@ -2012,7 +1974,7 @@
             }
 
             document.getElementById('edit-modal').classList.add('hidden');
-            showToast('Transaction updated!');
+            showToast('Changes saved');
             await loadAll();
         });
 
@@ -2037,7 +1999,7 @@
                 showToast('Transaction deleted');
                 await loadAll();
             } else {
-                showToast('Delete failed', 'error');
+                showToast('Could not delete it. Please try again.', 'error');
             }
         });
 
@@ -2183,7 +2145,7 @@
                     return;
                 }
                 document.getElementById('new-cat-label').value = '';
-                showToast(`Category "${label}" created!`);
+                showToast(`Category "${label}" added`);
                 await loadCategories();
             } catch (err) {
                 errEl.textContent = 'Network error occurred.';
@@ -2248,7 +2210,7 @@
             }
 
             document.getElementById('cat-edit-modal').classList.add('hidden');
-            showToast('Category updated!');
+            showToast('Changes saved');
             await loadCategories();
             await loadAll();
         });
@@ -2266,12 +2228,12 @@
 
             const res = await fetch('/api/categories/' + id, { method: 'DELETE' });
             if (res.ok) {
-                showToast('Category deleted and transactions reassigned');
+                showToast('Category deleted. Its transactions moved to another category.');
                 await loadCategories();
                 await loadAll();
             } else {
                 const data = await res.json().catch(() => ({}));
-                showToast(data.error || 'Failed to delete category', 'error');
+                showToast(data.error || 'Could not delete the category. Please try again.', 'error');
             }
         });
 
@@ -2511,7 +2473,7 @@
                     return;
                 }
 
-                showToast('Profile updated successfully!');
+                showToast('Profile saved');
                 closeProfileModal();
 
                 // Live update UI elements
@@ -2627,14 +2589,14 @@
             try {
                 const res = await fetch(`/api/subscriptions/${id}/pay`, { method: 'POST' });
                 if (res.ok) {
-                    showToast(`Paid ${name}! Expense recorded.`);
+                    showToast(`${name} marked as paid and added to your spending`);
                     await loadAll();
                 } else {
                     const err = await res.json();
-                    showToast(err.error || 'Failed to pay bill', 'error');
+                    showToast(err.error || 'Could not record the payment. Please try again.', 'error');
                 }
             } catch (e) {
-                showToast('Network error', 'error');
+                showToast('No connection. Check your internet and try again.', 'error');
             }
         }
 
@@ -2946,7 +2908,7 @@
                         }
                         return;
                     }
-                    showToast(editId ? 'Wallet updated!' : 'Wallet created!');
+                    showToast(editId ? 'Changes saved' : 'Wallet added');
                     closeAccountModal();
                     await loadAccounts();
                     await loadAll();
@@ -2987,8 +2949,8 @@
                         const res = await fetch(`/api/accounts/${acc.id}`, {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({...acc, is_default: true})});
                         if (!res.ok) throw new Error((await res.json()).error || 'Could not change default account');
                         await loadAccounts();
-                        showToast('Default account updated');
-                    } catch (err) { showToast(err.message); defaultBtn.disabled = false; }
+                        showToast('Main wallet changed');
+                    } catch (err) { showToast(err.message, 'error'); defaultBtn.disabled = false; }
                     return;
                 }
                 const editBtn = e.target.closest('.btn-edit-account');
@@ -3047,7 +3009,7 @@
                     }
                     document.getElementById('account-delete-modal').classList.add('hidden');
                     pendingDeleteAccountId = null;
-                    showToast('Wallet deleted and its balance moved');
+                    showToast('Wallet deleted. Its money moved to another wallet.');
                     await loadAccounts();
                     await loadAll();
                 } catch (err) {
@@ -3137,7 +3099,7 @@
                     }
                     closeTransferModal();
                     transferForm.reset();
-                    showToast('Transfer completed successfully!');
+                    showToast('Money moved between your wallets');
                     await loadAccounts();
                     await loadAll();
                 } catch (err) {
@@ -3200,7 +3162,7 @@
 
         function quickTransfer() {
             const btn = document.getElementById('btn-open-transfer');
-            if (btn.disabled) showToast('Add a second wallet first, then you can move money between them.', 'error');
+            if (btn.disabled) showToast('Add a second wallet first, then you can move money between them.', 'info');
             else btn.click();
         }
 
@@ -3467,7 +3429,7 @@
 
                     await loadAISettings();
                     closeAISettingsModal();
-                    showToast('AI preferences updated!', 'success');
+                    showToast('Assistant settings saved', 'success');
                 } catch (err) {
                     if (aiSettingsError) {
                         aiSettingsError.textContent = 'Failed to save settings';

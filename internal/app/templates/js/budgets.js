@@ -1,5 +1,5 @@
 // Budgets page: this month's limits, the "Set limits" form and suggested limits.
-// Uses the page's fmtMoney, esc and currentCurrency, and showToast from layout.js.
+// Uses the page's fmtMoney, esc and currentCurrency, and showToast from notify.js.
 (function initBudgets() {
     const $ = id => document.getElementById(id);
     if (!$('budgets-list')) return;
