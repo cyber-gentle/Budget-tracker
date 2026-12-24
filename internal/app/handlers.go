@@ -4091,5 +4091,6 @@ func (app *App) HandleAITestKeyAPI(w http.ResponseWriter, r *http.Request) {
 	jsonOK(w, map[string]any{
 		"success": true,
 		"message": "Connection verified!",
+		"seconds": fmt.Sprintf("%.1f", time.Since(start).Seconds()),
 	})
 }

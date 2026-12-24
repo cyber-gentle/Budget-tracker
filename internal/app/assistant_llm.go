@@ -113,9 +113,13 @@ func (p geminiProvider) Run(system string, history []assistantMessage, tools []t
 	}
 
 	// Thinking counts towards the output limit. Left alone, Helium thinks at its
-	// "high" level, too slow for a chat. Gemini 2 models reject the setting.
+	// "high" level, and one question can take several requests. Only Helium and
+	// Flash-Lite accept "minimal"; Gemini 2 models reject the setting altogether.
 	config := map[string]any{"maxOutputTokens": 16384}
-	if !strings.HasPrefix(p.model, "gemini-2") {
+	switch {
+	case p.model == "gemini-helium", p.model == "gemini-3.5-flash-lite":
+		config["thinkingConfig"] = map[string]any{"thinkingLevel": "MINIMAL"}
+	case !strings.HasPrefix(p.model, "gemini-2"):
 		config["thinkingConfig"] = map[string]any{"thinkingLevel": "LOW"}
 	}
 

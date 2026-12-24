@@ -396,7 +396,7 @@ func TestAssistantPicksOneKey(t *testing.T) {
 		}
 	}
 	f.responses = []string{geminiTurn(`{"text":"OK"}`)}
-	if rec := assistantPost(app, token, "/api/ai/test-key", map[string]string{"provider": "gemini", "api_key": "typed-key"}); !strings.Contains(rec.Body.String(), `"success":true`) ||
+	if rec := assistantPost(app, token, "/api/ai/test-key", map[string]string{"provider": "gemini", "api_key": "typed-key"}); !strings.Contains(rec.Body.String(), `"success":true`) || !strings.Contains(rec.Body.String(), `"seconds":"0.0"`) ||
 		f.headers[len(f.headers)-1].Get("x-goog-api-key") != "typed-key" {
 		t.Errorf("typed key: %s", rec.Body)
 	}
