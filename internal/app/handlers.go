@@ -21,7 +21,6 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 )
 
@@ -4045,52 +4044,23 @@ func (app *App) HandleAITestKeyAPI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// The same kind of request as a real chat, so a pass here means chat works too.
-	ping := func(p geminiProvider, tools []toolDef) error {
-		start := time.Now()
-		_, err := p.Run(
-			"You are a connectivity check. Do not call any tool. Reply with exactly: OK",
-			[]assistantMessage{{Role: "user", Content: "ping"}},
-			tools,
-			func(toolCall) any { return map[string]any{"error": "not available in a test"} },
-		)
-		log.Printf("[Assistant] key test: %s, %d tools, %.1fs, error: %v", p.model, len(tools), time.Since(start).Seconds(), err)
-		return err
-	}
 	start := time.Now()
-	if err := ping(model, assistantTools); err != nil {
-		reason := failureReason(err)
-		// Google answered with a fault or not at all: find out whether the size of the
-		// request or the model is the cause. Only the test does this; chat never
-		// changes model by itself.
-		if geminiUnwell(err) && time.Since(start) < 35*time.Second {
-			model.probe = true
-			other := model
-			other.model = otherGeminiModel
-			if model.model == otherGeminiModel {
-				other.model = defaultGeminiModel
-			}
-			var wg sync.WaitGroup
-			var shortErr, otherErr error
-			wg.Add(2)
-			go func() { defer wg.Done(); shortErr = ping(model, nil) }()
-			go func() { defer wg.Done(); otherErr = ping(other, assistantTools) }()
-			wg.Wait()
-			outcome := func(err error) string {
-				if err == nil {
-					return "worked."
-				}
-				return "failed: " + failureReason(err)
-			}
-			reason += " Extra checks: a short message to " + model.model + " " + outcome(shortErr) +
-				" A full message to " + other.model + " " + outcome(otherErr)
-		}
-		jsonOK(w, map[string]any{"success": false, "error": reason})
+	_, err := model.Run(
+		"You are a connectivity check. Do not call any tool. Reply with exactly: OK",
+		[]assistantMessage{{Role: "user", Content: "ping"}},
+		assistantTools,
+		func(toolCall) any { return map[string]any{"error": "not available in a test"} },
+	)
+	if err != nil {
+		log.Printf("[Assistant] key test failed: %v", err)
+		jsonOK(w, map[string]any{"success": false, "error": failureReason(err)})
 		return
 	}
 
 	jsonOK(w, map[string]any{
 		"success": true,
 		"message": "Connection verified!",
+		"model":   model.modelName(),
 		"seconds": fmt.Sprintf("%.1f", time.Since(start).Seconds()),
 	})
 }
