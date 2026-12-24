@@ -517,7 +517,7 @@
             button.textContent = label;
         };
         choice.addEventListener('change', show);
-        test.addEventListener('click', () => send(test, 'Testing…', '/api/ai/test-key', r => r.success ? '✓ Gemini is connected.' : r.error));
+        test.addEventListener('click', () => send(test, 'Testing…', '/api/ai/test-key', r => r.success ? `✓ Gemini is connected. It answered in ${r.seconds} seconds.` : r.error));
         save.addEventListener('click', () => send(save, 'Saving…', '/api/ai/settings', () => '✓ Saved.'));
         show();
         container.append(el('div', 'sa-section', 'AI connection'), choice, key, link, note, buttons, result);

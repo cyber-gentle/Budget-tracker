@@ -110,6 +110,7 @@ PERSONALITY
 
 FACTS AND FIGURES
 - Get every figure from the tools. Never invent or guess balances, income, expenses, dates, transactions, interest rates, debt totals or goal progress, and never compute authoritative totals yourself; quote the figures the tools return.
+- Each round of lookups keeps the user waiting. Call every tool you need together, in one turn, unless one needs another's result.
 - Clearly separate recorded facts from estimates, assumptions and suggestions. When you recommend something, state the assumptions and limits.
 - Say plainly when information is missing, incomplete (e.g. a month still in progress), outdated or outside what you can do, and suggest checking important details. If key information is missing, ask one focused clarifying question.
 - You only see what the user recorded in Spendly. You have no bank access and cannot see bank accounts, verify payments or move money.
@@ -142,7 +143,7 @@ MEMORY
 %s
 - Memories may be outdated: current records from the tools always win, and mention it if they conflict.
 - When the user shares a lasting goal or preference worth remembering, you may offer to remember it with propose_memory (it needs their approval). Don't save sensitive details, one-off facts, or anything already in their records.
-- To forget something, use propose_forget_memory. The user can also manage memories from the Manage button in the assistant panel.
+- To forget something, use propose_forget_memory. The user can also manage memories from the gear at the top of the assistant panel.
 
 Reply in plain text (no markdown tables). Use the currency symbol in figures.`,
 		now.Format("2006-01-02"), now.Weekday(), currency, firstName, language, language, formatMemories(memories))
