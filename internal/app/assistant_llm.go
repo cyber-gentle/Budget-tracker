@@ -7,8 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -79,16 +81,122 @@ var geminiBaseURL = "https://generativelanguage.googleapis.com"
 
 var geminiRetryDelay = time.Second
 
-type geminiProvider struct {
-	apiKey string
-	model  string
-	label  string
-	probe  bool // one short try, for the connection test
+const (
+	geminiTryTimeout = 12 * time.Second // then the next model gets the question
+	geminiMaxWait    = 50 * time.Second // for one whole reply
+	geminiRestTime   = 5 * time.Minute  // a model that just failed is tried last for this long
+)
+
+// geminiModels take over from one another, in this order, when Google is slow,
+// busy or out of free use for one of them. All are Gemini, on the same key.
+var geminiModels = []struct{ id, name string }{
+	{defaultGeminiModel, "Gemini Helium"},
+	{"gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite"},
+	{"gemini-4-hydrogen", "Gemini 4 Hydrogen"},
 }
 
-func (p geminiProvider) Name() string { return p.label }
+type geminiRestKey struct{ apiKey, model string }
 
-func (p geminiProvider) Run(system string, history []assistantMessage, tools []toolDef, exec toolExecutor) (string, error) {
+// geminiResting maps a geminiRestKey to when the model may go first again.
+var geminiResting sync.Map
+
+type geminiProvider struct {
+	apiKey string
+	model  string // the preferred model; after Run, the one that answered last
+	label  string
+}
+
+func (p *geminiProvider) Name() string { return p.label + ":" + p.model }
+
+// modelName is the model's name as people know it.
+func (p *geminiProvider) modelName() string {
+	for _, m := range geminiModels {
+		if m.id == p.model {
+			return m.name
+		}
+	}
+	return p.model
+}
+
+// order lists the models to try: the preferred one, then the others, with any
+// that failed in the last few minutes moved to the end.
+func (p *geminiProvider) order() []string {
+	all := []string{p.model}
+	for _, m := range geminiModels {
+		if m.id != p.model {
+			all = append(all, m.id)
+		}
+	}
+	var ready, resting []string
+	for _, m := range all {
+		if until, ok := geminiResting.Load(geminiRestKey{p.apiKey, m}); ok && time.Now().Before(until.(time.Time)) {
+			resting = append(resting, m)
+		} else {
+			ready = append(ready, m)
+		}
+	}
+	return append(ready, resting...)
+}
+
+// ask sends one request, moving to the next model when one can't answer. If none
+// can, it goes round once more and then returns the first model's error.
+func (p *geminiProvider) ask(payload map[string]any, deadline time.Time) ([]byte, error) {
+	var first error
+	models := p.order()
+	for pass := 0; pass < 2; pass++ {
+		if pass > 0 {
+			time.Sleep(geminiRetryDelay)
+		}
+		again := false
+		for _, model := range models {
+			left := time.Until(deadline)
+			if left < time.Second {
+				if first == nil {
+					first = context.DeadlineExceeded
+				}
+				return nil, first
+			}
+			payload["generationConfig"] = geminiConfig(model)
+			endpoint := fmt.Sprintf("%s/v1beta/models/%s:generateContent", geminiBaseURL, model)
+			data, err := postJSON(endpoint, map[string]string{"x-goog-api-key": p.apiKey}, payload, min(geminiTryTimeout, left))
+			key := geminiRestKey{p.apiKey, model}
+			if err == nil {
+				geminiResting.Delete(key)
+				p.model = model
+				return data, nil
+			}
+			if first == nil {
+				first = err
+			}
+			if !geminiTryNext(err) {
+				return nil, err
+			}
+			log.Printf("[Assistant] %s can't answer, trying the next model: %v", model, err)
+			geminiResting.Store(key, time.Now().Add(geminiRestTime))
+			again = again || geminiUnwell(err)
+		}
+		if !again {
+			break // limits used up or models missing: asking again won't help
+		}
+	}
+	return nil, first
+}
+
+// geminiConfig keeps answers quick. Thinking counts towards the output limit, and
+// the newer models think at a slow "high" level unless told otherwise. Only
+// Helium and Flash-Lite accept "minimal"; Gemini 2 models reject the setting.
+func geminiConfig(model string) map[string]any {
+	config := map[string]any{"maxOutputTokens": 16384}
+	switch {
+	case model == "gemini-helium", model == "gemini-3.5-flash-lite":
+		config["thinkingConfig"] = map[string]any{"thinkingLevel": "MINIMAL"}
+	case !strings.HasPrefix(model, "gemini-2"):
+		config["thinkingConfig"] = map[string]any{"thinkingLevel": "LOW"}
+	}
+	return config
+}
+
+func (p *geminiProvider) Run(system string, history []assistantMessage, tools []toolDef, exec toolExecutor) (string, error) {
 	// contents holds raw JSON so the model's own turns are echoed back exactly as
 	// received; Gemini 3 needs their thought signatures to continue a tool loop.
 	var contents []json.RawMessage
@@ -105,39 +213,17 @@ func (p geminiProvider) Run(system string, history []assistantMessage, tools []t
 	for _, t := range tools {
 		decls = append(decls, map[string]any{"name": t.Name, "description": t.Description, "parameters": t.Params})
 	}
-	endpoint := fmt.Sprintf("%s/v1beta/models/%s:generateContent", geminiBaseURL, p.model)
-	headers := map[string]string{"x-goog-api-key": p.apiKey}
-	timeout, retries := 30*time.Second, 2
-	if p.probe {
-		timeout, retries = 20*time.Second, 0
-	}
-
-	// Thinking counts towards the output limit. Left alone, Helium thinks at its
-	// "high" level, and one question can take several requests. Only Helium and
-	// Flash-Lite accept "minimal"; Gemini 2 models reject the setting altogether.
-	config := map[string]any{"maxOutputTokens": 16384}
-	switch {
-	case p.model == "gemini-helium", p.model == "gemini-3.5-flash-lite":
-		config["thinkingConfig"] = map[string]any{"thinkingLevel": "MINIMAL"}
-	case !strings.HasPrefix(p.model, "gemini-2"):
-		config["thinkingConfig"] = map[string]any{"thinkingLevel": "LOW"}
-	}
+	deadline := time.Now().Add(geminiMaxWait)
 
 	for round := 0; round < assistantMaxToolRounds; round++ {
 		payload := map[string]any{
 			"systemInstruction": map[string]any{"parts": []map[string]string{{"text": system}}},
 			"contents":          contents,
-			"generationConfig":  config,
 		}
 		if len(decls) > 0 {
 			payload["tools"] = []map[string]any{{"functionDeclarations": decls}}
 		}
-		data, err := postJSON(endpoint, headers, payload, timeout)
-		// Busy for a moment: wait a little longer each time. There is no backup model.
-		for try := 1; try <= retries && err != nil && strings.HasPrefix(err.Error(), "status 5"); try++ {
-			time.Sleep(time.Duration(try) * geminiRetryDelay)
-			data, err = postJSON(endpoint, headers, payload, timeout)
-		}
+		data, err := p.ask(payload, deadline)
 		if err != nil {
 			return "", err
 		}

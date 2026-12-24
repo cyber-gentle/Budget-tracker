@@ -105,6 +105,8 @@ func useFakeGemini(t *testing.T, f *fakeModel) {
 	geminiBaseURL = srv.URL
 	t.Cleanup(func() { geminiBaseURL = old })
 	t.Setenv("GEMINI_API_KEY", "test-gemini-key")
+	geminiResting.Clear()
+	t.Cleanup(geminiResting.Clear)
 }
 
 func txCount(t *testing.T, app *App, username string) int {
@@ -315,7 +317,7 @@ func TestAssistantUsesGeminiOnly(t *testing.T) {
 	useFakeGemini(t, f)
 	t.Setenv("GROQ_API_KEY", "still-set")
 	rec := assistantPost(app, token, "/api/assistant/chat", map[string]any{"messages": []assistantMessage{user("spent 3500 on lunch")}})
-	if rec.Code != 502 || strings.Contains(rec.Body.String(), "action") || len(f.requests) != 3 {
+	if rec.Code != 502 || strings.Contains(rec.Body.String(), "action") || len(f.requests) != 2*len(geminiModels) {
 		t.Fatalf("%d %s after %d tries", rec.Code, rec.Body, len(f.requests))
 	}
 }

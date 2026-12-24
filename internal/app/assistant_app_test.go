@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
-	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -396,7 +395,7 @@ func TestAssistantPicksOneKey(t *testing.T) {
 		}
 	}
 	f.responses = []string{geminiTurn(`{"text":"OK"}`)}
-	if rec := assistantPost(app, token, "/api/ai/test-key", map[string]string{"provider": "gemini", "api_key": "typed-key"}); !strings.Contains(rec.Body.String(), `"success":true`) || !strings.Contains(rec.Body.String(), `"seconds":"0.0"`) ||
+	if rec := assistantPost(app, token, "/api/ai/test-key", map[string]string{"provider": "gemini", "api_key": "typed-key"}); !strings.Contains(rec.Body.String(), `"success":true`) || !strings.Contains(rec.Body.String(), `"model":"Gemini Helium","seconds":"0.0"`) ||
 		f.headers[len(f.headers)-1].Get("x-goog-api-key") != "typed-key" {
 		t.Errorf("typed key: %s", rec.Body)
 	}
@@ -408,41 +407,67 @@ func TestAssistantPicksOneKey(t *testing.T) {
 	}
 }
 
-func TestAssistantTestFindsTheCause(t *testing.T) {
+// One Gemini model takes over from another, on the same key, without losing the
+// lookups already made; the one that failed then waits at the back.
+func TestGeminiModelsTakeOver(t *testing.T) {
 	app, token := assistantTestApp(t)
-	old, oldURL := geminiRetryDelay, geminiBaseURL
-	geminiRetryDelay = 0
-	t.Cleanup(func() { geminiRetryDelay, geminiBaseURL = old, oldURL })
-	t.Setenv("GEMINI_API_KEY", "test-gemini-key")
-	var otherCalls atomic.Int32
+	useFakeGemini(t, &fakeModel{})
+	busy := map[string]int{}
+	var asked []string
+	var last string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
-		if strings.Contains(r.URL.Path, otherGeminiModel+":") {
-			otherCalls.Add(1)
-		} else if strings.Contains(string(body), "functionDeclarations") {
-			http.Error(w, "high demand", 503)
+		_, model, _ := strings.Cut(r.URL.Path, "/models/")
+		model, _, _ = strings.Cut(model, ":")
+		asked, last = append(asked, model), string(body)
+		if r.Header.Get("x-goog-api-key") != "test-gemini-key" {
+			t.Error("key changed")
+		}
+		if code := busy[model]; code != 0 {
+			w.WriteHeader(code)
 			return
 		}
-		_, _ = w.Write([]byte(geminiTurn(`{"text":"OK"}`)))
+		if !strings.Contains(last, "functionResponse") {
+			busy[model] = 503 // answers once, then gets busy half way through
+			_, _ = w.Write([]byte(geminiTurn(`{"functionCall":{"name":"get_spending","args":{}},"thoughtSignature":"sig-1"}`)))
+			return
+		}
+		_, _ = w.Write([]byte(geminiTurn(`{"text":"All done"}`)))
 	}))
 	defer srv.Close()
 	geminiBaseURL = srv.URL
-	rec := assistantPost(app, token, "/api/ai/test-key", map[string]string{"provider": "hybrid"})
-	if b := rec.Body.String(); !strings.Contains(b, "too busy") || !strings.Contains(b, "a short message to "+defaultGeminiModel+" worked.") ||
-		!strings.Contains(b, "A full message to "+otherGeminiModel+" worked.") || !strings.Contains(b, `"success":false`) || otherCalls.Load() != 1 {
-		t.Errorf("test: %s (%d other calls)", b, otherCalls.Load())
+	expect := func(want ...string) {
+		t.Helper()
+		if strings.Join(asked, " ") != strings.Join(want, " ") {
+			t.Errorf("asked %v, want %v", asked, want)
+		}
+		asked = nil
 	}
-	rec = assistantPost(app, token, "/api/assistant/chat", map[string]any{"messages": []assistantMessage{user("hi")}})
-	if rec.Code != 502 || otherCalls.Load() != 1 {
-		t.Errorf("chat must not switch model: %d %s (%d other calls)", rec.Code, rec.Body, otherCalls.Load())
+	const helium, lite, hydrogen = "gemini-helium", "gemini-3.5-flash-lite", "gemini-4-hydrogen"
+
+	out := chat(t, app, token, user("How much have I spent?"))
+	if out.Reply != "All done" || out.Source != "gemini:"+lite || !strings.Contains(last, "sig-1") {
+		t.Errorf("%+v", out)
 	}
+	expect(helium, helium, lite)
+
+	busy = map[string]int{lite: 429}
+	out = chat(t, app, token, user("And now?"))
+	if out.Source != "gemini:"+helium {
+		t.Errorf("%+v", out)
+	}
+	expect(lite, hydrogen, hydrogen, helium)
+
+	geminiResting.Clear()
+	busy = map[string]int{helium: 401}
+	if rec := assistantPost(app, token, "/api/ai/test-key", map[string]string{"provider": "hybrid"}); !strings.Contains(rec.Body.String(), "refused") {
+		t.Errorf("%s", rec.Body)
+	}
+	expect(helium) // a refused key is refused for every model
 	slow := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { time.Sleep(200 * time.Millisecond) }))
 	defer slow.Close()
 	if _, err := postJSON(slow.URL, nil, "x", 20*time.Millisecond); err == nil || !geminiUnwell(err) || !strings.Contains(failureReason(err), "too long") {
 		t.Errorf("a real timeout: %v", err)
-	}
-	if geminiUnwell(errors.New("status 429: quota")) {
-		t.Error("a used-up limit should not trigger more requests")
 	}
 	for text, want := range map[string]string{"context deadline exceeded": "too long", `gemini returned no text: finish reason "MAX_TOKENS"`: "without an answer"} {
 		if got := failureReason(errors.New(text)); !strings.Contains(got, want) {

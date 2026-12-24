@@ -27,7 +27,6 @@ const (
 	assistantMaxMsgChars  = 1500
 	assistantMaxBodyBytes = 64 << 10
 	defaultGeminiModel    = "gemini-helium"
-	otherGeminiModel      = "gemini-4-hydrogen" // only tried by the connection test
 )
 
 type assistantMessage struct {
@@ -80,8 +79,8 @@ func geminiModelFor(userModel string) string {
 	return userModel
 }
 
-// assistantModel picks the one Gemini model that answers this user: with their own
-// key if they chose that, otherwise with the site's. There is no backup. ok is
+// assistantModel picks the key and preferred Gemini model for this user: their own
+// key if they chose that, otherwise the site's. The two are never mixed. ok is
 // false when there is no key, and for a user who chose offline mode: their data
 // must not leave the server.
 func assistantModel(settings *AISettings) (p geminiProvider, ok bool) {
@@ -93,9 +92,8 @@ func assistantModel(settings *AISettings) (p geminiProvider, ok bool) {
 			return geminiProvider{apiKey: key, model: geminiModelFor(settings.Model), label: "gemini (your key)"}, true
 		}
 	}
-	model := geminiModelFor("")
 	key := strings.TrimSpace(os.Getenv("GEMINI_API_KEY"))
-	return geminiProvider{apiKey: key, model: model, label: "gemini:" + model}, key != ""
+	return geminiProvider{apiKey: key, model: geminiModelFor(""), label: "gemini"}, key != ""
 }
 
 func assistantSystemPrompt(firstName, currency, language string, memories []AssistantMemory, now time.Time) string {
@@ -280,6 +278,12 @@ const errNoAIKey = "The assistant isn't connected yet: this site has no Gemini k
 func geminiUnwell(err error) bool {
 	var timeout net.Error
 	return strings.HasPrefix(err.Error(), "status 5") || (errors.As(err, &timeout) && timeout.Timeout())
+}
+
+// geminiTryNext reports a problem that belongs to one model, so another on the same
+// key may still answer: a fault, silence, a used-up limit or a missing model.
+func geminiTryNext(err error) bool {
+	return geminiUnwell(err) || strings.HasPrefix(err.Error(), "status 429") || strings.HasPrefix(err.Error(), "status 404")
 }
 
 // failureReason says in plain words why Gemini did not answer. The full
