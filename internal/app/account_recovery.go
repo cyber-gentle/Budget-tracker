@@ -366,7 +366,7 @@ var userTables = []string{
 	"categories", "account_transfers", "accounts", "split_participants", "splits",
 	"custom_assets_liabilities", "net_worth_snapshots", "receipts", "receipt_files", "recurring_incomes",
 	"cash_flow_settings", "ai_settings", "assistant_memories", "assistant_prefs",
-	"password_resets", "sessions", "users",
+	"offline_capture_posts", "offline_capture_profiles", "password_resets", "sessions", "users",
 }
 
 // DeleteUser permanently removes the user and all their data after checking

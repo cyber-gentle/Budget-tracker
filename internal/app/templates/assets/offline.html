@@ -3,24 +3,84 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#084A30">
-    <title>No internet - Spendly</title>
-    <!-- Kept on the device by js/sw.js, so everything it needs is in this file. -->
+    <meta name="theme-color" content="#084a30">
+    <title>Offline entries — Spendly</title>
     <style>
-        body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #084A30; font-family: system-ui, sans-serif; }
-        main { box-sizing: border-box; width: calc(100% - 32px); max-width: 360px; padding: 32px 24px; border-radius: 16px; background: #fff; color: #0f172a; text-align: center; }
-        h1 { margin: 0 0 8px; font-size: 20px; }
-        p { margin: 0 0 24px; font-size: 15px; line-height: 1.5; color: #475569; }
-        button { width: 100%; padding: 12px; border: 0; border-radius: 12px; background: #065f46; color: #fff; font: 600 15px system-ui, sans-serif; cursor: pointer; }
-        @media (prefers-color-scheme: dark) { main { background: #0f172a; color: #fff; } p { color: #cbd5e1; } }
+        :root { color-scheme: light dark; --canvas:#eff4f0; --paper:#fff; --text:#15271d; --muted:#435b4e; --line:#d2ded5; --soft:#e5efe8; --green:#085937; --white:#fff; --warn:#923123; }
+        @media (prefers-color-scheme:dark) { :root { --canvas:#101a15; --paper:#17261d; --text:#edf5ef; --muted:#b0c8b7; --line:#3d5948; --soft:#23392c; --green:#a8e6b5; --white:#122a1c; --warn:#ffb3a2; } }
+        * { box-sizing:border-box; }
+        body { margin:0; background:var(--canvas); color:var(--text); font:16px/1.5 system-ui,sans-serif; }
+        main { max-width:540px; padding:30px 18px max(30px, env(safe-area-inset-bottom)); margin:0 auto; }
+        header { margin-bottom:18px; }
+        h1 { margin:9px 0 5px; font-size:clamp(28px,6vw,38px); letter-spacing:-.04em; line-height:1.1; }
+        h2 { margin:0; font-size:19px; letter-spacing:-.015em; }
+        p { margin:6px 0 12px; color:var(--muted); }
+        a { color:var(--green); font-weight:650; }
+        .brand { display:inline-flex; align-items:center; gap:7px; min-height:44px; text-decoration:none; font-size:14px; }
+        .brand span { display:grid; place-items:center; width:28px; height:28px; border-radius:9px; background:var(--green); color:var(--white); font-weight:750; }
+        .card { margin:12px 0; padding:18px; border:1px solid var(--line); background:var(--paper); border-radius:18px; }
+        .status { font-size:14px; background:var(--soft); padding:8px 12px; border-radius:10px; color:var(--text); }
+        .error { color:var(--warn); }
+        form label { display:block; font-weight:650; font-size:14px; margin-bottom:10px; min-width:0; }
+        input, select { display:block; width:100%; margin-top:4px; border:1px solid var(--line); border-radius:9px; padding:9px 10px; min-height:44px; background:var(--canvas); color:var(--text); font:inherit; font-size:16px; }
+        button { border:1px solid var(--line); border-radius:10px; min-height:44px; padding:8px 12px; background:var(--paper); color:var(--text); font:650 14px system-ui,sans-serif; cursor:pointer; }
+        button.primary { background:var(--green); color:var(--white); border-color:var(--green); }
+        button:disabled { opacity:.58; cursor:default; }
+        button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline:2px solid var(--green); outline-offset:2px; }
+        .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+        .row { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+        .muted { font-size:13px; }
+        .entries { list-style:none; padding:0; margin:8px 0 0; }
+        .entry { padding:10px 0; border-top:1px solid var(--line); }
+        .entry div { overflow-wrap:anywhere; flex:1; min-width:140px; }
+        .entry p { margin:3px 0; }
+        .entry button { flex:none; }
+        .clear { color:var(--warn); }
+        [hidden] { display:none !important; }
+        @media (max-width:340px) { .grid { grid-template-columns:1fr; gap:0; } }
     </style>
 </head>
 <body>
-    <main>
-        <h1>No internet connection</h1>
-        <p>Spendly needs the internet to show your money. Everything you saved is safe. This page will open by itself when you are back online.</p>
-        <button type="button" onclick="location.reload()">Try again</button>
-    </main>
-    <script>window.addEventListener('online', () => location.reload());</script>
+<main>
+    <header>
+        <a class="brand" href="/dashboard"><span aria-hidden="true">S</span> Back to Spendly</a>
+        <h1>Offline entries</h1>
+        <p>Record a transaction without signal. Review and sync it when you’re back online.</p>
+        <p id="connection" class="status" role="status">Checking this device…</p>
+        <p id="notice" role="status" aria-live="polite" hidden></p>
+    </header>
+    <section class="card" id="setup" hidden>
+        <h2>Set up this device</h2>
+        <p>Enable offline entry once while signed in. Drafts stay in this browser until you sync or clear them. Anyone who can open this browser offline may be able to see them.</p>
+        <div class="row"><button type="button" class="primary" id="enable">Enable on this device</button><a href="/login">Sign in</a></div>
+    </section>
+    <section class="card" id="capture" hidden>
+        <h2>Add a transaction</h2>
+        <p class="muted">Saved here first. You can categorize it in Transactions after syncing.</p>
+        <form id="offline-entry-form">
+            <div class="grid">
+                <label>Type <select name="type"><option value="expense">Expense</option><option value="income">Income</option></select></label>
+                <label>Amount <input name="amount" type="text" inputmode="decimal" maxlength="18" required placeholder="0.00"></label>
+            </div>
+            <div class="grid">
+                <label>Wallet <select name="wallet" required></select></label>
+                <label>Date <input name="date" type="date" required></label>
+            </div>
+            <label>Note (optional) <input name="note" maxlength="240" placeholder="e.g. Lunch"></label>
+            <button type="submit" class="primary">Save on this device</button>
+        </form>
+    </section>
+    <section class="card" id="outbox" hidden>
+        <div class="row"><h2 id="pending-title">Pending entries</h2><button type="button" class="primary" id="sync">Sync pending entries</button></div>
+        <p id="pending-help" class="muted"></p>
+        <ul class="entries" id="entries"></ul>
+    </section>
+    <section class="card" id="device-controls" hidden>
+        <button type="button" class="clear" id="clear">Clear offline data on this device</button>
+        <p class="muted">This turns off offline entry here and discards pending drafts. Clearing browser data may also remove drafts.</p>
+    </section>
+    <noscript>No internet? Enable JavaScript and set up this device while signed in to save offline entries.</noscript>
+</main>
+<script>/*__OFFLINE_CAPTURE_SCRIPT__*/</script>
 </body>
 </html>

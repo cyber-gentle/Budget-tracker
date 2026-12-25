@@ -38,6 +38,14 @@ Spendly is a fast, responsive, and intuitive personal budget tracking web applic
    *(Without environment variables, Spendly automatically falls back to a local SQLite database `spendly.db`)*
 3. Open [http://localhost:8080](http://localhost:8080) in your browser.
 
+### Offline entries on your phone
+
+1. While online, sign in and open **Offline entries** from Dashboard or Transactions. Choose **Enable on this device**. Use Spendly in that same browser or installed-app instance when you go offline.
+2. With no signal, open Spendly and use the offline screen to record an expense or income with a wallet, amount, date and optional note. A draft is saved in that browser only; it does not affect your balance yet.
+3. When back online and signed into the same account, open **Offline entries**, review the drafts and tap **Sync pending entries**. Repeat safely after an uncertain connection. Synced entries are filed under Other; categorize them from Transactions. If a wallet was deleted or its currency changed, the draft stays on your device for review rather than posting to a different wallet.
+
+Use offline entry only on a trusted device. Drafts and wallet names are stored in browser IndexedDB; this is not a backup, and someone with access to that browser may be able to read them offline. Clearing site data or using a different browser or install can remove or hide pending drafts. You can also clear drafts from the offline screen. Spendly does not cache signed-in pages or balances for offline use. Dashboard, receipts, voice and cloud assistant features are not available from the offline screen. A secure browser context (HTTPS or localhost) is required.
+
 ### Styles (Tailwind CSS)
 
 Pages use a compiled stylesheet, `internal/app/templates/css/tailwind.css`, built from `tailwind.config.js` with the Tailwind standalone CLI (no Node project needed). After changing classes in any template or script, rebuild and commit it:
