@@ -1,6 +1,6 @@
 // Service worker for the installed app, served at /sw.js (pwa.go).
-// Only the design files and the "no internet" page are kept on the device.
-// Pages and API answers hold personal figures, so they are never stored here.
+// Only design files and the public offline-entry shell are cached here.
+// Signed-in pages and API answers are never cached by this worker.
 const CACHE = 'spendly-__VERSION__';
 const OFFLINE = '/offline';
 
@@ -12,7 +12,7 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
     e.waitUntil(caches.keys()
-        .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+        .then((keys) => Promise.all(keys.filter((k) => k.startsWith('spendly-') && k !== CACHE).map((k) => caches.delete(k))))
         .then(() => self.clients.claim()));
 });
 
