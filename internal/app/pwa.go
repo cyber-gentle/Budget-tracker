@@ -18,7 +18,8 @@ func (app *App) pwaRoutes() {
 		}
 		return data
 	}
-	offline := read("assets/offline.html")
+	capture := read("js/offline-capture.js")
+	offline := bytes.Replace(read("assets/offline.html"), []byte("/*__OFFLINE_CAPTURE_SCRIPT__*/"), capture, 1)
 	// A changed offline page changes the worker, which makes devices fetch it again.
 	sum := sha256.Sum256(offline)
 	worker := bytes.Replace(read("js/sw.js"), []byte("__VERSION__"), []byte(hex.EncodeToString(sum[:])[:12]), 1)
