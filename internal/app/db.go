@@ -136,6 +136,18 @@ func (s *DBStore) migrate() error {
 		type TEXT NOT NULL
 	);
 
+	CREATE TABLE IF NOT EXISTS offline_capture_profiles (
+		username TEXT PRIMARY KEY,
+		profile_id TEXT NOT NULL UNIQUE
+	);
+
+	CREATE TABLE IF NOT EXISTS offline_capture_posts (
+		username TEXT NOT NULL,
+		entry_id TEXT NOT NULL,
+		digest TEXT NOT NULL,
+		PRIMARY KEY (username, entry_id)
+	);
+
 	CREATE TABLE IF NOT EXISTS budgets (
 		username TEXT NOT NULL,
 		category TEXT NOT NULL,
