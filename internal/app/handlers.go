@@ -264,6 +264,7 @@ func (app *App) routes() {
 	app.pwaRoutes()
 	app.Mux.HandleFunc("/api/offline/profile", app.handleOfflineProfile)
 	app.Mux.HandleFunc("/api/offline/sync", app.handleOfflineSync)
+	app.Mux.HandleFunc("/api/offline/ledger", app.handleOfflineLedger)
 
 	// Pages
 	app.Mux.HandleFunc("/", app.HandleHome)

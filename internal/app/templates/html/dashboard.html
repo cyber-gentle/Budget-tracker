@@ -129,7 +129,7 @@
                 <div class="flex items-center justify-between mb-1">
                     <h2 class="font-heading text-base font-bold">Recent transactions</h2>
                     <div class="flex flex-wrap items-center justify-end gap-3">
-                        <a href="/offline" class="tap-target text-sm font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">Offline entries</a>
+                        <a href="/offline" class="tap-target text-sm font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">Older offline drafts</a>
                         <a href="/transactions" class="tap-target text-sm font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">See all</a>
                     </div>
                 </div>
@@ -2478,6 +2478,7 @@
                 if (!res.ok) return;
                 const data = await res.json();
                 userAccounts = data.accounts || [];
+                if (document.querySelector('meta[name="spendly-offline-shell"]') && data.currency) currentCurrency = data.currency;
 
                 lastWalletsTotalBal = data.total_balance || 0;
                 renderAccountCards(data.total_balance || 0);
@@ -2968,7 +2969,7 @@
                 <a href="/transactions" class="flex items-center gap-3 py-3 -mx-2 px-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors">
                     ${SpendlyIcons.chip(meta.label, meta.color, 'w-10 h-10 text-sm !rounded-full')}
                     <span class="min-w-0 flex-1">
-                        <span class="block text-sm font-semibold truncate">${esc(t.note || meta.label)}</span>
+                        <span class="block text-sm font-semibold truncate">${esc(t.note || meta.label)}${t.offline_pending ? ' · Pending' : ''}</span>
                         <span class="block text-xs text-slate-500 dark:text-slate-400 truncate">${esc(label)} · ${fmtDate(t.date)}</span>
                     </span>
                     <span class="text-sm font-bold whitespace-nowrap ${tone}">${isBalanceHidden ? '••••' : (t.type === 'income' ? '+' : '−') + '\u2009' + fmtMoney(t.amount)}</span>
@@ -2993,6 +2994,7 @@
             }
         }
 
+        window.addEventListener('spendly:ledger-updated', () => void loadAll());
         // Initial Load
         loadAll();
         // Open modal if directed by query parameters (e.g., from other pages' profile dropdown)

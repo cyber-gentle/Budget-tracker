@@ -148,6 +148,13 @@ func (s *DBStore) migrate() error {
 		PRIMARY KEY (username, entry_id)
 	);
 
+ CREATE TABLE IF NOT EXISTS offline_ledger_wallet_refs (
+  username TEXT NOT NULL,
+  operation_id TEXT NOT NULL,
+  wallet_id INTEGER NOT NULL,
+  PRIMARY KEY (username, operation_id)
+ );
+
 	CREATE TABLE IF NOT EXISTS budgets (
 		username TEXT NOT NULL,
 		category TEXT NOT NULL,
