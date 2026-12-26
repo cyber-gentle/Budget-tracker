@@ -51,13 +51,15 @@
                 <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">All your money in and out. Tap one to change it.</p>
             </div>
             <div class="flex items-center gap-2 w-full sm:w-auto">
-                <a href="/offline" class="tap-target inline-flex items-center justify-center px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-semibold text-emerald-700 dark:text-emerald-400">Offline entries</a>
+                <a href="/offline" class="tap-target inline-flex items-center justify-center px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-semibold text-emerald-700 dark:text-emerald-400">Older offline drafts</a>
                 <button type="button" id="btn-open-add" onclick="openAddModal()" class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-bold btn-primary rounded-xl transition-all shadow-sm cursor-pointer">
                     <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
                     <span>Add Transaction</span>
                 </button>
             </div>
         </div>
+
+        <ul id="offline-ledger-review" class="rounded-xl border border-slate-200 dark:border-slate-700 p-3 text-sm" aria-label="Offline changes that need review" hidden></ul>
 
         <!-- Totals for the chosen month and filters -->
         <section class="bg-emerald-800 dark:bg-emerald-950 dark:border dark:border-emerald-900 text-white rounded-2xl p-4 sm:p-6">
@@ -526,6 +528,10 @@
                 if (res.ok) {
                     const data = await res.json();
                     accounts = data.accounts || [];
+                    if (document.querySelector('meta[name="spendly-offline-shell"]') && data.currency) {
+                        currentCurrency = data.currency;
+                        document.querySelectorAll('.currency-label').forEach(el => { el.textContent = currentCurrency; });
+                    }
                     populateAccountSelects();
                 }
             } catch (err) {
@@ -752,7 +758,7 @@
                         </div>
                         <button type="button" onclick="editTransaction('${tx.id}')" class="min-w-0 flex-1 text-left cursor-pointer">
                             <span class="block text-sm font-semibold text-slate-900 dark:text-white truncate">${esc(title)}</span>
-                            <span class="block text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">${esc(kind)} · ${byDay ? '' : esc(day) + ' · '}${esc(accName)}</span>
+                            <span class="block text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">${esc(kind)} · ${byDay ? '' : esc(day) + ' · '}${esc(accName)}${tx.offline_pending ? ` · ${esc(tx.offline_problem || 'Pending sync')}` : ''}</span>
                         </button>
                         <span class="font-heading text-sm font-bold whitespace-nowrap ${tone}">${isIncome ? '+' : '−'}\u2009${fmtMoney(tx.amount)}</span>
                         <button type="button" onclick="promptDeleteTransaction('${tx.id}')" data-id="${tx.id}" class="btn-delete-transaction hidden sm:block p-1.5 rounded-xl text-slate-500 dark:text-slate-400 hover:text-rose-700 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer" title="Delete" aria-label="Delete">
@@ -898,13 +904,16 @@
                     await loadTransactions();
                     await loadAccounts();
                 } else {
-                    showToast('Could not delete the transaction. Please try again.', 'error');
+                    const error = await res.json().catch(() => ({}));
+                    showToast(error.error || 'Could not delete the transaction. Please try again.', 'error');
                 }
             } catch (err) {
                 showToast('No connection. Check your internet and try again.', 'error');
             }
         }
 
+
+        window.addEventListener('spendly:ledger-updated', async () => { await loadAccounts(); await loadTransactions(); });
 
         // Event Listeners Setup
         document.addEventListener('DOMContentLoaded', async () => {

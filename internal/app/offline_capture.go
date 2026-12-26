@@ -24,18 +24,28 @@ var (
 	offlineProfileID   = regexp.MustCompile(`^[0-9a-f]{64}$`)
 	errOfflineAccount  = errors.New("These entries belong to a different account. Sign in to the original account to sync them.")
 	errOfflineWallet   = errors.New("This wallet is unavailable or its currency changed. Review the entry before recording it manually.")
+	errOfflineRevision = errors.New("This transaction changed on another device or can no longer be edited offline. Review the current entry.")
 	errOfflineConflict = errors.New("This draft ID was already used for a different entry. Review the transaction list before trying again.")
 )
 
 type offlineEntry struct {
-	Profile     string `json:"profile"`
-	ID          string `json:"id"`
-	Wallet      int    `json:"wallet"`
-	Currency    string `json:"currency"`
-	AmountMinor int64  `json:"amount_minor"`
-	Type        string `json:"type"`
-	Date        string `json:"date"`
-	Note        string `json:"note"`
+	Profile     string                `json:"profile"`
+	ID          string                `json:"id"`
+	Wallet      int                   `json:"wallet"`
+	Currency    string                `json:"currency"`
+	AmountMinor int64                 `json:"amount_minor"`
+	Type        string                `json:"type"`
+	Date        string                `json:"date"`
+	Note        string                `json:"note"`
+	Category    string                `json:"category,omitempty"`
+	Tags        string                `json:"tags,omitempty"`
+	Operation   string                `json:"operation,omitempty"`
+	Target      int                   `json:"target,omitempty"`
+	Revision    string                `json:"revision,omitempty"`
+	ToWallet    int                   `json:"to_wallet,omitempty"`
+	WalletRef   string                `json:"wallet_ref,omitempty"`
+	ToWalletRef string                `json:"to_wallet_ref,omitempty"`
+	WalletData  *offlineWalletDetails `json:"wallet_data,omitempty"`
 }
 
 func offlineCurrency(s string) string {
@@ -174,22 +184,49 @@ func (app *App) handleOfflineSync(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	entry.Note = strings.TrimSpace(entry.Note)
-	if strings.TrimSpace(entry.Currency) == "" {
-		jsonError(w, "A wallet currency is required.", http.StatusBadRequest)
+	entry.Category = strings.TrimSpace(entry.Category)
+	entry.Tags = strings.TrimSpace(entry.Tags)
+	if !offlineProfileID.MatchString(entry.Profile) || !offlineEntryID.MatchString(entry.ID) {
+		jsonError(w, "Invalid ledger operation.", http.StatusBadRequest)
 		return
 	}
-	entry.Currency = offlineCurrency(entry.Currency)
-	amount := float64(entry.AmountMinor) / 100
-	date, dateOK := parseFormDate(entry.Date, app.DB.now(username))
-	if !offlineProfileID.MatchString(entry.Profile) || !offlineEntryID.MatchString(entry.ID) || entry.Wallet <= 0 || len(entry.Currency) > 16 || !dateOK || entry.Date == "" || len([]rune(entry.Note)) > 240 || validateTransaction(amount, entry.Type) != nil {
-		jsonError(w, "Check the entry amount, date and wallet.", http.StatusBadRequest)
-		return
+	var date time.Time
+	if isWalletOperation(entry.Operation) {
+		if !validOfflineWallet(entry) {
+			jsonError(w, "Check the wallet details.", http.StatusBadRequest)
+			return
+		}
+	} else {
+		edit := entry.Operation == "update" || entry.Operation == "delete"
+		transfer := entry.Operation == "transfer"
+		if (edit && (entry.Target <= 0 || !offlineProfileID.MatchString(entry.Revision))) ||
+			(!edit && ((!transfer && entry.Operation != "") || entry.Target != 0 || entry.Revision != "")) ||
+			(transfer && (!validWalletReference(entry.ToWallet, entry.ToWalletRef) || (entry.ToWallet == entry.Wallet && entry.ToWalletRef == entry.WalletRef))) ||
+			(!transfer && (entry.ToWallet != 0 || entry.ToWalletRef != "")) || entry.WalletData != nil {
+			jsonError(w, "Invalid ledger operation.", http.StatusBadRequest)
+			return
+		}
+		if entry.Operation != "delete" {
+			if strings.TrimSpace(entry.Currency) == "" {
+				jsonError(w, "A wallet currency is required.", http.StatusBadRequest)
+				return
+			}
+			entry.Currency = offlineCurrency(entry.Currency)
+			var dateOK bool
+			date, dateOK = parseFormDate(entry.Date, app.DB.now(username))
+			amount := float64(entry.AmountMinor) / 100
+			if !validWalletReference(entry.Wallet, entry.WalletRef) || len(entry.Currency) > 16 || !dateOK || entry.Date == "" || len([]rune(entry.Note)) > 240 || len([]rune(entry.Category)) > 100 || len([]rune(entry.Tags)) > 500 ||
+				(transfer && !validPositiveMoney(amount)) || (!transfer && validateTransaction(amount, entry.Type) != nil) {
+				jsonError(w, "Check the entry amount, date and wallet.", http.StatusBadRequest)
+				return
+			}
+		}
 	}
 	if err := app.DB.postOfflineEntry(r.Context(), username, entry, date); err != nil {
 		switch err {
 		case errOfflineAccount:
 			jsonError(w, err.Error(), http.StatusForbidden)
-		case errOfflineWallet, errOfflineConflict:
+		case errOfflineWallet, errOfflineConflict, errOfflineRevision, errOfflineWalletRevision:
 			jsonError(w, err.Error(), http.StatusConflict)
 		default:
 			offlineCaptureError(w, err)
@@ -241,6 +278,45 @@ func (s *DBStore) postOfflineEntry(ctx context.Context, username string, entry o
 		}
 		return nil
 	}
+	if isWalletOperation(entry.Operation) {
+		if err := applyOfflineWallet(ctx, tx, username, entry); err != nil {
+			return err
+		}
+		return tx.Commit()
+	}
+	for _, ref := range []struct {
+		ID  *int
+		Ref string
+	}{{&entry.Wallet, entry.WalletRef}, {&entry.ToWallet, entry.ToWalletRef}} {
+		if ref.Ref == "" {
+			continue
+		}
+		wallet, err := lookupOfflineWallet(ctx, tx, username, ref.Ref)
+		if err != nil {
+			return err
+		}
+		*ref.ID = wallet
+	}
+	if entry.Operation == "update" || entry.Operation == "delete" {
+		target := Transaction{}
+		err := tx.QueryRowContext(ctx, `SELECT id, amount, category, COALESCE(note,''), date, type, COALESCE(tags,''), COALESCE(account_id,0), COALESCE(receipt_url,''), is_transfer, goal_id
+   FROM transactions WHERE id = ? AND username = ?`, entry.Target, username).Scan(&target.ID, &target.Amount, &target.Category, &target.Note, &target.Date, &target.Type, &target.Tags, &target.AccountID, &target.ReceiptURL, &target.IsTransfer, &target.GoalID)
+		if errors.Is(err, sql.ErrNoRows) {
+			return errOfflineRevision
+		}
+		if err != nil {
+			return err
+		}
+		if target.IsTransfer || target.GoalID != 0 || target.ReceiptURL != "" || offlineRevision(target) != entry.Revision {
+			return errOfflineRevision
+		}
+		if entry.Operation == "delete" {
+			if _, err := tx.ExecContext(ctx, `DELETE FROM transactions WHERE id = ? AND username = ?`, entry.Target, username); err != nil {
+				return err
+			}
+			return tx.Commit()
+		}
+	}
 	var currency string
 	err = tx.QueryRowContext(ctx, `SELECT COALESCE(currency, '') FROM accounts WHERE id = ? AND username = ?`, entry.Wallet, username).Scan(&currency)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -252,8 +328,39 @@ func (s *DBStore) postOfflineEntry(ctx context.Context, username string, entry o
 	if offlineCurrency(currency) != entry.Currency {
 		return errOfflineWallet
 	}
+	if entry.Operation == "transfer" {
+		if entry.Wallet == entry.ToWallet {
+			return errOfflineWallet
+		}
+		var other string
+		err := tx.QueryRowContext(ctx, `SELECT COALESCE(currency,'') FROM accounts WHERE id=? AND username=?`, entry.ToWallet, username).Scan(&other)
+		if errors.Is(err, sql.ErrNoRows) {
+			return errOfflineWallet
+		}
+		if err != nil {
+			return err
+		}
+		if offlineCurrency(other) != entry.Currency {
+			return errOfflineWallet
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO account_transfers (username,from_account_id,to_account_id,amount,note,date,created_at) VALUES (?,?,?,?,?,?,?)`, username, entry.Wallet, entry.ToWallet, float64(entry.AmountMinor)/100, entry.Note, date, time.Now()); err != nil {
+			return err
+		}
+		return tx.Commit()
+	}
+	category := entry.Category
+	if category == "" {
+		category = "other"
+	}
+	tags, _ := parseTags(entry.Tags)
+	if entry.Operation == "update" {
+		if _, err := tx.ExecContext(ctx, `UPDATE transactions SET amount=?, category=?, note=?, date=?, type=?, tags=?, account_id=? WHERE id=? AND username=?`, float64(entry.AmountMinor)/100, category, entry.Note, date, entry.Type, tags, entry.Wallet, entry.Target, username); err != nil {
+			return err
+		}
+		return tx.Commit()
+	}
 	if _, err := tx.ExecContext(ctx, `INSERT INTO transactions (username, amount, category, note, date, type, tags, account_id)
-		VALUES (?, ?, 'other', ?, ?, ?, '', ?)`, username, float64(entry.AmountMinor)/100, entry.Note, date, entry.Type, entry.Wallet); err != nil {
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, username, float64(entry.AmountMinor)/100, category, entry.Note, date, entry.Type, tags, entry.Wallet); err != nil {
 		return err
 	}
 	return tx.Commit()
