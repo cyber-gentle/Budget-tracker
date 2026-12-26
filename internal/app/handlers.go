@@ -22,6 +22,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 //go:embed templates/*
@@ -605,8 +606,15 @@ func (app *App) HandleSignupAPI(w http.ResponseWriter, r *http.Request) {
 	if fullName == "" {
 		fullName = strings.TrimSpace(r.FormValue("full_name"))
 	}
-	if fullName == "" {
-		const message = "Enter your name."
+	password := r.FormValue("password")
+	var message string
+	switch {
+	case fullName == "":
+		message = "Enter your name."
+	case utf8.RuneCountInString(password) < 8:
+		message = "Password must be at least 8 characters."
+	}
+	if message != "" {
 		if strings.Contains(r.Header.Get("Accept"), "application/json") || r.Header.Get("X-Requested-With") == "XMLHttpRequest" {
 			jsonError(w, message, http.StatusBadRequest)
 			return
@@ -616,7 +624,6 @@ func (app *App) HandleSignupAPI(w http.ResponseWriter, r *http.Request) {
 	}
 	username := strings.TrimSpace(r.FormValue("username"))
 	email := strings.TrimSpace(r.FormValue("email"))
-	password := r.FormValue("password")
 
 	if err := app.DB.Signup(username, email, password, fullName); err != nil {
 		if strings.Contains(r.Header.Get("Accept"), "application/json") || r.Header.Get("X-Requested-With") == "XMLHttpRequest" {
