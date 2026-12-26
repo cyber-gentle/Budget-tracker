@@ -58,3 +58,24 @@ func TestSignupLinksToPublicPrivacyPolicy(t *testing.T) {
 		}
 	}
 }
+
+func TestSignupRequiresAtLeastEightPasswordCharacters(t *testing.T) {
+	app := receiptTestApp(t)
+	for _, tc := range []struct {
+		password string
+		want     int
+	}{{"1234567", http.StatusBadRequest}, {"ééééééé", http.StatusBadRequest}, {"test5678", http.StatusOK}} {
+		form := url.Values{"name": {"Ada Obi"}, "username": {"signupuser"}, "email": {"signup@example.test"}, "password": {tc.password}}
+		r := httptest.NewRequest(http.MethodPost, "/api/signup", strings.NewReader(form.Encode()))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		r.Header.Set("Accept", "application/json")
+		w := httptest.NewRecorder()
+		app.Mux.ServeHTTP(w, r)
+		if w.Code != tc.want {
+			t.Fatalf("signup status = %d, want %d: %s", w.Code, tc.want, w.Body.String())
+		}
+		if tc.want == http.StatusBadRequest && !strings.Contains(w.Body.String(), "Password must be at least 8 characters.") {
+			t.Fatalf("unexpected validation response: %s", w.Body.String())
+		}
+	}
+}
