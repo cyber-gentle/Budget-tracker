@@ -270,6 +270,7 @@ func (app *App) routes() {
 	app.Mux.HandleFunc("/", app.HandleHome)
 	app.Mux.HandleFunc("/login", app.HandleLogin)
 	app.Mux.HandleFunc("/sign-up", app.HandleSignUp)
+	app.Mux.HandleFunc("/privacy", app.HandlePrivacy)
 	app.Mux.HandleFunc("/forgot-password", app.HandleForgotPasswordPage)
 	app.Mux.HandleFunc("/reset-password", app.HandleResetPasswordPage)
 	app.Mux.HandleFunc("/dashboard", app.withData(app.HandleDashboard, "/api/categories", "/api/tags", "/api/accounts", "/api/analytics", "/api/budgets/smart", "/api/transactions?limit=3"))
@@ -436,6 +437,15 @@ func (app *App) HandleSignUp(w http.ResponseWriter, r *http.Request) {
 	app.renderTemplate(w, "sign-up.html", nil)
 }
 
+func (app *App) HandlePrivacy(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		w.Header().Set("Allow", "GET, HEAD")
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	app.renderTemplate(w, "privacy.html", nil)
+}
+
 func (app *App) HandleDashboard(w http.ResponseWriter, r *http.Request) {
 	username, ok := app.getSessionUser(r)
 	if !ok {
@@ -594,6 +604,15 @@ func (app *App) HandleSignupAPI(w http.ResponseWriter, r *http.Request) {
 	fullName := strings.TrimSpace(r.FormValue("name"))
 	if fullName == "" {
 		fullName = strings.TrimSpace(r.FormValue("full_name"))
+	}
+	if fullName == "" {
+		const message = "Enter your name."
+		if strings.Contains(r.Header.Get("Accept"), "application/json") || r.Header.Get("X-Requested-With") == "XMLHttpRequest" {
+			jsonError(w, message, http.StatusBadRequest)
+			return
+		}
+		http.Redirect(w, r, "/sign-up?error="+url.QueryEscape(message), http.StatusSeeOther)
+		return
 	}
 	username := strings.TrimSpace(r.FormValue("username"))
 	email := strings.TrimSpace(r.FormValue("email"))
