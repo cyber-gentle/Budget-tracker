@@ -38,13 +38,15 @@ Spendly is a fast, responsive, and intuitive personal budget tracking web applic
    *(Without environment variables, Spendly automatically falls back to a local SQLite database `spendly.db`)*
 3. Open [http://localhost:8080](http://localhost:8080) in your browser.
 
-### Offline entries on your phone
+### Offline ledger on your phone
 
-1. While online, sign in and open **Offline entries** from Dashboard or Transactions. Choose **Enable on this device**. Use Spendly in that same browser or installed-app instance when you go offline.
-2. With no signal, open Spendly and use the offline screen to record an expense or income with a wallet, amount, date and optional note. A draft is saved in that browser only; it does not affect your balance yet.
-3. When back online and signed into the same account, open **Offline entries**, review the drafts and tap **Sync pending entries**. Repeat safely after an uncertain connection. Synced entries are filed under Other; categorize them from Transactions. If a wallet was deleted or its currency changed, the draft stays on your device for review rather than posting to a different wallet.
+Sign in online once and load Dashboard or Transactions. Spendly prepares a device copy automatically; use the same browser or installed app later. Dashboard and Transactions keep their normal controls without a connection. You can add, edit or remove ordinary transactions, record same-currency wallet transfers, and add or update wallets. You can delete an empty, non-default wallet offline; moving an active wallet's activity requires a connection. Receipts, linked transactions, and other cloud-only actions need a connection. Summary widgets outside the ledger may show the last online figures.
 
-Use offline entry only on a trusted device. Drafts and wallet names are stored in browser IndexedDB; this is not a backup, and someone with access to that browser may be able to read them offline. Clearing site data or using a different browser or install can remove or hide pending drafts. You can also clear drafts from the offline screen. Spendly does not cache signed-in pages or balances for offline use. Dashboard, receipts, voice and cloud assistant features are not available from the offline screen. A secure browser context (HTTPS or localhost) is required.
+New changes update the device ledger immediately. Spendly retries queued changes automatically on reconnection while open, or on the next launch. No background sync is promised while the app is closed. A change that no longer matches the server stays in **Transactions** for review rather than overwriting newer data. If your session expired, sign back into the original account. Drafts created with the previous **Offline entries** screen remain available under **Older offline drafts** and are not silently posted by this upgrade.
+
+Dashboard and Transactions store a local copy of your financial data in IndexedDB so the usual screens can work offline. Use a trusted device: browser storage isn't a backup, can be cleared by the browser or user, and may be accessible to someone with access to the device. Use the account menu to disable offline storage on the device. Signing out locks that ledger and keeps queued work for the original account. Only public page shells and static assets go in the service-worker cache. HTTPS or localhost is required.
+
+For a local end-to-end check, install Python Playwright and its Chromium browser, start Spendly with a disposable database, and run `SPENDLY_TEST_URL=http://127.0.0.1:8080 python scripts/test-offline-ledger.py`. The test creates a synthetic account and exercises reconnection and conflict handling.
 
 ### Styles (Tailwind CSS)
 
