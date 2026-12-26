@@ -3,10 +3,11 @@
 // Signed-in pages and API answers are never cached by this worker.
 const CACHE = 'spendly-__VERSION__';
 const OFFLINE = '/offline';
+const PRECACHE = __PRECACHE__;
 
 self.addEventListener('install', (e) => {
     e.waitUntil(caches.open(CACHE)
-        .then((c) => c.add(new Request(OFFLINE, { cache: 'reload' })))
+        .then(c => c.addAll(PRECACHE.map(path => new Request(path, { cache: 'reload' }))))
         .then(() => self.skipWaiting()));
 });
 
@@ -21,7 +22,11 @@ self.addEventListener('fetch', (e) => {
     const url = new URL(req.url);
     if (req.method !== 'GET' || url.origin !== self.location.origin) return;
     if (req.mode === 'navigate') {
-        e.respondWith(fetch(req).catch(async () => (await caches.match(OFFLINE)) || Response.error()));
+        e.respondWith(fetch(req).catch(async () => {
+            const cache = await caches.open(CACHE);
+            const shell = { '/': '/offline-shell/dashboard', '/dashboard': '/offline-shell/dashboard', '/transactions': '/offline-shell/transactions' }[url.pathname];
+            return (shell && await cache.match(shell)) || await cache.match(OFFLINE) || Response.error();
+        }));
     } else if (url.pathname.startsWith('/static/') && url.searchParams.has('v')) {
         e.respondWith(designFile(req, url));
     }

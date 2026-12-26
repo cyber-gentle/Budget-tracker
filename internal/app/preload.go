@@ -40,7 +40,8 @@ func (c *captured) serve(h http.HandlerFunc, r *http.Request) {
 // change a moment later. js/preload.js hands them to the page's own fetch calls.
 func (app *App) withData(page http.HandlerFunc, paths ...string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if _, ok := app.getSessionUser(r); !ok || r.Method != http.MethodGet {
+		username, ok := app.getSessionUser(r)
+		if !ok || r.Method != http.MethodGet {
 			page(w, r)
 			return
 		}
@@ -67,6 +68,12 @@ func (app *App) withData(page http.HandlerFunc, paths ...string) http.HandlerFun
 		}
 		body := html.body.Bytes()
 		if html.status == http.StatusOK {
+			if r.URL.Path == "/dashboard" || r.URL.Path == "/transactions" {
+				var id string
+				if err := app.DB.db.QueryRowContext(r.Context(), `SELECT profile_id FROM offline_capture_profiles WHERE username=?`, username).Scan(&id); err == nil && offlineProfileID.MatchString(id) {
+					body = bytes.Replace(body, []byte("<head>"), []byte(`<head><meta name="spendly-ledger-account" content="`+id+`">`), 1)
+				}
+			}
 			// Anything that failed is left out; the page then asks for it itself.
 			data := map[string]json.RawMessage{}
 			for i, a := range answers {
