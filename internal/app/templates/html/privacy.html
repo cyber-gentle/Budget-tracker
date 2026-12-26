@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Privacy Policy — Spendly</title>
+    {{template "head-common"}}
+</head>
+<body class="bg-offwhite dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen">
+    {{template "public-header" "home"}}
+    <main class="max-w-3xl mx-auto px-4 pt-24 pb-12 space-y-6">
+        <header>
+            <h1 class="font-heading text-3xl font-extrabold tracking-tight">Privacy Policy</h1>
+            <p class="mt-2 text-slate-600 dark:text-slate-400">What Spendly stores, how it uses your data, and what you can control.</p>
+        </header>
+        <section class="space-y-2">
+            <h2 class="font-heading text-xl font-bold">Your account and ledger</h2>
+            <p>Spendly stores your name, username, and email to manage your account. It stores a password hash, not your original password, and uses a session cookie to keep you signed in. If password-reset email is available, your email address is used to send a reset link when requested.</p>
+            <p>Spendly stores the financial information you enter, such as wallets, balances, transactions, notes, budgets and any receipts you upload, to show your ledger and sync changes across devices. The hosted service runs on Vercel and stores its application data in Turso.</p>
+        </section>
+        <section class="space-y-2">
+            <h2 class="font-heading text-xl font-bold">Offline storage</h2>
+            <p>To keep Dashboard and Transactions usable offline, Spendly stores a copy of your ledger and pending changes in the browser or installed app. That copy can be accessible to someone with access to your device. Use the account menu to disable offline storage on that device. Clearing browser data can remove unsynced changes.</p>
+        </section>
+        <section class="space-y-2">
+            <h2 class="font-heading text-xl font-bold">AI features</h2>
+            <p>When you use Gemini-powered features, Spendly can send your prompt and relevant information from the app to Google Gemini to answer your request. The assistant’s <strong>Offline</strong> setting prevents that assistant from sending chat or financial context to Gemini.</p>
+        </section>
+        <section class="space-y-2">
+            <h2 class="font-heading text-xl font-bold">Your choices</h2>
+            <p>You can export data using Spendly’s export controls and delete your account in Profile settings. Deleting an account does not clear browser storage on your other devices; clear it on each device if you want to remove device copies.</p>
+        </section>
+        <a href="/sign-up" class="inline-block font-semibold underline text-emerald-700 dark:text-emerald-400">Back to signup</a>
+    </main>
+</body>
+</html>
