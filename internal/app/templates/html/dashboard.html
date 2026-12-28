@@ -4,6 +4,7 @@
 <head>
     <title>Spendly — Financial Dashboard</title>
     {{template "head-common"}}
+    <script src="{{asset "/static/js/transaction-dialog.js"}}" defer></script>
 
 
 
@@ -387,7 +388,7 @@
     </div>
 
     <!-- Add Transaction Modal -->
-    <div id="add-tx-modal"
+    <div id="add-tx-modal" data-transaction-dialog
         class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm hidden p-4">
         <div
             class="bg-white dark:bg-surface-deep text-slate-900 dark:text-white border border-slate-800/80 rounded-2xl p-5 sm:p-6 w-full max-w-md shadow-2xl max-h-[92vh] overflow-y-auto space-y-4">
@@ -1293,9 +1294,7 @@
                 return `
                 <div class="flex items-center justify-between p-2 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 transition-colors">
                     <div class="flex items-center gap-2.5 min-w-0">
-                        <div class="w-8 h-8 rounded-xl flex items-center justify-center text-sm shrink-0 font-bold" style="background-color: ${c.color}20; color: ${c.color}; border: 1.5px solid ${c.color}40;">
-                            ${(SpendlyIcons.strip(lbl).charAt(0) || '•').toUpperCase()}
-                        </div>
+                        ${SpendlyIcons.categoryChip(k, lbl, c.color, 'w-8 h-8 text-sm')}
                         <div class="min-w-0">
                             <p class="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">${esc(lbl)}</p>
                             <p class="text-xs text-slate-500 dark:text-slate-400 truncate">${esc(k)}</p>
@@ -1703,13 +1702,6 @@
 
         const btnCancelAddModal = document.getElementById('add-modal-cancel');
         if (btnCancelAddModal) btnCancelAddModal.addEventListener('click', closeAddTxModal);
-
-        const addTxModal = document.getElementById('add-tx-modal');
-        if (addTxModal) {
-            addTxModal.addEventListener('click', (e) => {
-                if (e.target === addTxModal) closeAddTxModal();
-            });
-        }
 
         // Mobile Modal Form Elements Wiring
         formatAmountInput(document.getElementById('modal-amount-input'));
@@ -2964,7 +2956,7 @@
                 const label = t.is_transfer ? (t.goal_id > 0 ? 'Savings' : 'Not spending') : meta.label;
                 return `
                 <a href="/transactions" class="flex items-center gap-3 py-3 -mx-2 px-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors">
-                    ${SpendlyIcons.chip(meta.label, meta.color, 'w-10 h-10 text-sm !rounded-full')}
+                    ${SpendlyIcons.categoryChip(t.is_transfer ? (t.goal_id > 0 ? 'savings' : '__transfer') : t.category, label, meta.color, 'w-10 h-10 text-sm')}
                     <span class="min-w-0 flex-1">
                         <span class="block text-sm font-semibold truncate">${esc(t.note || meta.label)}${t.offline_pending ? ' · Pending' : ''}</span>
                         <span class="block text-xs text-slate-500 dark:text-slate-400 truncate">${esc(label)} · ${fmtDate(t.date)}</span>

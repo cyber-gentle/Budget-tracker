@@ -30,7 +30,7 @@ func TestLayoutDataReadsStructsAndMaps(t *testing.T) {
 }
 
 // Every signed-in page renders with the shared layout, and the header marks
-// exactly that page's links as active.
+// and sidebar identify the current page.
 func TestPagesRenderSharedLayout(t *testing.T) {
 	app, token := assistantTestApp(t)
 	for _, page := range []string{"dashboard", "transactions", "debts", "subscriptions", "goals", "reports", "net-worth", "receipts", "forecast"} {
@@ -41,6 +41,10 @@ func TestPagesRenderSharedLayout(t *testing.T) {
 		body := rec.Body.String()
 		if rec.Code != http.StatusOK || !strings.Contains(body, `id="btn-user-menu"`) || !strings.Contains(body, `id="btn-nav-mobile-more"`) {
 			t.Fatalf("%s: status %d, shared header/nav missing", page, rec.Code)
+		}
+		sidebar := regexp.MustCompile(`(?s)<aside class="desktop-sidebar">.*?</aside>`).FindString(body)
+		if !strings.Contains(sidebar, `href="/`+page+`" aria-current="page"`) || strings.Count(sidebar, `aria-current="page"`) != 1 {
+			t.Fatalf("%s: expected exactly one active sidebar link", page)
 		}
 		if bytes.Count([]byte(body), []byte(`<header`)) != 1 {
 			t.Fatalf("%s: expected exactly one header", page)

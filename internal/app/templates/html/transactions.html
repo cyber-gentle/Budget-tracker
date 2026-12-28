@@ -7,6 +7,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>Transaction History — Spendly</title>
     {{template "head-common"}}
+    <script src="{{asset "/static/js/transaction-dialog.js"}}" defer></script>
 
     <style>
         /* Dark mode select & options across page */
@@ -25,6 +26,24 @@
             color-scheme: dark !important;
             background-color: #0d1627 !important;
             color: #ffffff !important;
+        }
+        /* Keep the filter strip scrollable on phones instead of widening the page. */
+        .tx-filter-panel { min-width: 0; }
+        #tx-search::-webkit-search-cancel-button { -webkit-appearance: none; }
+        .tx-filter-strip { display: flex; align-items: center; gap: .5rem; overflow-x: auto; padding: .25rem .125rem; }
+        .tx-filter-types { display: flex; align-items: center; gap: .375rem; flex: none; }
+        .tx-filter-control { flex: none; max-width: 10rem; min-height: 2.75rem; padding: .4rem .75rem; border: 1px solid #e2e8f0; border-radius: 999px; background: #f8fafc; color: #334155; font-size: .8125rem; font-weight: 600; cursor: pointer; }
+        .dark .tx-filter-control { border-color: #334155; background: #1e293b; color: #e2e8f0; }
+        .tx-filter-control[aria-pressed="true"], .dark .tx-filter-control[aria-pressed="true"] { background: #0f5138; color: #fff; border-color: #0f5138; }
+        .tx-filter-control:focus-visible { outline: 2px solid #16805a; outline-offset: 1px; }
+        .tx-filter-wide { display: none; }
+        @media (min-width: 768px) {
+            .tx-filter-strip { flex-wrap: wrap; overflow: visible; }
+            .tx-filter-types { background: #f1f5f9; border-radius: .75rem; padding: .2rem; gap: .2rem; margin-right: .25rem; }
+            .dark .tx-filter-types { background: #1e293b; }
+            .tx-filter-control { max-width: 12rem; min-height: 2.25rem; border-radius: .65rem; }
+            .tx-filter-narrow { display: none; }
+            .tx-filter-wide { display: inline; }
         }
     </style>
     
@@ -82,73 +101,28 @@
             </div>
         </section>
 
-        <!-- Search & Comprehensive Filters Toolbar -->
-        <div
-            class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 shadow-xs space-y-3">
-
-            <div class="grid grid-cols-2 sm:grid-cols-12 gap-2 sm:gap-2.5">
-                <!-- Search Input -->
-                <div class="col-span-2 sm:col-span-4 relative">
-                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500 dark:text-slate-400">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none"
-                            stroke="currentColor" stroke-width="2.5">
-                            <circle cx="11" cy="11" r="8" />
-                            <path d="m21 21-4.3-4.3" />
-                        </svg>
-                    </span>
-                    <input type="text" id="tx-search" placeholder="Search transactions..."
-                        class="w-full pl-9 pr-8 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-500 rounded-xl focus:outline-none focus:border-slate-900 dark:focus:border-slate-500 font-medium"
-                        style="padding-left: 2.25rem;">
-                    <button aria-label="Clear search" type="button" id="btn-clear-search"
-                        class="hidden absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer">
-                        ✕
-                    </button>
+        <section class="tx-filter-panel bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 shadow-xs space-y-3" aria-label="Transaction filters">
+            <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500 dark:text-slate-400" aria-hidden="true">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                </span>
+                <input type="search" id="tx-search" aria-label="Search transactions" placeholder="Search transactions..."
+                    class="w-full pl-9 pr-8 py-2 text-base bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-500 rounded-xl focus:outline-none focus:border-emerald-600 font-medium">
+                <button aria-label="Clear search" type="button" id="btn-clear-search"
+                    class="hidden absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-500 dark:text-slate-400 cursor-pointer">✕</button>
+            </div>
+            <div id="tx-filter-strip" class="tx-filter-strip">
+                <div class="tx-filter-types" role="group" aria-label="Transaction type">
+                    <button type="button" class="tx-filter-control" data-filter-type="all" aria-pressed="true"><span class="tx-filter-narrow">All</span><span class="tx-filter-wide">All Types</span></button>
+                    <button type="button" class="tx-filter-control" data-filter-type="expense" aria-pressed="false"><span class="tx-filter-narrow">Expense</span><span class="tx-filter-wide">Expenses</span></button>
+                    <button type="button" class="tx-filter-control" data-filter-type="income" aria-pressed="false">Income</button>
                 </div>
-
-                <!-- Month Navigator (< {Month} >) -->
-                <div
-                    class="col-span-2 sm:col-span-3 flex items-center justify-between bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-1.5 py-1">
-                    <button type="button" id="btn-prev-month"
-                        class="tap-target p-1 rounded-xl hover:bg-slate-200/60 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
-                        title="Previous Month">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none"
-                            stroke="currentColor" stroke-width="2.5">
-                            <path d="m15 18-6-6 6-6" />
-                        </svg>
-                    </button>
-                    <button type="button" id="btn-month-label"
-                        class="tap-target text-xs font-bold text-slate-800 dark:text-slate-200 truncate px-1 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors cursor-pointer"
-                        title="Click to reset to current month">
-                        <span id="month-display-text">This Month</span>
-                    </button>
-                    <button type="button" id="btn-next-month"
-                        class="tap-target p-1 rounded-xl hover:bg-slate-200/60 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
-                        title="Next Month">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none"
-                            stroke="currentColor" stroke-width="2.5">
-                            <path d="m9 18 6-6-6-6" />
-                        </svg>
-                    </button>
-                    <button type="button" id="btn-all-time"
-                        class="tap-target text-xs font-bold px-2 py-0.5 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700 transition-colors cursor-pointer ml-1"
-                        title="Toggle all historical transactions">All</button>
-                </div>
-
-                <!-- Type Filter -->
-                <div class="col-span-1 sm:col-span-2">
-                    <select id="filter-type" aria-label="Filter by type"
-                        class="w-full px-2.5 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none focus:border-slate-900 dark:focus:border-slate-500 cursor-pointer truncate font-medium">
-                        <option value="all">All Types</option>
-                        <option value="income">Income Only</option>
-                        <option value="expense">Expense Only</option>
-                    </select>
-                </div>
-
-                <!-- Category Filter -->
-                <div class="col-span-1 sm:col-span-3">
-                    <select id="filter-category" aria-label="Filter by category"
-                        class="w-full px-2.5 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none focus:border-slate-900 dark:focus:border-slate-500 cursor-pointer truncate font-medium">
-                        <option value="all">All Categories</option>
+                <select id="filter-period" class="tx-filter-control" aria-label="Filter by month">
+                    <option value="all">All Months</option>
+                    <option value="current" selected>This Month</option>
+                </select>
+                <select id="filter-category" class="tx-filter-control" aria-label="Filter by category">
+                    <option value="all">Category: All</option>
                         <optgroup label="Expense Categories">
                             <option value="food">Food & Groceries</option>
                             <option value="transport">Transportation</option>
@@ -169,33 +143,18 @@
                             <option value="gifts">Gifts & Grants</option>
                             <option value="refunds">Refunds</option>
                         </optgroup>
-                    </select>
-                </div>
+                </select>
+                <select id="sort-order" class="tx-filter-control" aria-label="Sort transactions">
+                    <option value="date-desc">Newest</option>
+                    <option value="date-asc">Oldest</option>
+                    <option value="amount-desc">Highest</option>
+                    <option value="amount-asc">Lowest</option>
+                </select>
+                <select id="filter-account" class="tx-filter-control" aria-label="Filter by wallet">
+                    <option value="all">All Wallets</option>
+                </select>
             </div>
-
-            <!-- Secondary Filter Row: Wallet + Sort -->
-            <div
-                class="grid grid-cols-2 gap-2 sm:gap-3 pt-2 border-t border-slate-100 dark:border-slate-800/80 items-center">
-                <div class="flex items-center gap-1 min-w-0">
-                    <span class="text-xs sm:text-xs font-semibold text-slate-500 dark:text-slate-400 shrink-0">Wallet:</span>
-                    <select id="filter-account" aria-label="Filter by wallet"
-                        class="w-full px-1.5 sm:px-2 py-1 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none cursor-pointer font-medium truncate [color-scheme:dark]">
-                        <option value="all">All Wallets</option>
-                    </select>
-                </div>
-
-                <div class="flex items-center gap-1 min-w-0">
-                    <span class="text-xs sm:text-xs font-semibold text-slate-500 dark:text-slate-400 shrink-0">Sort:</span>
-                    <select id="sort-order" aria-label="Sort order"
-                        class="w-full px-1.5 sm:px-2 py-1 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none cursor-pointer font-medium truncate [color-scheme:dark]">
-                        <option value="date-desc">Newest First</option>
-                        <option value="date-asc">Oldest First</option>
-                        <option value="amount-desc">Highest Amount</option>
-                        <option value="amount-asc">Lowest Amount</option>
-                    </select>
-                </div>
-            </div>
-        </div>
+        </section>
 
         <!-- Transaction Ledger Card -->
         <div
@@ -226,7 +185,7 @@
     {{template "bottom-nav" (layout "transactions" .)}}
 
     <!-- ─── Add / Edit Transaction Modal ────────────────────────────────────── -->
-    <div id="tx-modal"
+    <div id="tx-modal" data-transaction-dialog
         class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm hidden p-4">
         <div
             class="bg-surface-deep text-white border border-slate-800/80 rounded-2xl w-full max-w-md p-5 sm:p-6 shadow-2xl max-h-[92vh] overflow-y-auto space-y-4">
@@ -430,9 +389,7 @@
         let allTransactions = [];
         let filteredTransactions = [];
         let accounts = [];
-        let selectedYear = new Date().getFullYear();
-        let selectedMonth = new Date().getMonth(); // 0-indexed
-        let isAllTime = false;
+        let filterType = 'all';
         let pendingDeleteId = null;
         let editingTags = ''; // this form has no tag field, so carry the saved tags through an edit
 
@@ -493,32 +450,28 @@
             return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
         }
 
-        // Initialize Month Navigation
-        function updateMonthNavigator() {
-            const labelEl = document.getElementById('month-display-text');
-            const periodLabel = document.getElementById('period-display-label');
-            const allBtn = document.getElementById('btn-all-time');
+        function transactionMonth(date) {
+            const d = parseDay(date);
+            if (!d || !Number.isFinite(d.getTime())) return '';
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        }
 
-            if (isAllTime) {
-                if (labelEl) labelEl.textContent = 'All Time';
-                if (periodLabel) periodLabel.textContent = 'All Recorded History';
-                if (allBtn) {
-                    allBtn.className = 'text-xs font-extrabold px-2 py-0.5 rounded-xl btn-primary transition-colors cursor-pointer ml-1';
-                }
-                return;
-            }
+        function currentMonthKey() {
+            return dayISO().slice(0, 7);
+        }
 
-            if (allBtn) {
-                allBtn.className = 'text-xs font-bold px-2 py-0.5 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700 transition-colors cursor-pointer ml-1';
-            }
+        function monthLabel(month) {
+            return parseDay(`${month}-01`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+        }
 
-            const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-            const curDate = new Date();
-            const isThisMonth = selectedYear === curDate.getFullYear() && selectedMonth === curDate.getMonth();
-
-            const text = isThisMonth ? 'This Month' : `${monthNames[selectedMonth]} ${selectedYear}`;
-            if (labelEl) labelEl.textContent = text;
-            if (periodLabel) periodLabel.textContent = `${monthNames[selectedMonth]} ${selectedYear}`;
+        function updateMonthOptions() {
+            const period = document.getElementById('filter-period');
+            const earlier = period.value;
+            const months = new Set(allTransactions.map(tx => transactionMonth(tx.date)).filter(Boolean));
+            if (/^\d{4}-\d{2}$/.test(earlier)) months.add(earlier);
+            const options = [...months].filter(m => m !== currentMonthKey()).sort().reverse();
+            period.replaceChildren(new Option('All Months', 'all'), new Option('This Month', 'current'), ...options.map(m => new Option(monthLabel(m), m)));
+            period.value = earlier === currentMonthKey() ? 'current' : earlier;
         }
 
         async function loadAccounts() {
@@ -598,7 +551,7 @@
                 const raw = await res.json();
                 for (const c of (Array.isArray(raw) ? raw : (raw.categories || []))) {
                     const key = c.slug || c.key;
-                    if (key) CATEGORIES[key] = { label: c.name || c.label || key, icon: '', type: c.type };
+                    if (key) CATEGORIES[key] = { label: c.name || c.label || key, icon: '', type: c.type, color: c.color };
                 }
                 const filter = document.getElementById('filter-category');
                 if (filter) {
@@ -626,6 +579,7 @@
                 const res = await fetch('/api/transactions');
                 if (res.ok) {
                     allTransactions = await res.json().catch(() => []);
+                    updateMonthOptions();
                     applyFilters();
                 }
             } catch (err) {
@@ -637,7 +591,9 @@
 
         function applyFilters() {
             const searchVal = (document.getElementById('tx-search')?.value || '').toLowerCase().trim();
-            const typeVal = document.getElementById('filter-type')?.value || 'all';
+            const period = document.getElementById('filter-period').value;
+            const month = period === 'current' ? currentMonthKey() : period;
+            document.getElementById('period-display-label').textContent = period === 'all' ? 'All Recorded History' : monthLabel(month);
             const catVal = document.getElementById('filter-category')?.value || 'all';
             const accVal = document.getElementById('filter-account')?.value || 'all';
             const sortVal = document.getElementById('sort-order')?.value || 'date-desc';
@@ -648,16 +604,8 @@
             }
 
             filteredTransactions = allTransactions.filter(tx => {
-                // Period filter
-                if (!isAllTime && tx.date) {
-                    const d = parseDay(tx.date);
-                    if (d.getFullYear() !== selectedYear || d.getMonth() !== selectedMonth) {
-                        return false;
-                    }
-                }
-
-                // Type filter
-                if (typeVal !== 'all' && tx.type !== typeVal) return false;
+                if (period !== 'all' && transactionMonth(tx.date) !== month) return false;
+                if (filterType !== 'all' && tx.type !== filterType) return false;
 
                 // Category filter
                 if (catVal !== 'all' && tx.category !== catVal) return false;
@@ -752,9 +700,7 @@
 
                 return `${heading}
                     <div class="px-4 sm:px-5 py-3 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors flex items-center gap-3 group cursor-pointer" onclick="if (!event.target.closest('button')) editTransaction('${tx.id}')">
-                        <div aria-hidden="true" class="w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-sm font-bold ${isIncome && !tx.is_transfer ? 'bg-emerald-50 dark:bg-emerald-900 text-emerald-700 dark:text-emerald-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'}">
-                            ${esc((SpendlyIcons.strip(title).charAt(0) || '•').toUpperCase())}
-                        </div>
+                        ${SpendlyIcons.categoryChip(tx.is_transfer ? (tx.goal_id > 0 ? 'savings' : '__transfer') : tx.category, kind, meta.color, 'w-10 h-10 text-sm')}
                         <button type="button" onclick="editTransaction('${tx.id}')" class="min-w-0 flex-1 text-left cursor-pointer">
                             <span class="block text-sm font-semibold text-slate-900 dark:text-white truncate">${esc(title)}</span>
                             <span class="block text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">${esc(kind)} · ${byDay ? '' : esc(day) + ' · '}${esc(accName)}${tx.offline_pending ? ` · ${esc(tx.offline_problem || 'Pending sync')}` : ''}</span>
@@ -921,62 +867,38 @@
             document.getElementById('btn-close-tx-modal')?.addEventListener('click', closeTxModal);
             document.getElementById('btn-cancel-tx')?.addEventListener('click', closeTxModal);
 
-            // Close modal on clicking backdrop
-            document.getElementById('tx-modal')?.addEventListener('click', (e) => {
-                if (e.target === document.getElementById('tx-modal')) {
-                    closeTxModal();
-                }
+            // Move the actual controls so keyboard navigation follows the visual order, too.
+            const desktopFilters = window.matchMedia('(min-width: 768px)');
+            const period = document.getElementById('filter-period');
+            const category = document.getElementById('filter-category');
+            const sort = document.getElementById('sort-order');
+            function orderFilters() {
+                period.parentNode.insertBefore(period, desktopFilters.matches ? sort : category);
+            }
+            orderFilters();
+            desktopFilters.addEventListener('change', orderFilters);
+            period.addEventListener('change', applyFilters);
+            const typeButtons = [...document.querySelectorAll('[data-filter-type]')];
+            for (const button of typeButtons) button.addEventListener('click', () => {
+                filterType = button.dataset.filterType;
+                for (const choice of typeButtons) choice.setAttribute('aria-pressed', choice === button);
+                applyFilters();
             });
-
-            updateMonthNavigator();
             await Promise.all([loadAccounts(), loadCategories()]);
             await loadTransactions();
 
-            // Month Navigator Buttons
-            document.getElementById('btn-prev-month')?.addEventListener('click', () => {
-                isAllTime = false;
-                selectedMonth--;
-                if (selectedMonth < 0) {
-                    selectedMonth = 11;
-                    selectedYear--;
-                }
-                updateMonthNavigator();
-                applyFilters();
-            });
-
-            document.getElementById('btn-next-month')?.addEventListener('click', () => {
-                isAllTime = false;
-                selectedMonth++;
-                if (selectedMonth > 11) {
-                    selectedMonth = 0;
-                    selectedYear++;
-                }
-                updateMonthNavigator();
-                applyFilters();
-            });
-
-            document.getElementById('btn-month-label')?.addEventListener('click', () => {
-                isAllTime = false;
-                selectedYear = new Date().getFullYear();
-                selectedMonth = new Date().getMonth();
-                updateMonthNavigator();
-                applyFilters();
-            });
-
-            document.getElementById('btn-all-time')?.addEventListener('click', () => {
-                isAllTime = !isAllTime;
-                updateMonthNavigator();
-                applyFilters();
-            });
-
             // Search & Filter change
             document.getElementById('tx-search')?.addEventListener('input', applyFilters);
-            document.getElementById('btn-clear-search')?.addEventListener('click', () => {
+            const clearSearch = document.getElementById('btn-clear-search');
+            // Keep the keyboard from moving the search row before the tap completes.
+            clearSearch?.addEventListener('pointerdown', e => {
+                if (document.activeElement?.id === 'tx-search') e.preventDefault();
+            });
+            clearSearch?.addEventListener('click', () => {
                 const inp = document.getElementById('tx-search');
                 if (inp) inp.value = '';
                 applyFilters();
             });
-            document.getElementById('filter-type')?.addEventListener('change', applyFilters);
             document.getElementById('filter-category')?.addEventListener('change', applyFilters);
             document.getElementById('filter-account')?.addEventListener('change', applyFilters);
             document.getElementById('sort-order')?.addEventListener('change', applyFilters);
