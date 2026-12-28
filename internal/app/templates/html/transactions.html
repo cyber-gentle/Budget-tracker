@@ -37,15 +37,38 @@
         .dark .tx-filter-control { border-color: #334155; background: #1e293b; color: #e2e8f0; }
         .tx-filter-control[aria-pressed="true"], .dark .tx-filter-control[aria-pressed="true"] { background: #0f5138; color: #fff; border-color: #0f5138; }
         .tx-filter-control:focus-visible { outline: 2px solid #16805a; outline-offset: 1px; }
-        .tx-filter-wide, .tx-filter-type-select { display: none; }
+        .tx-filter-wide, .tx-filter-type-select, .tx-filter-label { display: none; }
+        .tx-filter-field:not(.tx-filter-type-select) { display: contents; }
         @media (max-width: 767.98px) {
-            .tx-filter-strip, .tx-filter-dropdowns { display: contents; }
-            .tx-filter-panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
-            .tx-filter-panel > * { margin-block: 0; }
-            .tx-filter-panel > :first-child, #filter-account { grid-column: 1 / -1; }
+            .tx-filter-strip {
+                display: grid;
+                grid-template-columns: repeat(5, minmax(0, 1fr));
+                gap: .25rem;
+                overflow: visible;
+                margin-top: .5rem;
+                padding: 0;
+            }
+            .tx-filter-dropdowns { display: contents; }
             .tx-filter-panel .tx-filter-types { display: none; }
-            .tx-filter-type-select { display: block; }
-            .tx-filter-panel select { width: 100%; min-width: 0; max-width: none; text-overflow: ellipsis; }
+            .tx-filter-strip .tx-filter-field { display: block; min-width: 0; }
+            .tx-filter-label {
+                display: block;
+                margin: 0 .125rem .2rem;
+                color: #475569;
+                font-size: .625rem;
+                font-weight: 700;
+            }
+            .dark .tx-filter-label { color: #cbd5e1; }
+            .tx-filter-panel select {
+                display: block;
+                width: 100%;
+                min-width: 0;
+                max-width: none;
+                padding: .25rem .125rem;
+                border-radius: .5rem;
+                font-size: .6875rem;
+                text-overflow: ellipsis;
+            }
         }
         @media (min-width: 768px) {
             .tx-filter-strip { flex-wrap: wrap; overflow: visible; margin-top: .75rem; }
@@ -66,9 +89,9 @@
                 border-radius: 0;
                 text-overflow: ellipsis;
             }
-            .tx-filter-dropdowns .tx-filter-control + .tx-filter-control { border-left-width: 0; }
-            .tx-filter-dropdowns .tx-filter-control:first-child { border-radius: .65rem 0 0 .65rem; }
-            .tx-filter-dropdowns .tx-filter-control:last-child { border-radius: 0 .65rem .65rem 0; }
+            .tx-filter-dropdowns .tx-filter-field + .tx-filter-field > select { border-left-width: 0; }
+            .tx-filter-dropdowns .tx-filter-field:first-child > select { border-radius: .65rem 0 0 .65rem; }
+            .tx-filter-dropdowns .tx-filter-field:last-child > select { border-radius: 0 .65rem .65rem 0; }
             .tx-filter-dropdowns .tx-filter-control:focus-visible { position: relative; z-index: 1; }
             .tx-filter-narrow { display: none; }
             .tx-filter-wide { display: inline; }
@@ -145,48 +168,63 @@
                     <button type="button" class="tx-filter-control" data-filter-type="expense" aria-pressed="false"><span class="tx-filter-narrow">Expense</span><span class="tx-filter-wide">Expenses</span></button>
                     <button type="button" class="tx-filter-control" data-filter-type="income" aria-pressed="false">Income</button>
                 </div>
-                <select id="filter-type" class="tx-filter-control tx-filter-type-select" aria-label="Filter by type">
-                    <option value="all">Type: All</option>
-                    <option value="expense">Expense</option>
-                    <option value="income">Income</option>
-                </select>
+                <div class="tx-filter-field tx-filter-type-select">
+                    <span class="tx-filter-label" aria-hidden="true">Type</span>
+                    <select id="filter-type" class="tx-filter-control" aria-label="Filter by type">
+                        <option value="all">All</option>
+                        <option value="expense">Expense</option>
+                        <option value="income">Income</option>
+                    </select>
+                </div>
                 <div class="tx-filter-dropdowns">
-                    <select id="filter-period" class="tx-filter-control" aria-label="Filter by month">
-                        <option value="all">All Months</option>
-                        <option value="current" selected>This Month</option>
-                    </select>
-                    <select id="filter-category" class="tx-filter-control" aria-label="Filter by category">
-                        <option value="all">Category: All</option>
-                            <optgroup label="Expense Categories">
-                                <option value="food">Food & Groceries</option>
-                                <option value="transport">Transportation</option>
-                                <option value="housing">Housing & Utilities</option>
-                                <option value="entertainment">Entertainment</option>
-                                <option value="shopping">Shopping</option>
-                                <option value="healthcare">Healthcare</option>
-                                <option value="education">Education</option>
-                                <option value="bills">Bills & Utilities</option>
-                                <option value="personal">Personal Care</option>
-                                <option value="other">Other Expense</option>
-                            </optgroup>
-                            <optgroup label="Income Categories">
-                                <option value="salary">Salary & Wages</option>
-                                <option value="freelance">Freelance & Side Hustles</option>
-                                <option value="investments">Investments</option>
-                                <option value="business">Business & Sales</option>
-                                <option value="gifts">Gifts & Grants</option>
-                                <option value="refunds">Refunds</option>
-                            </optgroup>
-                    </select>
-                    <select id="sort-order" class="tx-filter-control" aria-label="Sort transactions">
-                        <option value="date-desc">Newest</option>
-                        <option value="date-asc">Oldest</option>
-                        <option value="amount-desc">Highest</option>
-                        <option value="amount-asc">Lowest</option>
-                    </select>
-                    <select id="filter-account" class="tx-filter-control" aria-label="Filter by wallet">
-                        <option value="all">All Wallets</option>
-                    </select>
+                    <div class="tx-filter-field">
+                        <span class="tx-filter-label" aria-hidden="true">Month</span>
+                        <select id="filter-period" class="tx-filter-control" aria-label="Filter by month">
+                            <option value="all">All Months</option>
+                            <option value="current" selected>This Month</option>
+                        </select>
+                    </div>
+                    <div class="tx-filter-field">
+                        <span class="tx-filter-label" aria-hidden="true">Category</span>
+                        <select id="filter-category" class="tx-filter-control" aria-label="Filter by category">
+                            <option value="all">Category: All</option>
+                                <optgroup label="Expense Categories">
+                                    <option value="food">Food & Groceries</option>
+                                    <option value="transport">Transportation</option>
+                                    <option value="housing">Housing & Utilities</option>
+                                    <option value="entertainment">Entertainment</option>
+                                    <option value="shopping">Shopping</option>
+                                    <option value="healthcare">Healthcare</option>
+                                    <option value="education">Education</option>
+                                    <option value="bills">Bills & Utilities</option>
+                                    <option value="personal">Personal Care</option>
+                                    <option value="other">Other Expense</option>
+                                </optgroup>
+                                <optgroup label="Income Categories">
+                                    <option value="salary">Salary & Wages</option>
+                                    <option value="freelance">Freelance & Side Hustles</option>
+                                    <option value="investments">Investments</option>
+                                    <option value="business">Business & Sales</option>
+                                    <option value="gifts">Gifts & Grants</option>
+                                    <option value="refunds">Refunds</option>
+                                </optgroup>
+                        </select>
+                    </div>
+                    <div class="tx-filter-field">
+                        <span class="tx-filter-label" aria-hidden="true">Sort</span>
+                        <select id="sort-order" class="tx-filter-control" aria-label="Sort transactions">
+                            <option value="date-desc">Newest</option>
+                            <option value="date-asc">Oldest</option>
+                            <option value="amount-desc">Highest</option>
+                            <option value="amount-asc">Lowest</option>
+                        </select>
+                    </div>
+                    <div class="tx-filter-field">
+                        <span class="tx-filter-label" aria-hidden="true">Wallet</span>
+                        <select id="filter-account" class="tx-filter-control" aria-label="Filter by wallet">
+                            <option value="all">All Wallets</option>
+                        </select>
+                    </div>
                 </div>
             </div>
         </section>
@@ -908,7 +946,7 @@
             const category = document.getElementById('filter-category');
             const sort = document.getElementById('sort-order');
             function orderFilters() {
-                period.parentNode.insertBefore(period, desktopFilters.matches ? sort : category);
+                period.parentNode.parentNode.insertBefore(period.parentNode, (desktopFilters.matches ? sort : category).parentNode);
             }
             orderFilters();
             desktopFilters.addEventListener('change', orderFilters);
