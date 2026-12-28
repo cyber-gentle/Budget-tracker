@@ -7,6 +7,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>Transaction History — Spendly</title>
     {{template "head-common"}}
+    <script src="{{asset "/static/js/transaction-dialog.js"}}" defer></script>
 
     <style>
         /* Dark mode select & options across page */
@@ -184,7 +185,7 @@
     {{template "bottom-nav" (layout "transactions" .)}}
 
     <!-- ─── Add / Edit Transaction Modal ────────────────────────────────────── -->
-    <div id="tx-modal"
+    <div id="tx-modal" data-transaction-dialog
         class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm hidden p-4">
         <div
             class="bg-surface-deep text-white border border-slate-800/80 rounded-2xl w-full max-w-md p-5 sm:p-6 shadow-2xl max-h-[92vh] overflow-y-auto space-y-4">
@@ -865,13 +866,6 @@
             document.getElementById('btn-open-add')?.addEventListener('click', openAddModal);
             document.getElementById('btn-close-tx-modal')?.addEventListener('click', closeTxModal);
             document.getElementById('btn-cancel-tx')?.addEventListener('click', closeTxModal);
-
-            // Close modal on clicking backdrop
-            document.getElementById('tx-modal')?.addEventListener('click', (e) => {
-                if (e.target === document.getElementById('tx-modal')) {
-                    closeTxModal();
-                }
-            });
 
             // Move the actual controls so keyboard navigation follows the visual order, too.
             const desktopFilters = window.matchMedia('(min-width: 768px)');

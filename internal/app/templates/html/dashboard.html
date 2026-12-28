@@ -4,6 +4,7 @@
 <head>
     <title>Spendly — Financial Dashboard</title>
     {{template "head-common"}}
+    <script src="{{asset "/static/js/transaction-dialog.js"}}" defer></script>
 
 
 
@@ -387,7 +388,7 @@
     </div>
 
     <!-- Add Transaction Modal -->
-    <div id="add-tx-modal"
+    <div id="add-tx-modal" data-transaction-dialog
         class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm hidden p-4">
         <div
             class="bg-white dark:bg-surface-deep text-slate-900 dark:text-white border border-slate-800/80 rounded-2xl p-5 sm:p-6 w-full max-w-md shadow-2xl max-h-[92vh] overflow-y-auto space-y-4">
@@ -1701,13 +1702,6 @@
 
         const btnCancelAddModal = document.getElementById('add-modal-cancel');
         if (btnCancelAddModal) btnCancelAddModal.addEventListener('click', closeAddTxModal);
-
-        const addTxModal = document.getElementById('add-tx-modal');
-        if (addTxModal) {
-            addTxModal.addEventListener('click', (e) => {
-                if (e.target === addTxModal) closeAddTxModal();
-            });
-        }
 
         // Mobile Modal Form Elements Wiring
         formatAmountInput(document.getElementById('modal-amount-input'));
