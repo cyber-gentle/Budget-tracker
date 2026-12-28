@@ -8,6 +8,7 @@
     <title>Transaction History — Spendly</title>
     {{template "head-common"}}
     <script src="{{asset "/static/js/transaction-dialog.js"}}" defer></script>
+    <script src="{{asset "/static/js/transaction-filters.js"}}" defer></script>
 
     <style>
         /* Dark mode select & options across page */
@@ -39,6 +40,38 @@
         .tx-filter-control:focus-visible { outline: 2px solid #16805a; outline-offset: 1px; }
         .tx-filter-wide, .tx-filter-type-select, .tx-filter-label { display: none; }
         .tx-filter-field:not(.tx-filter-type-select) { display: contents; }
+        .tx-filter-trigger { display: none; }
+        .tx-filter-menu {
+            box-sizing: border-box;
+            position: fixed;
+            inset: auto;
+            margin: 0;
+            padding: .25rem;
+            max-height: min(11rem, 45dvh);
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            border: 1px solid #cbd5e1;
+            border-radius: .75rem;
+            background: #fff;
+            color: #0f172a;
+            box-shadow: 0 8px 24px #02061733;
+        }
+        .dark .tx-filter-menu { border-color: #334155; background: #0f172a; color: #e2e8f0; }
+        .tx-filter-menu button {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: .5rem;
+            min-height: 2.5rem;
+            padding: .375rem .625rem;
+            text-align: left;
+            font-size: .8125rem;
+            border-radius: .5rem;
+        }
+        .tx-filter-menu button:hover, .tx-filter-menu button:focus-visible { background: #e2e8f0; }
+        .dark .tx-filter-menu button:hover, .dark .tx-filter-menu button:focus-visible { background: #1e293b; }
+        .tx-filter-menu p { padding: .5rem .625rem .25rem; font-size: .6875rem; font-weight: 700; }
         @media (max-width: 767.98px) {
             .tx-filter-strip {
                 display: grid;
@@ -73,6 +106,16 @@
                 max-width: none;
                 opacity: 0;
             }
+            .tx-filter-strip[data-compact-menus] select { display: none; }
+            .tx-filter-trigger {
+                display: block;
+                position: absolute;
+                inset: 0;
+                width: 100%;
+                border-radius: inherit;
+                cursor: pointer;
+            }
+            .tx-filter-trigger:focus-visible,
             .tx-filter-field:has(select:focus-visible) { outline: 2px solid #16805a; outline-offset: 1px; }
         }
         @media (min-width: 768px) {
