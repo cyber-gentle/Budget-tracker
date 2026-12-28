@@ -117,13 +117,66 @@
 </div>
 {{end}}
 
+{{define "desktop-sidebar"}}
+<aside class="desktop-sidebar">
+    <a class="desktop-sidebar-brand" href="/dashboard">
+        <span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"> <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4" /> <path d="M3 5v14a2 2 0 0 0 2 2h16v-5" /> <path d="M18 12a2 2 0 0 0 0 4h4v-4Z" /> </svg></span>Spendly
+    </a>
+    <nav aria-label="Main navigation">
+        <h2>Overview</h2>
+        <a href="/dashboard"{{if eq .Active "dashboard"}} aria-current="page"{{end}}>
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
+            Home
+        </a>
+        <a href="/transactions"{{if eq .Active "transactions"}} aria-current="page"{{end}}>
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4"/></svg>
+            Transactions
+        </a>
+        <a href="/reports"{{if eq .Active "reports"}} aria-current="page"{{end}}>
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21.2 15.9A10 10 0 1 1 8.1 2.8"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+            Budgets
+        </a>
+        <a href="/goals"{{if eq .Active "goals"}} aria-current="page"{{end}}>
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
+            Goals
+        </a>
+        <h2>Money management</h2>
+        <a href="/debts"{{if eq .Active "debts"}} aria-current="page"{{end}}>
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10a2 2 0 0 1 2 2v14l-3-2-4 2-4-2-3 2V6a2 2 0 0 1 2-2zM9 9h6m-6 4h6"/></svg>
+            Debts
+        </a>
+        <a href="/subscriptions"{{if eq .Active "subscriptions"}} aria-current="page"{{end}}>
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v5m8-5v5M4 10h16m-11 5h6"/></svg>
+            Bills
+        </a>
+        <a href="/receipts"{{if eq .Active "receipts"}} aria-current="page"{{end}}>
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21zM9 8h6m-6 4h6"/></svg>
+            Receipts
+        </a>
+        <h2>Insights</h2>
+        <a href="/net-worth"{{if eq .Active "net-worth"}} aria-current="page"{{end}}>
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 16l4-4 4 2 5-6"/></svg>
+            Net worth
+        </a>
+        <a href="/forecast"{{if eq .Active "forecast"}} aria-current="page"{{end}}>
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 16l5-5 3 3 5-6m-4 0h4v4"/></svg>
+            Forecast
+        </a>
+    </nav>
+</aside>
+{{end}}
+
+{{define "app-page-label"}}
+{{if eq . "dashboard"}}Dashboard{{else if eq . "transactions"}}Transactions{{else if eq . "reports"}}Budgets{{else if eq . "goals"}}Goals{{else if eq . "debts"}}Debts{{else if eq . "subscriptions"}}Bills{{else if eq . "receipts"}}Receipts{{else if eq . "net-worth"}}Net worth{{else if eq . "forecast"}}Forecast{{end}}
+{{end}}
+
 {{define "app-header"}}
 <div id="offline-ledger-status" role="status" aria-live="polite" hidden style="position:fixed;z-index:35;right:0.75rem;bottom:4.5rem;max-width:calc(100% - 1.5rem);padding:0.45rem 0.7rem;border-radius:0.8rem;background:#16483e;color:#fff;font-size:0.8rem"></div>
 <header
-        class="fixed top-0 left-0 right-0 z-40 w-full bg-emerald-800 dark:bg-emerald-950 text-white">
+        class="app-header fixed top-0 left-0 right-0 z-40 w-full bg-emerald-800 dark:bg-emerald-950 text-white">
         <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
             <div class="flex items-center gap-3 sm:gap-6">
-                <a href="/dashboard" class="flex items-center gap-2 sm:gap-2.5 group">
+                <a href="/dashboard" class="mobile-app-brand flex items-center gap-2 sm:gap-2.5 group">
                     <div
                         class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white text-emerald-800 flex items-center justify-center">
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" class="sm:w-[18px] sm:h-[18px]"
@@ -138,22 +191,7 @@
                         class="max-[359px]:sr-only font-heading font-extrabold text-lg sm:text-xl tracking-tight text-white">Spendly</span>
                 </a>
 
-                <nav aria-label="Main navigation" class="hidden lg:flex items-center gap-1 whitespace-nowrap">
-                    <a href="/dashboard" class="px-3 py-2 text-sm rounded-xl transition-colors {{if eq .Active "dashboard"}}font-semibold bg-white/15 text-white{{else}}font-medium text-emerald-100 hover:text-white hover:bg-white/10{{end}}"{{if eq .Active "dashboard"}} aria-current="page"{{end}}>Home</a>
-                    <a href="/transactions" class="px-3 py-2 text-sm rounded-xl transition-colors {{if eq .Active "transactions"}}font-semibold bg-white/15 text-white{{else}}font-medium text-emerald-100 hover:text-white hover:bg-white/10{{end}}"{{if eq .Active "transactions"}} aria-current="page"{{end}}>Transactions</a>
-                    <a href="/reports" class="px-3 py-2 text-sm rounded-xl transition-colors {{if eq .Active "reports"}}font-semibold bg-white/15 text-white{{else}}font-medium text-emerald-100 hover:text-white hover:bg-white/10{{end}}"{{if eq .Active "reports"}} aria-current="page"{{end}}>Budgets</a>
-                    <a href="/goals" class="px-3 py-2 text-sm rounded-xl transition-colors {{if eq .Active "goals"}}font-semibold bg-white/15 text-white{{else}}font-medium text-emerald-100 hover:text-white hover:bg-white/10{{end}}"{{if eq .Active "goals"}} aria-current="page"{{end}}>Goals</a>
-                    <details class="relative">
-                        <summary class="list-none [&::-webkit-details-marker]:hidden cursor-pointer px-3 py-2 text-sm rounded-xl transition-colors {{if or (eq .Active "debts") (eq .Active "subscriptions") (eq .Active "receipts") (eq .Active "net-worth") (eq .Active "forecast")}}font-semibold bg-white/15 text-white{{else}}font-medium text-emerald-100 hover:text-white hover:bg-white/10{{end}}">More <span aria-hidden="true">▾</span></summary>
-                        <div class="absolute left-0 mt-2 w-44 p-1.5 flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl z-50">
-                            <a href="/debts" class="px-3 py-2 text-sm rounded-xl transition-colors {{if eq .Active "debts"}}font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300{{else}}font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800{{end}}"{{if eq .Active "debts"}} aria-current="page"{{end}}>Debts</a>
-                            <a href="/subscriptions" class="px-3 py-2 text-sm rounded-xl transition-colors {{if eq .Active "subscriptions"}}font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300{{else}}font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800{{end}}"{{if eq .Active "subscriptions"}} aria-current="page"{{end}}>Bills</a>
-                            <a href="/receipts" class="px-3 py-2 text-sm rounded-xl transition-colors {{if eq .Active "receipts"}}font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300{{else}}font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800{{end}}"{{if eq .Active "receipts"}} aria-current="page"{{end}}>Receipts</a>
-                            <a href="/net-worth" class="px-3 py-2 text-sm rounded-xl transition-colors {{if eq .Active "net-worth"}}font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300{{else}}font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800{{end}}"{{if eq .Active "net-worth"}} aria-current="page"{{end}}>Net worth</a>
-                            <a href="/forecast" class="px-3 py-2 text-sm rounded-xl transition-colors {{if eq .Active "forecast"}}font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300{{else}}font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800{{end}}"{{if eq .Active "forecast"}} aria-current="page"{{end}}>Forecast</a>
-                        </div>
-                    </details>
-                </nav>
+                <span class="desktop-page-title">{{template "app-page-label" .Active}}</span>
             </div>
 
             <!-- Header Actions -->
@@ -314,6 +352,7 @@
         </div>
 
     </header>
+    {{template "desktop-sidebar" .}}
 <script src="{{asset "/static/js/notify.js"}}"></script>
 {{end}}
 

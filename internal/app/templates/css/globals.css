@@ -212,3 +212,122 @@ main,
     width: 54%;
     height: 54%;
 }
+
+/* The shared desktop navigation sits beside, rather than over, the page. */
+.desktop-sidebar,
+.desktop-page-title {
+    display: none;
+}
+
+@media (min-width: 1024px) {
+    body:has(> .desktop-sidebar) {
+        --desktop-sidebar-width: 224px;
+        padding-left: var(--desktop-sidebar-width);
+    }
+    header.app-header {
+        left: var(--desktop-sidebar-width);
+        width: auto;
+    }
+    .app-header .mobile-app-brand {
+        display: none;
+    }
+    .desktop-page-title {
+        display: block;
+        font-size: .9375rem;
+        font-weight: 650;
+    }
+    .desktop-sidebar {
+        --rail-bg: #fff;
+        --rail-line: #dbe6e0;
+        --rail-ink: #183b30;
+        --rail-text: #3c564b;
+        --rail-muted: #63796f;
+        --rail-hover: #eef6f2;
+        --rail-active: #e2f3eb;
+        --rail-accent: #06634c;
+        --rail-logo-bg: #08715a;
+        --rail-logo-ink: #fff;
+        display: flex;
+        flex-direction: column;
+        position: fixed;
+        inset: 0 auto 0 0;
+        width: var(--desktop-sidebar-width);
+        overflow-y: auto;
+        z-index: 40;
+        background: var(--rail-bg);
+        color: var(--rail-ink);
+        border-right: 1px solid var(--rail-line);
+    }
+    html.dark .desktop-sidebar {
+        --rail-bg: #101a1b;
+        --rail-line: #243635;
+        --rail-ink: #e6f4ee;
+        --rail-text: #c6d8d0;
+        --rail-muted: #96afa6;
+        --rail-hover: #192e2a;
+        --rail-active: #173b32;
+        --rail-accent: #90e8c4;
+        --rail-logo-bg: #135b49;
+        --rail-logo-ink: #d3fae9;
+    }
+    .desktop-sidebar-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 64px;
+        padding: 0 20px;
+        border-bottom: 1px solid var(--rail-line);
+        font-size: 1.1875rem;
+        font-weight: 800;
+        letter-spacing: -.025em;
+    }
+    .desktop-sidebar-brand span {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: var(--rail-logo-bg);
+        color: var(--rail-logo-ink);
+    }
+    .desktop-sidebar nav {
+        display: grid;
+        gap: 4px;
+        padding: 22px 12px;
+    }
+    .desktop-sidebar h2 {
+        margin: 1px 0 6px;
+        padding: 0 11px;
+        color: var(--rail-muted);
+        font-size: .625rem;
+        font-weight: 800;
+        letter-spacing: .14em;
+        text-transform: uppercase;
+    }
+    .desktop-sidebar h2:not(:first-child) {
+        margin-top: 19px;
+    }
+    .desktop-sidebar nav a {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        min-height: 40px;
+        padding: 0 11px;
+        border-radius: 9px;
+        color: var(--rail-text);
+        font-size: .8125rem;
+        font-weight: 600;
+    }
+    .desktop-sidebar nav a:hover {
+        background: var(--rail-hover);
+    }
+    .desktop-sidebar nav a[aria-current="page"] {
+        background: var(--rail-active);
+        color: var(--rail-accent);
+        font-weight: 750;
+    }
+    .desktop-sidebar a:focus-visible {
+        outline: 2px solid var(--rail-accent);
+        outline-offset: -2px;
+    }
+}
