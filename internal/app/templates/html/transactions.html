@@ -42,38 +42,43 @@
         @media (max-width: 767.98px) {
             .tx-filter-strip {
                 display: grid;
-                grid-template-columns: repeat(6, minmax(0, 1fr));
-                gap: .5rem;
+                grid-template-columns: 1fr 1fr 1.25fr .85fr 1fr;
+                gap: .25rem;
                 overflow: visible;
                 margin-top: .75rem;
                 padding: 0;
             }
             .tx-filter-dropdowns { display: contents; }
             .tx-filter-panel .tx-filter-types { display: none; }
-            .tx-filter-strip .tx-filter-field { display: block; min-width: 0; grid-column: span 2; }
-            .tx-filter-dropdowns .tx-filter-field:nth-last-child(-n+2) { grid-column: span 3; }
-            .tx-filter-label {
-                display: block;
-                margin: 0 .125rem .25rem;
-                color: #475569;
-                font-size: .75rem;
-                font-weight: 700;
+            .tx-filter-strip .tx-filter-field {
+                display: grid;
+                position: relative;
+                place-items: center;
+                min-width: 0;
+                min-height: 2.75rem;
+                border: 1px solid #e2e8f0;
+                border-radius: .625rem;
+                background: #f8fafc;
+                color: #334155;
             }
-            .dark .tx-filter-label { color: #cbd5e1; }
-            .tx-filter-panel select {
-                display: block;
+            .dark .tx-filter-strip .tx-filter-field { border-color: #334155; background: #1e293b; color: #e2e8f0; }
+            .tx-filter-strip .tx-filter-field[data-filter-active], .dark .tx-filter-strip .tx-filter-field[data-filter-active] {
+                border-color: #16805a;
+                background: #0f5138;
+                color: #fff;
+            }
+            .tx-filter-label { display: block; font-size: .8125rem; font-weight: 650; }
+            /* Keep the native picker as the full-size touch and keyboard target. */
+            .tx-filter-strip select {
+                position: absolute;
+                inset: 0;
                 width: 100%;
+                height: 100%;
                 min-width: 0;
                 max-width: none;
-                padding: .375rem .375rem;
-                border-radius: .625rem;
-                text-overflow: ellipsis;
+                opacity: 0;
             }
-        }
-        @media (min-width: 640px) and (max-width: 767.98px) {
-            .tx-filter-strip { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-            .tx-filter-strip .tx-filter-field,
-            .tx-filter-dropdowns .tx-filter-field:nth-last-child(-n+2) { grid-column: auto; }
+            .tx-filter-field:has(select:focus-visible) { outline: 2px solid #16805a; outline-offset: 1px; }
         }
         @media (min-width: 768px) {
             .tx-filter-strip { flex-wrap: wrap; overflow: visible; margin-top: .75rem; }
@@ -668,6 +673,11 @@
         }
 
         function applyFilters() {
+            const dropdowns = document.querySelectorAll('#tx-filter-strip select');
+            for (const dropdown of dropdowns) {
+                const defaultValue = dropdown.id === 'filter-period' ? 'current' : dropdown.id === 'sort-order' ? 'date-desc' : 'all';
+                dropdown.parentElement.toggleAttribute('data-filter-active', dropdown.value !== defaultValue);
+            }
             const searchVal = (document.getElementById('tx-search')?.value || '').toLowerCase().trim();
             const period = document.getElementById('filter-period').value;
             const month = period === 'current' ? currentMonthKey() : period;
