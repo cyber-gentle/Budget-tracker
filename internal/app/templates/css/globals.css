@@ -198,3 +198,17 @@ main,
 .page-still * {
     transition: none !important;
 }
+
+/* Category chips use separate, contrast-conscious palettes across themes. */
+.category-icon {
+    background-color: var(--category-bg);
+    color: var(--category-fg);
+}
+.dark .category-icon {
+    background-color: var(--category-dark-bg);
+    color: var(--category-dark-fg);
+}
+.category-icon svg {
+    width: 54%;
+    height: 54%;
+}

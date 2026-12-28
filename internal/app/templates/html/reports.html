@@ -648,9 +648,7 @@
                 <div class="space-y-1.5 p-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
                     <div class="flex items-center justify-between text-xs">
                         <div class="flex items-center gap-2 min-w-0">
-                            <span class="w-6 h-6 rounded-xl flex items-center justify-center text-xs shrink-0 font-bold" style="background-color: ${c.color}20; color: ${c.color}; border: 1px solid ${c.color}40;">
-                                ${(SpendlyIcons.strip(c.name).charAt(0) || '•').toUpperCase()}
-                            </span>
+                            ${SpendlyIcons.categoryChip(c.category, c.name, c.color, 'w-6 h-6 text-xs')}
                             <span class="font-bold text-slate-800 dark:text-slate-200 truncate">${esc(c.name)}</span>
                             <span class="text-xs text-slate-500 dark:text-slate-400">${c.count} time${c.count === 1 ? '' : 's'}</span>
                         </div>

@@ -598,7 +598,7 @@
                 const raw = await res.json();
                 for (const c of (Array.isArray(raw) ? raw : (raw.categories || []))) {
                     const key = c.slug || c.key;
-                    if (key) CATEGORIES[key] = { label: c.name || c.label || key, icon: '', type: c.type };
+                    if (key) CATEGORIES[key] = { label: c.name || c.label || key, icon: '', type: c.type, color: c.color };
                 }
                 const filter = document.getElementById('filter-category');
                 if (filter) {
@@ -752,9 +752,7 @@
 
                 return `${heading}
                     <div class="px-4 sm:px-5 py-3 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors flex items-center gap-3 group cursor-pointer" onclick="if (!event.target.closest('button')) editTransaction('${tx.id}')">
-                        <div aria-hidden="true" class="w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-sm font-bold ${isIncome && !tx.is_transfer ? 'bg-emerald-50 dark:bg-emerald-900 text-emerald-700 dark:text-emerald-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'}">
-                            ${esc((SpendlyIcons.strip(title).charAt(0) || '•').toUpperCase())}
-                        </div>
+                        ${SpendlyIcons.categoryChip(tx.is_transfer ? (tx.goal_id > 0 ? 'savings' : '__transfer') : tx.category, kind, meta.color, 'w-10 h-10 text-sm')}
                         <button type="button" onclick="editTransaction('${tx.id}')" class="min-w-0 flex-1 text-left cursor-pointer">
                             <span class="block text-sm font-semibold text-slate-900 dark:text-white truncate">${esc(title)}</span>
                             <span class="block text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">${esc(kind)} · ${byDay ? '' : esc(day) + ' · '}${esc(accName)}${tx.offline_pending ? ` · ${esc(tx.offline_problem || 'Pending sync')}` : ''}</span>

@@ -1293,9 +1293,7 @@
                 return `
                 <div class="flex items-center justify-between p-2 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 transition-colors">
                     <div class="flex items-center gap-2.5 min-w-0">
-                        <div class="w-8 h-8 rounded-xl flex items-center justify-center text-sm shrink-0 font-bold" style="background-color: ${c.color}20; color: ${c.color}; border: 1.5px solid ${c.color}40;">
-                            ${(SpendlyIcons.strip(lbl).charAt(0) || '•').toUpperCase()}
-                        </div>
+                        ${SpendlyIcons.categoryChip(k, lbl, c.color, 'w-8 h-8 text-sm')}
                         <div class="min-w-0">
                             <p class="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">${esc(lbl)}</p>
                             <p class="text-xs text-slate-500 dark:text-slate-400 truncate">${esc(k)}</p>
@@ -2964,7 +2962,7 @@
                 const label = t.is_transfer ? (t.goal_id > 0 ? 'Savings' : 'Not spending') : meta.label;
                 return `
                 <a href="/transactions" class="flex items-center gap-3 py-3 -mx-2 px-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors">
-                    ${SpendlyIcons.chip(meta.label, meta.color, 'w-10 h-10 text-sm !rounded-full')}
+                    ${SpendlyIcons.categoryChip(t.is_transfer ? (t.goal_id > 0 ? 'savings' : '__transfer') : t.category, label, meta.color, 'w-10 h-10 text-sm')}
                     <span class="min-w-0 flex-1">
                         <span class="block text-sm font-semibold truncate">${esc(t.note || meta.label)}${t.offline_pending ? ' · Pending' : ''}</span>
                         <span class="block text-xs text-slate-500 dark:text-slate-400 truncate">${esc(label)} · ${fmtDate(t.date)}</span>
